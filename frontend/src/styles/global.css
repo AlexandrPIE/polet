@@ -1,0 +1,343 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/*
+ * Тема Tailwind = токены DESIGN §5. Палитра Tailwind по умолчанию отключена (--color-*: initial),
+ * поэтому в классах доступны только цвета проекта: bg-glass, text-ink-3, border-field-line, bg-blue-soft…
+ */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+}
+
+@theme inline {
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-thin: var(--glass-thin);
+  --color-glass-dark: var(--glass-dark);
+  --color-glass-line: var(--glass-line);
+  --color-glass-opaque: var(--glass-opaque);
+  --color-field: var(--field);
+  --color-field-strong: var(--field-strong);
+  --color-field-line: var(--field-line);
+  --color-sep: var(--sep);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  --color-white: var(--white);
+  --color-track: var(--track);
+  --color-track-strong: var(--track-strong);
+  --color-hover: var(--hover);
+  --color-skeleton: var(--skeleton);
+  --color-scrim: var(--scrim);
+
+  --color-blue: var(--blue);
+  --color-blue-hover: var(--blue-hover);
+  --color-blue-bright: var(--blue-bright);
+  --color-blue-soft: var(--blue-soft);
+  --color-blue-ring: var(--blue-ring);
+  --color-focus: var(--focus);
+
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-dot: var(--ok-dot);
+  --color-fail: var(--fail);
+  --color-fail-bg: var(--fail-bg);
+  --color-fail-line: var(--fail-line);
+  --color-nodata: var(--nodata);
+  --color-nodata-bg: var(--nodata-bg);
+  --color-risk: var(--risk);
+  --color-risk-bg: var(--risk-bg);
+  --color-risk-line: var(--risk-line);
+  --color-alert-bg: var(--alert-bg);
+  --color-alert-card-bg: var(--alert-card-bg);
+  --color-alert-line: var(--alert-line);
+  --color-alert-card-line: var(--alert-card-line);
+  --color-alert-ink: var(--alert-ink);
+  --color-sim-tag-ink: var(--sim-tag-ink);
+  --color-sim-tag-bg: var(--sim-tag-bg);
+  --color-sim-tag-line: var(--sim-tag-line);
+
+  --color-mode-drone: var(--mode-drone);
+  --color-mode-car: var(--mode-car);
+  --color-mode-heli: var(--mode-heli);
+  --color-mode-drone-ink: var(--mode-drone-ink);
+  --color-mode-drone-chip: var(--mode-drone-chip);
+  --color-mode-car-ink: var(--mode-car-ink);
+  --color-mode-car-chip: var(--mode-car-chip);
+  --color-mode-heli-ink: var(--mode-heli-ink);
+  --color-mode-heli-chip: var(--mode-heli-chip);
+
+  --color-map-land: var(--map-land);
+  --color-map-label: var(--map-label);
+  --color-map-label-strong: var(--map-label-strong);
+  --color-map-attribution: var(--map-attribution);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-panel: var(--radius-panel);
+  --radius-card: var(--radius-card);
+  --radius-field: var(--radius-field);
+  --radius-pill: var(--radius-pill);
+  --radius-bar: var(--radius-bar);
+  --radius-capsule: var(--radius-capsule);
+
+  --shadow-glass: var(--glass-shadow);
+  --shadow-blue-glow: var(--blue-glow);
+  --shadow-lift: var(--lift);
+  --shadow-focus: var(--focus-ring);
+
+  --ease-glass: var(--ease);
+}
+
+/*
+ * Принудительные состояния для витрины /dev/ui: обёртка с data-force-hover / data-force-focus
+ * показывает наведение и фокус без мыши. На обычные страницы не влияет.
+ */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  [data-force-hover] & {
+    @slot;
+  }
+}
+@custom-variant focus-visible {
+  &:focus-visible {
+    @slot;
+  }
+  [data-force-focus] & {
+    @slot;
+  }
+}
+@custom-variant focus-within {
+  &:focus-within {
+    @slot;
+  }
+  [data-force-focus] & {
+    @slot;
+  }
+}
+
+/* ── Типографика DESIGN §5.4 ───────────────────────────────────── */
+@utility type-brand {
+  font: 800 19px/22px var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--blue);
+}
+@utility type-panel-title {
+  font: 650 20px/26px var(--font-display);
+  letter-spacing: -0.015em;
+}
+@utility type-big {
+  font: 650 30px/34px var(--font-display);
+  letter-spacing: -0.025em;
+}
+@utility type-section {
+  font: 600 15px/20px var(--font-sans);
+}
+@utility type-body {
+  font: 450 15px/22px var(--font-sans);
+}
+@utility type-secondary {
+  font: 450 13px/18px var(--font-sans);
+}
+@utility type-label {
+  font: 550 12px/16px var(--font-sans);
+  color: var(--ink-3);
+}
+@utility type-hint {
+  font: 450 12px/16px var(--font-sans);
+  color: var(--ink-3);
+}
+@utility type-card-number {
+  font: 650 17px/22px var(--font-sans);
+}
+@utility type-mono {
+  font: 500 12px/18px var(--font-mono);
+}
+
+/* Видимое кольцо фокуса: 2 px синего + 2 px белого зазора (DESIGN §5.2, §8). */
+@utility focus-ring {
+  outline: none;
+  &:focus-visible,
+  [data-force-focus] & {
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* ── Стекло DESIGN §5.1 ────────────────────────────────────────── */
+@layer components {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), var(--glass-shadow);
+    border: 1px solid var(--glass-line);
+    transition: box-shadow var(--dur-fast) var(--ease);
+  }
+  .glass[data-density='thin'] {
+    background: var(--glass-thin);
+  }
+  .glass[data-density='strong'] {
+    background: var(--glass-strong);
+  }
+  .glass[data-interactive]:hover,
+  [data-force-hover] .glass[data-interactive] {
+    box-shadow: var(--glass-edge-hover), var(--glass-shadow);
+  }
+  /* тёмная плашка: подписи на карте */
+  .glass-dark {
+    background: var(--glass-dark);
+    color: var(--map-label-strong);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Запасной непрозрачный вид */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .glass[data-density] {
+      background: var(--glass-opaque);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass[data-density] {
+      background: var(--glass-opaque);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  /* То же принудительно (страница /dev/ui показывает запасной вид) */
+  [data-force-opaque] .glass,
+  [data-force-opaque] .glass[data-density] {
+    background: var(--glass-opaque);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── База ──────────────────────────────────────────────────────── */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--map-land);
+    color: var(--ink);
+    font: 450 15px/22px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  ::selection {
+    background: var(--blue-ring);
+  }
+}
+
+@keyframes polet-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes polet-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--panel-shift));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes polet-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+  }
+}
+
+/* ── Оболочка: боковые панели и ручки (ARCHITECTURE §13.5) ──────── */
+@layer components {
+  .shell-panel {
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur) var(--ease),
+      visibility 0s linear 0s;
+  }
+  /* Свёрнутая: уходит сдвигом 16 px и проявлением; visibility выключается после перехода. */
+  .shell-panel[data-state='collapsed'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur) var(--ease),
+      visibility 0s linear var(--dur);
+  }
+  .shell-panel[data-side='left'][data-state='collapsed'] {
+    transform: translateX(calc(-1 * var(--panel-shift)));
+  }
+  .shell-panel[data-side='right'][data-state='collapsed'] {
+    transform: translateX(var(--panel-shift));
+  }
+  .shell-handle {
+    width: 20px;
+    height: 72px;
+    cursor: pointer;
+    transition:
+      left var(--dur) var(--ease),
+      color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
+  }
+  .shell-handle[data-dragging] {
+    cursor: grabbing;
+    transition: none;
+  }
+}

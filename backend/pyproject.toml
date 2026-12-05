@@ -1,0 +1,26 @@
+[project]
+name = "polet-backend"
+version = "0.1.0"
+description = "Polet — backend демонстрационного дашборда логистики беспилотной доставки"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165",
+    "pydantic>=2.14",
+    "uvicorn>=0.55",
+    "httpx>=0.29",
+]
+
+[dependency-groups]
+# Установка всего окружения: .venv/bin/pip install --group dev  (pip ≥ 25.1)
+dev = [
+    "fastapi>=0.165",
+    "pydantic>=2.14",
+    "uvicorn>=0.55",
+    "httpx>=0.29",
+    "pytest>=9.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

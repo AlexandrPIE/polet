@@ -1,0 +1,7 @@
+[
+  {"id": "sensors", "name": "Датчики и комплектующие", "direction": "forward", "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Пример наименования груза"}},
+  {"id": "spare-parts", "name": "Запчасти", "direction": "forward", "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Пример наименования груза"}},
+  {"id": "consumables", "name": "Расходные материалы", "direction": "forward", "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Пример наименования груза"}},
+  {"id": "oil-sample", "name": "Проба нефти", "direction": "return", "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Пример наименования обратного груза; условия транспортировки проб не моделируются"}},
+  {"id": "water-sample", "name": "Проба пластовой воды", "direction": "return", "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Пример наименования обратного груза; условия транспортировки проб не моделируются"}}
+]

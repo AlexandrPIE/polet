@@ -1,0 +1,82 @@
+"""Фабрика приложения FastAPI: CORS, обработчики ошибок, маршруты, lifespan."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+
+from app import APP_VERSION
+from app.api import (
+    routes_calc,
+    routes_orders,
+    routes_plans,
+    routes_reference,
+    routes_requests,
+    routes_routes,
+    routes_simulations,
+)
+from app.api.errors import install_error_handlers
+from app.config import Settings, load_settings
+from app.data.reference import load_reference, load_request_seeds
+from app.services import requests as requests_service
+from app.storage.db import init_db
+
+API_PREFIX = "/api"
+
+
+def _operation_id(route: APIRoute) -> str:
+    return route.name
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    # Справочники проверяются сразу: с испорченными файлами приложение не создаётся.
+    reference = load_reference()
+    request_seeds = load_request_seeds(reference)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Другая версия схемы БД — SchemaVersionError с просьбой удалить файл; сервер не стартует.
+        init_db(settings.db_path)
+        # Часы сценария (записываются при первом создании БД) и синтетические заявки 101–104, идемпотентно.
+        requests_service.seed_demo(settings, request_seeds)
+        yield
+
+    app = FastAPI(
+        title="Polet API",
+        version=APP_VERSION,
+        description=(
+            "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). "
+            "Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт."
+        ),
+        lifespan=lifespan,
+        generate_unique_id_function=_operation_id,
+        separate_input_output_schemas=False,
+    )
+    app.state.settings = settings
+    app.state.reference = reference
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    install_error_handlers(app)
+
+    for module in (
+        routes_reference,
+        routes_routes,
+        routes_calc,
+        routes_orders,
+        routes_simulations,
+        routes_requests,
+        routes_plans,
+    ):
+        app.include_router(module.router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()

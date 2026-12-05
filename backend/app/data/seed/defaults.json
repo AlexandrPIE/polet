@@ -1,0 +1,16 @@
+{
+  "origin_id": "base",
+  "destination_id": "pad-north",
+  "drone_id": "drone-30",
+  "plan_drone_id": "drone-5",
+  "weather_preset": "favorable",
+  "downtime_rate_rub_per_min": 10000,
+  "deadline_h": 2,
+  "simulation_speedup": 60,
+  "simulation_speedups": [30, 60, 120, 300],
+  "road_snap_max_m": 500,
+  "osrm_timeout_s": 6,
+  "near_limit_ratio": 0.8,
+  "air_waypoints": [],
+  "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Модельные значения по умолчанию; ставка простоя условная, редактируется пользователем"}
+}

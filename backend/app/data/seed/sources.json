@@ -1,0 +1,102 @@
+[
+  {
+    "id": "osm",
+    "name": "OpenStreetMap",
+    "category": "geodata",
+    "kind": "verified",
+    "url": "https://www.openstreetmap.org/copyright",
+    "license": "ODbL 1.0, © участники OpenStreetMap",
+    "as_of": "2026-12-05",
+    "used_for": "Координаты ориентиров и узлов дорожной сети для условных точек (выгрузка Overpass API от 05.12.2026)"
+  },
+  {
+    "id": "osrm-demo",
+    "name": "OSRM demo server",
+    "category": "routing",
+    "kind": "verified",
+    "url": "https://router.project-osrm.org",
+    "license": "Данные OpenStreetMap, ODbL 1.0",
+    "as_of": "2026-12-05",
+    "used_for": "Геометрия и длина дорожных маршрутов автомобиля; длительность из OSRM в расчёт не входит"
+  },
+  {
+    "id": "openfreemap",
+    "name": "OpenFreeMap / OpenMapTiles",
+    "category": "basemap",
+    "kind": "verified",
+    "url": "https://openfreemap.org",
+    "license": "© OpenMapTiles, данные © участники OpenStreetMap",
+    "as_of": "2026-12-05",
+    "used_for": "Векторная подложка карты без ключа; в расчётах не используется"
+  },
+  {
+    "id": "terrain-tiles",
+    "name": "Terrain Tiles (AWS Open Data)",
+    "category": "elevation",
+    "kind": "verified",
+    "url": "https://registry.opendata.aws/terrain-tiles/",
+    "license": "Открытые данные, атрибуция по условиям набора",
+    "as_of": "2026-12-05",
+    "used_for": "Рельеф на карте без ключа; вертикальный масштаб условный; в расчётах не используется"
+  },
+  {
+    "id": "maptiler",
+    "name": "MapTiler",
+    "category": "basemap",
+    "kind": "verified",
+    "url": "https://www.maptiler.com/copyright/",
+    "license": "© MapTiler, © участники OpenStreetMap",
+    "as_of": null,
+    "used_for": "Подложка, рельеф и спутник — только при наличии ключа владельца; в расчётах не используется"
+  },
+  {
+    "id": "case-materials",
+    "name": "Материалы кейса «ЭРА-ГЛОНАСС»",
+    "category": "case",
+    "kind": "unknown",
+    "url": null,
+    "license": null,
+    "as_of": null,
+    "used_for": "Постановка задачи и границы демонстрации; приложение с «ЭРА-ГЛОНАСС» и государственными системами не взаимодействует"
+  },
+  {
+    "id": "team-economic-model",
+    "name": "Экономическая модель команды",
+    "category": "team_input",
+    "kind": "synthetic",
+    "url": null,
+    "license": null,
+    "as_of": "2026-12-05",
+    "used_for": "Совокупные затраты «перевозка + простой» и рекомендация по их минимуму"
+  },
+  {
+    "id": "team-costs-synthetic",
+    "name": "Синтетический набор стоимостей доставки (команда)",
+    "category": "team_input",
+    "kind": "synthetic",
+    "url": null,
+    "license": null,
+    "as_of": "2026-12-05",
+    "used_for": "Порядок величин тарифов дронов и автомобиля; набор сгенерирован и источником цен не является"
+  },
+  {
+    "id": "team-distances",
+    "name": "Набор расстояний до лабораторий и складов (команда)",
+    "category": "team_input",
+    "kind": "unknown",
+    "url": null,
+    "license": null,
+    "as_of": "2026-12-05",
+    "used_for": "В расчётах не используется: объекты в 240–940 км от месторождения, у записей по Ленску ошибочная долгота. Непроверенный материал"
+  },
+  {
+    "id": "polet-model",
+    "name": "Модельные значения Polet",
+    "category": "model",
+    "kind": "synthetic",
+    "url": null,
+    "license": null,
+    "as_of": "2026-12-05",
+    "used_for": "Роли и названия точек, характеристики транспорта, погодные сценарии, зоны без связи, значения по умолчанию"
+  }
+]

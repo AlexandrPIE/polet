@@ -1,0 +1,41 @@
+[
+  {
+    "id": "favorable",
+    "name": "Благоприятный",
+    "weather": {
+      "preset": "favorable",
+      "temperature_c": -12,
+      "wind_ms": 4,
+      "precipitation": "none",
+      "visibility_m": 10000,
+      "factors": {"drone_speed": 1.0, "drone_range": 1.0, "car_speed": 1.0, "helicopter_speed": 1.0}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Модельный сценарий. Не прогноз, не фактическая погода и не климатическая норма"}
+  },
+  {
+    "id": "cautious",
+    "name": "Осторожный",
+    "weather": {
+      "preset": "cautious",
+      "temperature_c": -27,
+      "wind_ms": 9,
+      "precipitation": "light",
+      "visibility_m": 3000,
+      "factors": {"drone_speed": 0.9, "drone_range": 0.8, "car_speed": 0.8, "helicopter_speed": 0.95}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Модельный сценарий. Не прогноз, не фактическая погода и не климатическая норма"}
+  },
+  {
+    "id": "adverse",
+    "name": "Неблагоприятный",
+    "weather": {
+      "preset": "adverse",
+      "temperature_c": -38,
+      "wind_ms": 16,
+      "precipitation": "heavy",
+      "visibility_m": 800,
+      "factors": {"drone_speed": 0.8, "drone_range": 0.7, "car_speed": 0.6, "helicopter_speed": 0.9}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Модельный сценарий. Не прогноз, не фактическая погода и не климатическая норма"}
+  }
+]

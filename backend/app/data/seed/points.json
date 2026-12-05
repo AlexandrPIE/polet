@@ -1,0 +1,114 @@
+[
+  {
+    "id": "base",
+    "name": "База снабжения и лаборатория (условная)",
+    "role": "base",
+    "has_lab": true,
+    "lat": 60.358604,
+    "lon": 111.772751,
+    "pad": "yes",
+    "charging": "yes",
+    "coverage_known": true,
+    "anchor": {
+      "description": "район вахтового посёлка Чаянда",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — узел дорожной сети OSM (привязка OSRM)", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условный объект: роль, название и инфраструктура заданы моделью, не подтверждённый склад или лаборатория"}
+  },
+  {
+    "id": "pad-north",
+    "name": "Площадка «Северная»",
+    "role": "site",
+    "has_lab": false,
+    "lat": 60.458974,
+    "lon": 111.754850,
+    "pad": "yes",
+    "charging": "no",
+    "coverage_known": true,
+    "anchor": {
+      "description": "кустовая площадка",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — узел дорожной сети OSM (привязка OSRM)", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условная площадка: название вымышлено, инфраструктура задана моделью"}
+  },
+  {
+    "id": "pad-east",
+    "name": "Площадка «Восточная»",
+    "role": "site",
+    "has_lab": false,
+    "lat": 60.412947,
+    "lon": 111.821086,
+    "pad": "yes",
+    "charging": "yes",
+    "coverage_known": true,
+    "anchor": {
+      "description": "кустовая площадка",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — узел дорожной сети OSM (привязка OSRM)", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условная площадка: название вымышлено, инфраструктура задана моделью"}
+  },
+  {
+    "id": "pad-south",
+    "name": "Площадка «Южная»",
+    "role": "site",
+    "has_lab": false,
+    "lat": 60.294852,
+    "lon": 111.832561,
+    "pad": "yes",
+    "charging": "unknown",
+    "coverage_known": true,
+    "anchor": {
+      "description": "кустовая площадка",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — узел дорожной сети OSM (привязка OSRM)", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условная площадка: название вымышлено, инфраструктура задана моделью"}
+  },
+  {
+    "id": "pad-west",
+    "name": "Площадка «Западная»",
+    "role": "site",
+    "has_lab": false,
+    "lat": 60.306589,
+    "lon": 111.504793,
+    "pad": "unknown",
+    "charging": "no",
+    "coverage_known": true,
+    "anchor": {
+      "description": "кустовая площадка",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — узел дорожной сети OSM (привязка OSRM)", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условная площадка: название вымышлено, наличие площадки посадки неизвестно"}
+  },
+  {
+    "id": "pad-far",
+    "name": "Площадка «Дальняя»",
+    "role": "site",
+    "has_lab": false,
+    "lat": 60.662403,
+    "lon": 111.800228,
+    "pad": "yes",
+    "charging": "unknown",
+    "coverage_known": false,
+    "anchor": {
+      "description": "кустовая площадка",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — узел дорожной сети OSM (привязка OSRM)", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условная площадка: название вымышлено; покрытие связи севернее не оценивалось"}
+  },
+  {
+    "id": "pad-taiga",
+    "name": "Площадка «Таёжная»",
+    "role": "site",
+    "has_lab": false,
+    "lat": 60.055900,
+    "lon": 111.791700,
+    "pad": "yes",
+    "charging": "yes",
+    "coverage_known": true,
+    "anchor": {
+      "description": "промплощадка, ближайшая дорога в ≈9,9 км",
+      "provenance": {"kind": "verified", "source_id": "osm", "note": "Координаты — промплощадка OSM, не узел дорожной сети", "as_of": "2026-12-05"}
+    },
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Условная площадка: название вымышлено, инфраструктура задана моделью"}
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "zone-1",
+    "name": "Модельная зона без связи № 1",
+    "center_lat": 60.4205,
+    "center_lon": 111.7690,
+    "radius_m": 1800,
+    "kind": "no_coverage",
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Модельная зона для демонстрации потери связи, не карта покрытия оператора"}
+  },
+  {
+    "id": "zone-2",
+    "name": "Модельная зона без связи № 2",
+    "center_lat": 60.2000,
+    "center_lon": 111.7750,
+    "radius_m": 4000,
+    "kind": "no_coverage",
+    "provenance": {"kind": "synthetic", "source_id": "polet-model", "note": "Модельная зона для демонстрации потери связи, не карта покрытия оператора"}
+  }
+]

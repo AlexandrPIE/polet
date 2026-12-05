@@ -1,0 +1,62 @@
+[
+  {
+    "id": 101,
+    "seed_key": "demo-101",
+    "origin_id": "base",
+    "destination_id": "pad-north",
+    "recipient_unit": null,
+    "cargo": {"name": "Датчик давления", "kind": "part", "units": 1, "weight_kg": 4, "divisible": false},
+    "created_offset_min": -20,
+    "ready_offset_min": 0,
+    "deadline_offset_min": 45,
+    "priority": "emergency",
+    "reason": "Остановлен насос",
+    "causes_downtime": true,
+    "downtime_rate_rub_per_min": 10000
+  },
+  {
+    "id": 102,
+    "seed_key": "demo-102",
+    "origin_id": "pad-north",
+    "destination_id": "base",
+    "recipient_unit": "Лаборатория",
+    "cargo": {"name": "Пробы нефти", "kind": "sample", "units": 1, "weight_kg": 2, "divisible": false},
+    "created_offset_min": -15,
+    "ready_offset_min": 40,
+    "deadline_offset_min": 75,
+    "priority": "urgent",
+    "reason": "Приёмка лаборатории до 10:15",
+    "causes_downtime": false,
+    "downtime_rate_rub_per_min": null
+  },
+  {
+    "id": 103,
+    "seed_key": "demo-103",
+    "origin_id": "base",
+    "destination_id": "pad-south",
+    "recipient_unit": null,
+    "cargo": {"name": "Расходные материалы", "kind": "consumable", "units": 1, "weight_kg": 3, "divisible": true},
+    "created_offset_min": -10,
+    "ready_offset_min": 0,
+    "deadline_offset_min": 180,
+    "priority": "routine",
+    "reason": null,
+    "causes_downtime": false,
+    "downtime_rate_rub_per_min": null
+  },
+  {
+    "id": 104,
+    "seed_key": "demo-104",
+    "origin_id": "pad-south",
+    "destination_id": "base",
+    "recipient_unit": "Лаборатория",
+    "cargo": {"name": "Пробы пластовой воды", "kind": "sample", "units": 1, "weight_kg": 1, "divisible": false},
+    "created_offset_min": -5,
+    "ready_offset_min": 0,
+    "deadline_offset_min": 120,
+    "priority": "routine",
+    "reason": null,
+    "causes_downtime": false,
+    "downtime_rate_rub_per_min": null
+  }
+]
