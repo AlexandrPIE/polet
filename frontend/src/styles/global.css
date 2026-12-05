@@ -381,6 +381,19 @@
     transform: none;
   }
 }
+/* Три точки «DeepSeek печатает»: точка подпрыгивает и светлеет, соседние — с задержкой. */
+@keyframes polet-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
