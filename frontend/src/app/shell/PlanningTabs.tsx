@@ -1,6 +1,6 @@
 /**
  * Вкладки левой панели в режиме планирования (ARCHITECTURE §13.1, DESIGN §2):
- * «Заявки» (`/`, `/requests/…`) и «Расчёт» (`/calc`, `/orders/:id`).
+ * «Заявки» (`/requests`, `/requests/…`) и «Расчёт» (`/calc`, `/orders/:id`).
  *
  * Вкладка — это маршрут, а не локальное состояние: это ссылки с `aria-current="page"`.
  * Переключение не теряет ни фильтры очереди (параметры URL), ни открытый расчёт: каждая вкладка
@@ -12,7 +12,7 @@ import { cn } from '@/shared/lib/cn'
 
 export type PlanningTab = 'queue' | 'calc'
 
-const lastUrl: Record<PlanningTab, string> = { queue: '/', calc: '/calc' }
+const lastUrl: Record<PlanningTab, string> = { queue: '/requests', calc: '/calc' }
 
 const TABS: { key: PlanningTab; label: string }[] = [
   { key: 'queue', label: 'Заявки' },

@@ -15,8 +15,8 @@ const leaf = (url: string) => matchRoutes(routes, url)?.at(-1)?.route.Component
 
 describe('маршруты ARCHITECTURE §13.1', () => {
   it.each([
-    ['/', QueueRoute],
-    ['/?point=north&priority=emergency&state=open', QueueRoute],
+    ['/requests', QueueRoute],
+    ['/requests?point=north&priority=emergency&state=open', QueueRoute],
     ['/requests/101', QueueRoute],
     ['/requests/101/plan', PlanPreviewRoute],
     ['/plans/1', PlanRoute],

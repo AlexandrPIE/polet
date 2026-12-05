@@ -58,7 +58,7 @@ export function QueueRoute({ incident }: { incident?: IncidentView } = {}) {
   const setFilters = (next: QueueFilters) =>
     navigate({ pathname, search: queueFiltersToSearch(next, search).toString() }, { replace: true })
   const select = (id: number) => navigate({ pathname: `/requests/${id}`, search: searchText })
-  const toQueue = () => navigate({ pathname: '/', search: searchText })
+  const toQueue = () => navigate({ pathname: '/requests', search: searchText })
   const openIncident = (id: number | 'new') => navigate({ pathname: `/incidents/${id}`, search: searchText })
 
   // После перезагрузки страницы выбранная строка видна в списке.

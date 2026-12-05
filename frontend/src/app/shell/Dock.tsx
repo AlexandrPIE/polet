@@ -67,7 +67,7 @@ function DockItem({ item }: { item: Item }) {
 const NO_FLIGHT = 'Мониторинг открывается для сохранённого расчёта или подтверждённого плана'
 
 /** Адреса режима «Планирование»: обе вкладки, план рейса и подтверждённый план. */
-const PLANNING_PATHS = ['/', '/requests/:id', '/requests/:id/plan', '/calc', '/orders/:id', '/plans/:id']
+const PLANNING_PATHS = ['/', '/requests', '/requests/:id', '/requests/:id/plan', '/calc', '/orders/:id', '/plans/:id']
 
 /**
  * Навигация по режимам (DESIGN §2): Планирование · Журнал · Аналитика · Мониторинг; внизу колонки — О проекте.
@@ -87,7 +87,7 @@ export function Dock({ compact }: { compact: boolean }) {
       key: 'plan',
       label: 'План',
       title: 'Планирование',
-      to: orderId ? `/orders/${orderId}` : planId ? `/plans/${planId}` : '/',
+      to: orderId ? `/orders/${orderId}` : planId ? `/plans/${planId}` : '/calc',
       Icon: NavPlanIcon,
       active: PLANNING_PATHS.some((p) => at(p)),
     },

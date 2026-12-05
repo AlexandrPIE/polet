@@ -914,7 +914,7 @@ function Unavailable({
   title,
   children,
   link,
-  backTo = '/',
+  backTo = '/requests',
   onRetry,
 }: {
   title: string

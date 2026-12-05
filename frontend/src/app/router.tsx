@@ -2,7 +2,7 @@
  * Маршруты (ARCHITECTURE §13.1). AppShell — корневой layout: карта и панели живут в нём,
  * дочерние маршруты отдают содержимое слотов.
  */
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import { createBrowserRouter, redirect, type RouteObject } from 'react-router'
 import { AboutRoute } from '@/features/about/AboutRoute'
 import { AnalyticsRoute } from '@/features/analytics/AnalyticsRoute'
 import { FlightDetailRoute } from '@/features/analytics/FlightDetailRoute'
@@ -29,8 +29,10 @@ export const routes: RouteObject[] = [
     path: '/',
     Component: AppShell,
     children: [
+      // При входе открывается «Расчёт» (решение владельца); очередь заявок — `/requests`
+      { index: true, loader: () => redirect('/calc') },
       // Планирование, вкладка «Заявки»: очередь и выбранная заявка
-      { index: true, Component: QueueRoute },
+      { path: 'requests', Component: QueueRoute },
       { path: 'requests/:id', Component: QueueRoute },
       { path: 'incidents/:id', Component: IncidentRoute },
       // План рейса: предпросмотр, подтверждённый план, мониторинг плана

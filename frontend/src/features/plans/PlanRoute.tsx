@@ -234,7 +234,7 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
               ) : null}
             </>
           ) : null}
-          <TextLink to="/">К очереди</TextLink>
+          <TextLink to="/requests">К очереди</TextLink>
         </PanelFooter>
       </Slot>
 
@@ -373,7 +373,7 @@ function Missing({ title, children, onRetry }: { title: string; children?: React
           action={
             <div className="grid justify-items-center gap-2">
               {onRetry ? <Button onClick={onRetry}>Повторить</Button> : null}
-              <Link to="/" className="text-[13px] font-semibold text-blue underline-offset-2 focus-ring hover:underline">
+              <Link to="/requests" className="text-[13px] font-semibold text-blue underline-offset-2 focus-ring hover:underline">
                 К очереди
               </Link>
             </div>

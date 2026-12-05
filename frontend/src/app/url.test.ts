@@ -29,7 +29,8 @@ describe('фильтры очереди в адресе', () => {
 
 describe('режим по адресу', () => {
   it.each([
-    ['/', { kind: 'queue', requestId: null }],
+    ['/', { kind: 'calc', orderId: null }],
+    ['/requests', { kind: 'queue', requestId: null }],
     ['/requests/101', { kind: 'queue', requestId: 101 }],
     ['/requests/101/plan', { kind: 'planPreview', requestId: 101 }],
     ['/calc', { kind: 'calc', orderId: null }],

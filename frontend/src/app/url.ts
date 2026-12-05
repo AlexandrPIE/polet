@@ -71,7 +71,9 @@ const num = (v: string | undefined): number | null => {
 /** Что открыто по адресу (ARCHITECTURE §13.1). Карта и оболочка решают по нему, что показывать. */
 export function viewFromPath(pathname: string): AppView {
   const m = (pattern: string) => matchPath({ path: pattern, end: true }, pathname)
-  if (m('/')) return { kind: 'queue', requestId: null }
+  // Корень сразу перенаправляется на «Расчёт» (router.tsx).
+  if (m('/')) return { kind: 'calc', orderId: null }
+  if (m('/requests')) return { kind: 'queue', requestId: null }
   let r = m('/requests/:id')
   if (r) return { kind: 'queue', requestId: num(r.params.id) }
   // Чат происшествия открывается поверх очереди (правая панель).
