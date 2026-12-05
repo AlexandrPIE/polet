@@ -22,19 +22,32 @@ function TestRoute() {
   )
 }
 
-function renderShell() {
-  const router = createMemoryRouter([{ path: '/', Component: AppShell, children: [{ index: true, Component: TestRoute }] }], {
-    initialEntries: ['/'],
-  })
+function renderShell(initialPath = '/') {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        Component: AppShell,
+        children: [
+          { index: true, Component: TestRoute },
+          { path: 'calc', Component: TestRoute },
+          { path: 'orders/:id', Component: TestRoute },
+          { path: 'journal', Component: TestRoute },
+        ],
+      },
+    ],
+    { initialEntries: [initialPath] },
+  )
   // Сервера в тестах нет: справочник и часы не загрузятся — оболочка обязана это пережить.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <TooltipProvider>
         <RouterProvider router={router} />
       </TooltipProvider>
     </QueryClientProvider>,
   )
+  return { ...view, router }
 }
 
 const panel = (side: 'left' | 'right') => document.getElementById(`shell-panel-${side}`)!
@@ -95,5 +108,18 @@ describe('AppShell: панели и слоты', () => {
     expect(free.style.right).toBe('412px')
     act(() => panelsActions.collapse('left'))
     expect(free.style.left).toBe('92px')
+  })
+
+  it('после расчёта переход в другой режим (журнал) раскрывает свёрнутую левую панель', async () => {
+    const { router } = renderShell('/calc')
+    await screen.findByRole('button', { name: 'Кнопка слева' })
+    act(() => panelsActions.calculated())
+    // Расчёт сохранён: тот же режим, другой адрес — форма остаётся свёрнутой.
+    await act(() => router.navigate('/orders/abc'))
+    expect(panel('left').dataset.state).toBe('collapsed')
+    await act(() => router.navigate('/journal'))
+    expect(panel('left').dataset.state).toBe('pinned')
+    expect(panel('left').hasAttribute('inert')).toBe(false)
+    expect(panel('right').dataset.state).toBe('pinned')
   })
 })

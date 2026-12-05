@@ -5,12 +5,12 @@
  * Карта (`MapStage`) при переходах между маршрутами не размонтируется.
  * Дочерние маршруты отдают содержимое через `<Slot name="…">` (app/shell/slots.tsx).
  */
-import { useEffect } from 'react'
-import { Outlet } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Outlet, useLocation } from 'react-router'
 import { useClock, useReference } from '@/api/queries'
 import { MapStage } from '@/features/map/MapStage'
 import { workspaceActions } from '@/features/workspace/store'
-import { selectGeometry, usePanels } from '@/features/workspace/panels'
+import { panelsActions, selectGeometry, usePanels } from '@/features/workspace/panels'
 import { useShallow } from 'zustand/react/shallow'
 import { CenterStage } from './shell/CenterStage'
 import { Dock } from './shell/Dock'
@@ -20,6 +20,7 @@ import { MapOverlay } from './shell/MapOverlay'
 import { SidePanel } from './shell/SidePanel'
 import { ShellSlotsProvider } from './shell/slots'
 import { TopBar } from './shell/TopBar'
+import { viewFromPath } from './url'
 
 function useViewportSync() {
   const setViewport = usePanels((s) => s.setViewport)
@@ -29,6 +30,20 @@ function useViewportSync() {
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [setViewport])
+}
+
+/**
+ * Переход в другой режим открывает панели по умолчанию. Внутри режима (`/calc` → `/orders/:id` после
+ * «Рассчитать») состояние панелей не трогается — иначе свёрнутая после расчёта форма тут же раскрылась бы.
+ */
+function usePanelsResetOnModeChange() {
+  const kind = viewFromPath(useLocation().pathname).kind
+  const previous = useRef(kind)
+  useEffect(() => {
+    if (previous.current === kind) return
+    previous.current = kind
+    panelsActions.modeChanged()
+  }, [kind])
 }
 
 /** Значения по умолчанию из справочника — в черновик расчёта (заполняет только пустые поля). */
@@ -49,6 +64,7 @@ function useScenarioClock(): string | null | undefined {
 
 function Shell() {
   useViewportSync()
+  usePanelsResetOnModeChange()
   useWorkspaceDefaults()
   const clockAt = useScenarioClock()
   const { left, right, present, viewport } = usePanels(

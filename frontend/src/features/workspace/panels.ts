@@ -174,6 +174,11 @@ export const panelsActions = {
   /** Вызвать после успешного «Рассчитать» (§13.2 п. 3). */
   calculated: () => usePanels.getState().dispatch({ type: 'calculated' }),
   showAll: () => usePanels.getState().dispatch({ type: 'showAll' }),
+  /**
+   * Сменился режим (журнал, заявки, расчёт…): панели — как по умолчанию. Иначе левая панель, свёрнутая
+   * после «Рассчитать», остаётся свёрнутой в новом режиме, и его содержимое (например, список журнала) не видно.
+   */
+  modeChanged: () => usePanels.getState().dispatch({ type: 'showAll' }),
   pin: (side: PanelSide) => usePanels.getState().dispatch({ type: 'pin', side }),
   collapse: (side: PanelSide) => usePanels.getState().dispatch({ type: 'collapse', side }),
 }
