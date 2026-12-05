@@ -20,7 +20,9 @@ from app.api import (
 from app.api.errors import install_error_handlers
 from app.config import Settings, load_settings
 from app.data.reference import load_reference, load_request_seeds
+from app.services import orders as orders_service
 from app.services import requests as requests_service
+from app.services import routing
 from app.storage.db import init_db
 
 API_PREFIX = "/api"
@@ -35,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Справочники проверяются сразу: с испорченными файлами приложение не создаётся.
     reference = load_reference()
     request_seeds = load_request_seeds(reference)
+    demo_order = orders_service.load_demo_order(reference)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -42,6 +45,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         init_db(settings.db_path)
         # Часы сценария (записываются при первом создании БД) и синтетические заявки 101–104, идемпотентно.
         requests_service.seed_demo(settings, request_seeds)
+        # Снимок дорожных маршрутов (INSERT OR IGNORE) — демо работает без сети.
+        routing.load_snapshot(settings)
+        # Демо-расчёт (seed_key = demo-1), идемпотентно; если ядро не готово — остаётся черновиком.
+        orders_service.seed_demo_order(settings, reference, demo_order, app.state.osrm_transport)
         yield
 
     app = FastAPI(
@@ -57,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.reference = reference
+    app.state.osrm_transport = None  # httpx-транспорт OSRM; тесты подставляют httpx.MockTransport
 
     app.add_middleware(
         CORSMiddleware,

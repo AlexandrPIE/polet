@@ -48,7 +48,7 @@ DomainConflictCode = Literal[
 ]
 """Коды конфликтов (HTTP 409), которые различает интерфейс (ARCHITECTURE §12, §15.6)."""
 
-VALIDATION_MESSAGE = "Проверьте параметры заявки"
+VALIDATION_MESSAGE = "Проверьте введённые данные"
 
 
 class ApiError(Exception):

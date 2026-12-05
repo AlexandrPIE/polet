@@ -2,15 +2,25 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+import httpx
+from fastapi import APIRouter, Depends, Query, Request
 
-from app.api.deps import ReferenceDep
-from app.api.errors import error_responses, field_error, not_implemented
+from app.api.deps import ReferenceDep, SettingsDep
+from app.api.errors import error_responses, field_error, upstream_unavailable
 from app.data.reference import point_by_id
 from app.domain.air_route import build_air_route, waypoints_for
 from app.domain.models import AirRoute, Point, Reference, RoadRoute
+from app.services import routing
 
 router = APIRouter(prefix="/routes", tags=["routes"])
+
+
+def get_osrm_transport(request: Request) -> httpx.BaseTransport | None:
+    """Транспорт ``httpx`` для OSRM: ``None`` — сеть; тесты кладут ``httpx.MockTransport`` в ``app.state``."""
+    return getattr(request.app.state, "osrm_transport", None)
+
+
+OsrmTransportDep = Annotated[httpx.BaseTransport | None, Depends(get_osrm_transport)]
 
 PointIdQuery = Annotated[str, Query(min_length=1, max_length=64)]
 
@@ -39,6 +49,8 @@ def get_air_route(reference: ReferenceDep, origin_id: PointIdQuery, destination_
 @router.get("/road", responses=error_responses(422, 501, 502))
 def get_road_route(
     reference: ReferenceDep,
+    settings: SettingsDep,
+    transport: OsrmTransportDep,
     origin_id: PointIdQuery,
     destination_id: PointIdQuery,
     refresh: bool = False,
@@ -48,5 +60,10 @@ def get_road_route(
     ``refresh = true`` — запросить OSRM заново; при недоступности сервиса — 502.
     Без ``refresh`` недоступность возвращается как ``status = unavailable`` (200).
     """
-    resolve_pair(reference, origin_id, destination_id)
-    raise not_implemented("T1B")
+    origin, destination = resolve_pair(reference, origin_id, destination_id)
+    route = routing.get_road_route(settings, origin, destination, refresh=refresh, transport=transport)
+    if refresh and route.status == "unavailable":
+        raise upstream_unavailable(
+            route.provenance.note or "Сервис дорожных маршрутов недоступен. Попробуйте позже"
+        )
+    return route

@@ -1,0 +1,52 @@
+{
+  "seed_key": "demo-1",
+  "title": "Демо-расчёт: база → площадка «Северная»",
+  "note": "Синтетический пример (ARCHITECTURE §5.5): груз, готовность, срок и ставка простоя условные",
+  "inputs": {
+    "origin_id": "base",
+    "destination_id": "pad-north",
+    "forward": {
+      "name": "Датчики и комплектующие",
+      "units": 2,
+      "weight_kg": 6,
+      "divisible": true,
+      "ready_after_min": 0
+    },
+    "return_cargo": {
+      "name": "Проба нефти",
+      "units": 1,
+      "weight_kg": 3,
+      "ready_after_min": 40,
+      "divisible": false
+    },
+    "deadline_h": 2,
+    "drone_id": "drone-30",
+    "weather": {
+      "preset": "favorable",
+      "temperature_c": -12.0,
+      "wind_ms": 4.0,
+      "precipitation": "none",
+      "visibility_m": 10000.0,
+      "factors": {
+        "drone_speed": 1.0,
+        "drone_range": 1.0,
+        "car_speed": 1.0,
+        "helicopter_speed": 1.0
+      }
+    },
+    "infrastructure": {
+      "pad_origin": "yes",
+      "pad_destination": "yes",
+      "charging_base": "yes",
+      "charging_site": "no",
+      "connectivity": "partial"
+    },
+    "vehicle_overrides": {
+      "drone": null,
+      "car": null,
+      "helicopter": null
+    },
+    "downtime_applies": true,
+    "downtime_rate_rub_per_min": 10000
+  }
+}

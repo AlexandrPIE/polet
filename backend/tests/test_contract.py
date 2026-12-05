@@ -142,7 +142,7 @@ def test_body_validation_error_format(client: TestClient, reference: Reference) 
     data["forward"]["weight_kg"] = 0
     data["forward"]["units"] = 1.5
     err = assert_error(client.post("/api/calculate", json=data), 422, "validation_error")
-    assert err["message"] == "Проверьте параметры заявки"
+    assert err["message"] == "Проверьте введённые данные"
     paths = {f["path"]: f["message"] for f in err["fields"]}
     assert paths == {"forward.weight_kg": "Вес должен быть больше нуля", "forward.units": "Количество должно быть целым числом"}
 
@@ -162,18 +162,8 @@ def test_stubs_answer_501_in_error_format(client: TestClient, reference: Referen
         "scenario": scenario,
     }
     confirm = selection | {"accept_lateness": False, "idempotency_key": "key-12345678", "fingerprint": "abc"}
+    # Маршруты /routes/road, /calculate и /orders реализованы (T1B) — см. test_api.py, test_routing.py.
     calls = [
-        client.get("/api/routes/road", params={"origin_id": "base", "destination_id": "pad-north"}),
-        client.post("/api/calculate", json=inputs),
-        client.get("/api/orders"),
-        client.post("/api/orders", json={"draft": {}}),
-        client.get("/api/orders/o1"),
-        client.put("/api/orders/o1", json={"title": "Новая"}),
-        client.delete("/api/orders/o1"),
-        client.post("/api/orders/o1/calculate", json={}),
-        client.post("/api/orders/o1/scenarios"),
-        client.put("/api/orders/o1/scenarios/s1", json={"inputs": inputs}),
-        client.get("/api/orders/o1/scenarios/diff", params={"a": "s1", "b": "s2"}),
         client.post("/api/orders/o1/simulation", json={"scenario_id": "s1", "speedup": 60}),
         client.get("/api/simulations/m1"),
         client.post("/api/simulations/m1/start"),
@@ -218,11 +208,6 @@ def test_cors(client: TestClient) -> None:
     assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
     other = client.get("/api/health", headers={"Origin": "http://evil.example"})
     assert "access-control-allow-origin" not in other.headers
-
-
-def test_engine_stub() -> None:
-    with pytest.raises(NotImplementedError):
-        engine.calculate(None)  # type: ignore[arg-type]
 
 
 def test_openapi_declares_all_contract_routes(client: TestClient) -> None:
