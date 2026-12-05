@@ -1,6 +1,7 @@
 # Архитектура — Polet · Чаяндинское НГКМ
 
-Документ фиксирует технические решения. Требования — в [SPEC.md](SPEC.md) (раздел 17 имеет приоритет над 1–16).
+Документ фиксирует технические решения. Требования — в [SPEC.md](SPEC.md) (раздел 17 имеет приоритет над 1–16)
+и в дополнении [SPEC_QUEUE_AND_RETURN.md](SPEC_QUEUE_AND_RETURN.md) (очередь заявок и план рейса с обратным грузом; где оно расходится с SPEC.md — действует дополнение).
 Интерфейс — в [DESIGN.md](DESIGN.md). Порядок работ и зоны ответственности агентов — в [PLAN.md](PLAN.md).
 
 Если при реализации решение из этого документа оказывается невыполнимым или противоречит SPEC — не обходи молча:
@@ -27,6 +28,11 @@
 | D14 | Карта — MapLibre GL JS: наклонённая камера, настоящий рельеф, собственный серо-синий стиль. Leaflet не используется | Решение команды от 05.12.2026: 3D-карта, подключение по API |
 | D15 | Картографические данные выбираются по наличию ключа: без ключа — открытые источники (OpenFreeMap, Terrain Tiles), с ключом MapTiler — его тайлы, высоты и спутник | SPEC §17.6: демо запускается без ключа; с ключом карта богаче |
 | D16 | 3D внедряется уровнями A → B → C (см. 13.3); каждый уровень самодостаточен | Рельеф и наклон обязательны, объёмный коридор и модель дрона — улучшения, которые не должны блокировать продукт |
+| D17 | Три сущности вместо одной «заявки»: **заявка** площадки (`Request`, очередь), **план рейса** (`Plan`, закрепляет заявки за транспортом) и **расчёт** (`Order` — сохранённый свободный расчёт со сценариями; в коде и API имя `orders` сохранено) | Дополнение вводит очередь и план; форма свободного расчёта должна работать как раньше. Подробно — раздел 15 |
+| D18 | Одно расчётное ядро для свободного расчёта, подбора обратного груза, предпросмотра и подтверждения плана. План — это два вызова ядра (порожний возврат и возврат с грузом) с одинаковыми условиями | Дополнение §3: «одинаковая реализация для предпросмотра и сохранения»; числа не расходятся |
+| D19 | Часы сценария зафиксированы (09:00 местного времени, UTC+9) и хранятся в БД. Все моменты заявок и планов — абсолютные, ISO 8601 со смещением `+09:00`; ядро по-прежнему считает в секундах от момента планирования | Дополнение §5; воспроизводимость показа |
+| D20 | Двойное назначение исключено на уровне БД: условное обновление по версии в одной транзакции и частичный уникальный индекс активных связей «план — заявка» | Дополнение §4: одна бронь при одновременном подтверждении |
+| D21 | Транспорт базируется в пункте отправления прямой заявки. В P0 рейс планируется только от точки с ролью «база»; вывоз с площадки возможен как обратное плечо такого рейса | Физическая честность: дрон не может стартовать с площадки, где его нет. Порожний вылет за грузом — P1 (15.9) |
 | D13 | Сверх SPEC: совокупные затраты `F = перевозка + простой`, рекомендация по минимуму `F`, порог ставки простоя | Модель бизнес-аналитика команды ([inputs/team_economic_model.md](inputs/team_economic_model.md)); критерий жюри «эффект и показатели» |
 
 ### Отклонения от SPEC (осознанные)
@@ -35,7 +41,10 @@
 - §9.2 число рейсов прямого груза считается по единицам, а не по весу (см. 7.2): единицу груза нельзя разрезать. Для мелких единиц результат совпадает с формулой SPEC.
 - §12 `GET /api/routes`, `GET /api/vehicles` заменены одним `GET /api/reference`.
 - §6, §17.6 «React Leaflet и OpenStreetMap» — вместо Leaflet используется MapLibre GL JS (D14). Данные карты по-прежнему из OpenStreetMap; ключ для запуска не обязателен. Вместо `invalidateSize` — `map.resize()` и отступы камеры (13.5).
-- §9.2 при нескольких циклах транспорт не ждёт неготовый обратный груз, если его можно забрать следующим циклом (см. 7.4).
+- Слово «заявка» в SPEC.md §5, §9, §12 (создать, сохранить, открыть, сценарии) в интерфейсе теперь называется «расчёт»; «заявка» — только запись очереди из дополнения (D17).
+- Дополнение §3: места одной заявки считаются одинаковыми по массе (общая масса / количество). Разные массы мест не поддерживаются; это показано в допущениях.
+- Дополнение §4: `return-candidates` принимает условия расчёта телом `POST` (условия — набор параметров, а не сохранённый объект); `GET` с идентификатором погодного сценария оставлен как упрощённый вариант (15.5).
+- Дополнение §2: заявка, у которой пункт отправления — не база, в P0 сама как прямая не планируется (D21); интерфейс предлагает встречные заявки с базы.
 
 ---
 
@@ -80,15 +89,18 @@ Avian/
 │   │   │   ├── costs.py       стоимость, простой, совокупные затраты, рекомендация, порог
 │   │   │   ├── engine.py      calculate(resolved) → CalculationResult
 │   │   │   ├── scenarios.py   осторожный сценарий, сравнение входов
+│   │   │   ├── queue.py       порядок очереди, отметки срока, допустимые переходы состояний заявки
+│   │   │   ├── planning.py    заявки → входы ядра, два варианта плана, кандидаты, сводка в абсолютном времени
 │   │   │   └── simulation.py  advance(state, now) → (state, events)
 │   │   ├── data/
 │   │   │   ├── reference.py   загрузка и валидация справочников
 │   │   │   └── seed/          points.json, vehicles.json, weather_presets.json, comm_zones.json,
-│   │   │                      cargo_presets.json, sources.json, defaults.json, road_cache.json, demo_order.json
-│   │   ├── storage/           db.py (соединение, schema.sql), repo.py
-│   │   ├── services/          routing.py (OSRM + кэш), orders.py, simulations.py
+│   │   │                      cargo_presets.json, sources.json, defaults.json, road_cache.json, demo_order.json,
+│   │   │                      requests.json
+│   │   ├── storage/           db.py (соединение, schema.sql), repo.py, requests_repo.py, plans_repo.py
+│   │   ├── services/          routing.py (OSRM + кэш), orders.py, simulations.py, clock.py, requests.py, plans.py
 │   │   └── api/               routes_reference.py, routes_routes.py, routes_calc.py, routes_orders.py,
-│   │                          routes_simulations.py, errors.py
+│   │                          routes_simulations.py, routes_requests.py, routes_plans.py, deps.py, errors.py
 │   ├── scripts/               refresh_road_cache.py, export_openapi.py
 │   └── tests/
 └── frontend/
@@ -102,9 +114,11 @@ Avian/
         └── features/
             ├── workspace/      стор черновика, выбранный транспорт, состояние панелей
             ├── map/            3D-карта (MapLibre), config.ts, style/dusk.ts, слои, маркеры, блок А/Б, управление, легенда, HUD, анимация
-            ├── planning/       форма заявки
+            ├── planning/       форма свободного расчёта
             ├── results/        карточки транспорта, простой, условия, лист деталей (таблица, расписание, риски, допущения)
-            ├── orders/         список заявок
+            ├── requests/       очередь заявок: список, фильтры, форма, детали
+            ├── plans/          план рейса: обратный груз, два варианта, подтверждение, сохранённый план
+            ├── orders/         журнал: сохранённые расчёты и планы
             ├── scenarios/      сравнение сценариев
             ├── monitoring/     симуляция, связь, журнал
             └── about/          допущения и источники
@@ -130,6 +144,8 @@ Avian/
 - Геометрия — GeoJSON, порядок координат `[lon, lat]` везде, включая карту.
 - Округление делается только при отображении. Исключение — минуты простоя (см. 7.6).
 - Время симуляции (модельное) и настенное время хранятся и подписываются раздельно.
+- Моменты заявок и планов (`*_at`) — ISO 8601 со смещением сценария `+09:00`. Значение без смещения отклоняется (422), с другим смещением — приводится к `+09:00` при записи. Интерфейс показывает время по смещению из строки, а не по часовому поясу браузера.
+- Перевод «старт плана + секунды расчёта → момент» делает backend (сводка варианта плана, 15.6). Для ленты расписания допустим один форматтер `formatClockAt(start_at, offset_s)` в `format.ts`; другой арифметики со временем во frontend нет.
 
 ---
 
@@ -183,7 +199,11 @@ Avian/
 | Мин. видимость, м | 1 500 | 1 500 | — | 2 000 |
 | Допустимые осадки | до слабых | **не задано (`null`)** | — | до слабых |
 
-- В списке выбора дрона — оба дрона; автомобиль и вертолёт по одному.
+Пятая запись — `drone-5` «Демонстрационный БПЛА до 5 кг» (контрольный сценарий 15.8): грузоподъёмность 5 кг; скорость 33,61155 км/ч — подобрана так, чтобы плечо `base → pad-north` занимало ровно 20 мин; дальность 40 км, запас 0,8; подготовка 5, передача на площадке 5, погрузка 3, обслуживание 2, зарядка на площадке 30 мин; тарифы: выезд 0 ₽, 0 ₽/км, 6 000 ₽/ч (100 ₽ за минуту занятости); погодные пределы как у `drone-30`.
+
+У каждого транспорта есть ещё параметр **`handover_min`** — передача обратного груза на базе: `drone-30` 4, `drone-50` 5, `pickup-4x4` 5, `heli-mi8` 10 (равны прежней «разгрузке», контрольный пример 7.8 не меняется), `drone-5` — 0 (передача мгновенная).
+
+- В списке выбора дрона — все три дрона; автомобиль и вертолёт по одному. В свободном расчёте по умолчанию `drone-30`, в плане рейса — `drone-5` (`defaults.plan_drone_id`).
 - Тарифы `drone-*` и `pickup-4x4` (выезд и ₽/км) согласованы по порядку величин с линейной аппроксимацией синтетического набора команды (`inputs/team_delivery_costs_synthetic.json`). Набор сгенерирован, источником цен не является; в интерфейсе тарифы помечены «модель».
 - У `drone-50` предел по осадкам намеренно `null`: при осадках вердикт — «Недостаточно данных» (SPEC §8).
 - У автомобиля погодных пределов нет; погода влияет на него только коэффициентом скорости. Это допущение показывается.
@@ -218,7 +238,8 @@ Avian/
 - `cargo_presets.json`: «Датчики и комплектующие», «Запчасти», «Расходные материалы»; для обратного — «Проба нефти», «Проба пластовой воды». Название можно ввести своё.
 - `defaults.json`: ставка простоя 10 000 ₽/мин, срок 2 ч, ускорение симуляции ×60, порог привязки к дороге 500 м, тайм-аут OSRM 6 с, порог «близко к пределу» 0,8.
 - `sources.json`: OpenStreetMap (ODbL, дата выгрузки), OSRM demo server, OpenFreeMap / OpenMapTiles, Terrain Tiles (AWS Open Data), MapTiler, материалы кейса; для каждого — `id`, название, ссылка, дата, тип.
-- `demo_order.json`: `base → pad-north`, `drone-30`, «Датчики и комплектующие» 6 кг / 2 шт, делимый; обратный груз «Проба нефти» 3 кг, готов через 40 мин; срок 2 ч; погода `favorable`.
+- `demo_order.json`: `base → pad-north`, `drone-30`, «Датчики и комплектующие» 6 кг / 2 шт, делимый; обратный груз «Проба нефти» 3 кг, 1 место, готов через 40 мин; срок 2 ч; погода `favorable`.
+- `requests.json`: четыре синтетические заявки очереди, моменты заданы смещением в минутах от часов сценария (15.2, 15.8).
 
 Набор команды `inputs/team_distances_labs_warehouses.json` в расчётах **не используется**: все объекты в 240–940 км от месторождения, а у записей по Ленску указана долгота Нерюнгри (124.715 вместо ≈114.9). В разделе «О проекте» он упоминается как непроверенный материал.
 
@@ -238,44 +259,61 @@ Provenance     { kind: "verified"|"synthetic"|"user_input"|"unknown", source_id?
 Point          { id, name, role: "base"|"site", has_lab, lat, lon, pad: Tri, charging: Tri, coverage_known: bool,
                  anchor: { description, provenance }, provenance }
 Vehicle        { id, mode, name, payload_kg, speed_kmh, range_km?, reserve_factor?,
-                 prep_min, unload_min, load_min, service_min, site_charge_min?,
+                 prep_min, unload_min, load_min, handover_min, service_min, site_charge_min?,
                  tariffs: { fixed_rub?, per_km_rub?, per_hour_rub? },
                  weather_limits?: { wind_max_ms?, temp_min_c?, visibility_min_m?, precipitation_max? },
-                 provenance }
+                 provenance, tariffs_provenance }
 Weather        { preset: "favorable"|"cautious"|"adverse"|"custom", temperature_c, wind_ms, precipitation,
                  visibility_m, factors: { drone_speed, drone_range, car_speed, helicopter_speed } }
 
-CalcInputs {
+ScenarioParams { drone_id, weather: Weather,                      # «условия расчёта»: общие для расчёта и плана
+                 infrastructure: { pad_origin: Tri, pad_destination: Tri, charging_base: Tri, charging_site: Tri,
+                                   connectivity: Connectivity },
+                 vehicle_overrides: { drone, car, helicopter : null | { speed_kmh: number|null, tariffs: Tariffs|null } } }
+
+CalcInputs {                                                     # вход свободного расчёта, поля плоские
   origin_id, destination_id,
-  forward:  { name, units: int ≥ 1, weight_kg > 0, divisible: bool },
-  return_cargo: null | { name, weight_kg > 0, ready_after_min ≥ 0, divisible: bool },
+  forward:  { name, units: int ≥ 1, weight_kg > 0, divisible: bool, ready_after_min ≥ 0 },
+  return_cargo: null | { name, units: int ≥ 1, weight_kg > 0, ready_after_min ≥ 0, divisible: bool },
   deadline_h > 0,
-  drone_id,
-  weather: Weather,
-  infrastructure: { pad_origin: Tri, pad_destination: Tri, charging_base: Tri, charging_site: Tri,
-                    connectivity: Connectivity },
-  vehicle_overrides: { drone?, car?, helicopter? : { speed_kmh?, fixed_rub?, per_km_rub?, per_hour_rub? } },
-  downtime_rate_rub_per_min ≥ 0
+  drone_id, weather, infrastructure, vehicle_overrides,          # те же поля, что в ScenarioParams
+  downtime_applies: bool,
+  downtime_rate_rub_per_min: number ≥ 0 | null                   # null — ставка неизвестна
 }
 OrderDraft     — те же поля, все необязательные (для «Сохранить черновик»)
 
-ResolvedParams { inputs, origin: Point, destination: Point, vehicles: { drone, car, helicopter }: Vehicle (с применёнными
-                 переопределениями), air_route: AirRoute, road_route: RoadRoute, provenance_map: { путь поля → Provenance } }
+LegCargo       { request_id: int|null, name, units, weight_kg, divisible,
+                 ready_s ≥ 0,                                     # от момента планирования
+                 deadline_s: number|null }                        # может быть ≤ 0 (срок истёк до старта); null — срока нет
+
+ResolvedParams { origin: Point, destination: Point, scenario: ScenarioParams,
+                 vehicles: { drone, car, helicopter }: Vehicle (с применёнными переопределениями),
+                 forward: LegCargo, return_cargo: LegCargo|null,
+                 downtime_applies, downtime_rate_rub_per_min: number|null,
+                 air_route: AirRoute, road_route: RoadRoute, near_limit_ratio,
+                 provenance_map: { путь поля → Provenance } }
+```
+
+`ResolvedParams` — единственный вход ядра. Его собирает сервис: из `CalcInputs` (свободный расчёт: `ready_s = ready_after_min × 60`, `deadline_s = deadline_h × 3600`, у обратного груза срока нет) или из заявок (план, 15.6). `CalcInputs` внутрь `ResolvedParams` не кладётся.
+
+```text
 
 AirRoute       { geometry: LineString, distance_m, comm_segments: [{ zone_id, from_fraction, to_fraction }], provenance }
 RoadRoute      { status: "ok"|"not_found"|"snap_too_far"|"unavailable", distance_m?, geometry?, snap_origin_m?,
                  snap_destination_m?, provider, fetched_at?, from_cache: bool, provenance }
 
 Finding        { code, severity: "fail"|"insufficient"|"risk"|"info", message, data: {} }
-Phase          { kind: "prep"|"outbound"|"unload"|"site_charge"|"wait_return"|"load"|"inbound"|"handover"|"service",
-                 start_s, end_s }
-Cycle          { index, forward_units, forward_kg, return_kg, phases: [Phase], forward_delivered_s?, landed_s,
-                 end_s, distance_m, cost_rub? }
+Phase          { kind: "prep"|"wait_forward"|"outbound"|"unload"|"site_charge"|"wait_return"|"load"|"inbound"|
+                       "handover"|"service", start_s, end_s }
+Cycle          { index, forward_units, forward_kg, return_units, return_kg, phases: [Phase], forward_delivered_s?,
+                 site_departure_s, landed_s, return_delivered_s?, end_s, distance_m, cost_rub? }
 VehicleResult  { mode, vehicle_id, status: "pass"|"fail"|"insufficient_data", findings: [Finding],
-                 route_distance_m?, cycles_count?, cycles?: [Cycle],
-                 first_forward_delivery_s?, last_forward_delivery_s?, return_delivered_s?, returned_to_base_s?,
-                 completed_s?, cost_total_rub?, cost_per_unit_rub?, load_factor_forward?, load_factor_return?,
-                 deadline_met?, downtime?: { minutes, rate_rub_per_min, loss_rub }, total_with_downtime_rub?,
+                 route_distance_m?, effective_speed_kmh?, usable_range_m?, cycles_count?, cycles?: [Cycle],
+                 first_forward_delivery_s?, last_forward_delivery_s?, return_pickup_s?, return_wait_s?,
+                 return_delivered_s?, returned_to_base_s?, completed_s?,
+                 cost_total_rub?, cost_per_unit_rub?, load_factor_forward?, load_factor_return?,
+                 deadline_met?, forward_late_s?, return_deadline_met?, return_late_s?,
+                 downtime?: { applies, duration_min, rate_rub_per_min?, loss_rub? }, total_with_downtime_rub?,
                  vs_car?: { cost_diff_rub?, time_diff_s? } }
 CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
                     vehicles: { drone, car, helicopter }: VehicleResult,
@@ -284,6 +322,8 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 ```
 
 `null` в любом результирующем поле означает «Нет данных» и никогда не заменяется нулём. `vs_car` и разности считаются только когда оба значения не `null`.
+
+Модели заявок, планов и часов сценария — в разделе 15.
 
 ---
 
@@ -308,11 +348,13 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 - `W > Q`, груз неделимый → `fail`, `overweight_forward`.
 - `W > Q`, груз делимый → `k = floor(Q / w)` единиц за рейс, `trips_fwd = ceil(n / k)`.
 
-Обратный груз (только вес `Wr`): нет груза → `trips_ret = 0`; `Wr ≤ Q` → 1; `Wr > Q` и неделимый → `fail`, `overweight_return`; делимый → `ceil(Wr / Q)`.
+Обратный груз считается так же, по местам: `nr` одинаковых мест весом `wr = Wr / nr`. Нет груза → `trips_ret = 0`; `wr > Q` → `fail`, `unit_overweight_return`; `Wr ≤ Q` → 1; `Wr > Q` и неделимый → `fail`, `overweight_return`; делимый → `kr = floor(Q / wr)` мест за рейс, `trips_ret = ceil(nr / kr)`. Перевозятся только целые места.
+
+Масса проверяется по каждому плечу отдельно: на площадке прямой груз снимается до погрузки обратного, поэтому 4 кг туда и 2 кг обратно помещаются в один цикл при пределе 5 кг.
 
 `cycles = max(trips_fwd, trips_ret)`. Каждый цикл завершается возвратом на базу, в том числе порожним.
 
-Распределение: прямой груз — в первые `trips_fwd` циклов по `k` единиц (в последнем — остаток). Обратный — см. 7.4, не более `Q` за цикл, уже вывезенное повторно не грузится.
+Распределение: прямой груз — в первые `trips_fwd` циклов по `k` единиц (в последнем — остаток). Обратный — в первые `trips_ret` циклов по `kr` мест (см. 7.4). Каждое место едет один раз.
 
 `load_factor_forward = W / (cycles × Q)`, `load_factor_return = Wr / (cycles × Q)`.
 
@@ -344,22 +386,23 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 
 ### 7.4. Расписание
 
-Время отсчитывается от момента создания заявки (`t = 0`). Циклы идут последовательно; для цикла `i`:
+Время отсчитывается от момента планирования (`t = 0`: создание расчёта или старт плана). Наземные операции выполняются последовательно, параллельное выполнение не допускается (показано в допущениях). Циклы идут последовательно; для цикла `i`:
 
 1. `prep` — подготовка.
-2. `outbound` — `d / v`.
-3. `unload` — если в цикле есть прямой груз. Конец фазы — момент доставки этой части (`forward_delivered_s`).
-4. `site_charge` — только если по 7.3 зарядка на площадке нужна.
-5. Обратный груз. Пусть осталось вывезти `Wr_left`, после этого цикла останется `R` циклов, для остатка нужно `K = ceil(Wr_left / Q)` рейсов (для неделимого `K = 1`), `ready = ready_after_min`:
-   - `Wr_left = 0` → ничего;
-   - груз готов (`t ≥ ready`) → `load`, берём `min(Q, Wr_left)`;
-   - не готов и `K ≤ R` → не ждём, уходим порожними (груз заберёт следующий цикл);
-   - не готов и `K > R` → `wait_return` длительностью `ready − t`, затем `load`.
-6. `inbound` — `d / v`. Конец фазы — `landed_s`.
-7. `handover` — если везли обратный груз; конец фазы — момент передачи этой части.
-8. `service` — обслуживание; конец фазы — `end_s`, с него начинается следующий цикл.
+2. `wait_forward` — только если в цикле есть прямой груз и он ещё не готов: до `forward.ready_s`.
+3. `outbound` — `d / v`.
+4. `unload` — если в цикле есть прямой груз. Конец фазы — момент доставки этой части (`forward_delivered_s`).
+5. `site_charge` — только если по 7.3 зарядка на площадке нужна.
+6. Обратный груз, если остались невывезенные места: забирается **при первой возможности, даже если нужно ждать**. Груз не готов (`t < return.ready_s`) → `wait_return` длительностью `ready_s − t`; затем `load`, берём `min(kr, осталось)` мест. Мест не осталось → фаз нет, плечо порожнее.
+7. `inbound` — `d / v`. Начало фазы — `site_departure_s`, конец — `landed_s`.
+8. `handover` — если везли обратный груз, длительность `handover_min`; конец фазы — момент передачи этой части (`return_delivered_s` цикла).
+9. `service` — обслуживание; конец фазы — `end_s`, с него начинается следующий цикл.
 
-Итоги: `first_forward_delivery_s`, `last_forward_delivery_s` — по циклам с прямым грузом; `return_delivered_s` — конец `handover` последнего цикла с обратным грузом (`null`, если груза нет); `returned_to_base_s` — `landed_s` последнего цикла; `completed_s` — `end_s` последнего цикла; `deadline_met = last_forward_delivery_s ≤ deadline_h`.
+Ожидание на раннем цикле сдвигает все последующие, в том числе передачу последней части прямого груза. Это следствие правила «забрать при первой возможности» из дополнения; оно показано в допущениях и риском `return_wait`.
+
+Итоги: `first_forward_delivery_s`, `last_forward_delivery_s` — по циклам с прямым грузом; `return_pickup_s` — начало первой фазы `load`; `return_wait_s` — сумма фаз `wait_return`; `return_delivered_s` — конец `handover` последнего цикла с обратным грузом (`null`, если груза нет); `returned_to_base_s` — `landed_s` последнего цикла; `completed_s` — `end_s` последнего цикла (транспорт свободен).
+
+Сроки — по каждому грузу отдельно, по передаче его последнего места: `deadline_met = last_forward_delivery_s ≤ forward.deadline_s`, `forward_late_s = max(0, разность)`; `return_deadline_met`, `return_late_s` — так же по `return_delivered_s`. Срока нет → оба поля `null`. Опоздание — риск (`deadline_missed`, `return_deadline_missed`), на статус проверки не влияет.
 
 ### 7.5. Стоимость
 
@@ -368,10 +411,12 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 
 ### 7.6. Простой и совокупные затраты
 
-- `downtime.minutes = ceil(last_forward_delivery_s / 60)` — целые минуты, округление вверх. Это единственное округление внутри расчёта; интерфейс показывает именно это число и оба множителя.
-- `downtime.loss_rub = minutes × downtime_rate_rub_per_min` (контроль: 46 мин × 5 000 = 230 000 ₽).
+- `downtime.duration_min = ceil(last_forward_delivery_s / 60)` — целые минуты, округление вверх. Это единственное округление внутри расчёта; интерфейс показывает именно это число и оба множителя.
+- `downtime_applies = true`, ставка известна → `loss_rub = duration_min × ставка` (контроль: 46 мин × 5 000 = 230 000 ₽). Ставка `null` → `loss_rub = null` («Нет данных»), `info` `downtime_rate_unknown`. Ставка `0` — заданный ноль.
+- `downtime_applies = false` (простоя нет) → `rate_rub_per_min = null`, `loss_rub = 0`: это не отсутствие данных, а заявленное отсутствие простоя.
 - `total_with_downtime_rub = cost_total_rub + loss_rub`, если оба известны.
-- Допущение (показывается): производство простаивает всё время доставки, ремонт ограничен только ожиданием детали, нужны все единицы груза.
+- Простой считается только до передачи последнего места прямого груза: ожидание и перевозка обратного груза после этого момента потери не увеличивают.
+- Допущение (показывается): производство простаивает с момента планирования до доставки, ремонт ограничен только ожиданием детали, нужны все единицы груза.
 
 ### 7.7. Сравнение, рекомендация, порог
 
@@ -400,6 +445,8 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 
 Этот пример — обязательный тест. Если результат реализации отличается, сначала найди причину расхождения и только потом меняй код или этот документ.
 
+Второй обязательный контрольный пример — рейс с обратной заявкой, раздел 15.8.
+
 ---
 
 ## 8. Маршруты
@@ -419,19 +466,27 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 
 ---
 
-## 9. Заявки и сценарии
+## 9. Расчёты и сценарии
 
-- Заявка: название, статус (`draft` | `calculated`), сценарии.
-- Сценарий `base` создаётся вместе с заявкой. `cautious` создаётся из `base`: копия входов + погода `cautious`. Дальше каждый сценарий редактируется независимо; при каждом изменении — пересчёт и сохранение.
+Здесь «расчёт» — сущность `Order` (`/api/orders`): сохранённый свободный расчёт. В SPEC.md она называется «заявка»; после дополнения это слово занято очередью (D17). В интерфейсе: «Расчёт», «Расчёты», «Новый расчёт», «Демо-расчёт».
+
+- Расчёт: название, статус (`draft` | `calculated`), сценарии.
+- Сценарий `base` создаётся вместе с расчётом. `cautious` создаётся из `base`: копия входов + погода `cautious`. Дальше каждый сценарий редактируется независимо; при каждом изменении — пересчёт и сохранение.
 - `scenarios.diff_inputs(a, b)` возвращает список различающихся путей с обоими значениями — интерфейс подсветки не вычисляет.
 - Редактируемые в сравнении параметры (SPEC §9.5): погода, зарядка на площадке, вес прямого груза, вес и готовность обратного, скорости, тарифы.
-- Демо-заявка создаётся при первом запуске с `seed_key = "demo-1"`; `ON CONFLICT(seed_key) DO NOTHING`. Пользовательские данные сиды не трогают.
+- Демо-расчёт создаётся при первом запуске с `seed_key = "demo-1"`; `ON CONFLICT(seed_key) DO NOTHING`. Пользовательские данные сиды не трогают.
+- Расчёт можно отправить в очередь (15.10): из его грузов создаются заявки.
 
 ---
 
 ## 10. Симуляция
 
-Запускается только для сценария, где дрон проходит проверку (иначе 409 с причиной). Источник расписания — `cycles[].phases` результата дрона.
+Симуляция запускается из одного из двух источников:
+
+- **сценарий расчёта** — только если дрон проходит проверку (иначе 409 с причиной); расписание — `cycles[].phases` результата дрона, линия — воздушный маршрут;
+- **подтверждённый план рейса** (`POST /plans/{id}/simulation`) — расписание выбранного варианта для транспорта плана; линия — воздушный маршрут для дрона и вертолёта, дорожный — для автомобиля. `advance` от вида транспорта не зависит: ему нужны фазы и линия.
+
+Для плана модельное время привязано к часам: ответ содержит `start_at`, момент события = `start_at + model_time_s`. Переходы состояний заявок при симуляции плана — в 15.7.
 
 **Состояние** (JSON в `simulations.state_json`): статус, ускорение, якорь времени (`anchor_wall`, `anchor_model_s`), связь (`online` | `lost`), последняя полученная телеметрия, порядковый номер последнего события, снимок расписания и геометрии.
 
@@ -467,17 +522,33 @@ orders(id TEXT PRIMARY KEY, seed_key TEXT UNIQUE, title TEXT, status TEXT, creat
 scenarios(id TEXT PRIMARY KEY, order_id TEXT REFERENCES orders ON DELETE CASCADE, kind TEXT, name TEXT,
           inputs_json TEXT, result_json TEXT, formula_version TEXT, calculated_at TEXT, updated_at TEXT,
           UNIQUE(order_id, kind))
-simulations(id TEXT PRIMARY KEY, order_id TEXT, scenario_id TEXT, status TEXT, speedup REAL,
-            state_json TEXT, created_at TEXT, updated_at TEXT)
+simulations(id TEXT PRIMARY KEY, order_id TEXT NULL, scenario_id TEXT NULL, plan_id INTEGER NULL REFERENCES plans,
+            status TEXT, speedup REAL, state_json TEXT, created_at TEXT, updated_at TEXT)
+            -- задан либо (order_id, scenario_id), либо plan_id
 sim_events(id INTEGER PRIMARY KEY, simulation_id TEXT, seq INTEGER, wall_time TEXT, model_time_s REAL,
            type TEXT, message TEXT, payload_json TEXT, visible INTEGER, late INTEGER)
 road_routes(origin_id TEXT, destination_id TEXT, status TEXT, distance_m REAL, geometry_json TEXT,
             snap_origin_m REAL, snap_destination_m REAL, duration_s REAL, provider TEXT, fetched_at TEXT,
             PRIMARY KEY(origin_id, destination_id))
-meta(key TEXT PRIMARY KEY, value TEXT)
+meta(key TEXT PRIMARY KEY, value TEXT)          -- schema_version, scenario_clock
+
+requests(id INTEGER PRIMARY KEY AUTOINCREMENT, seed_key TEXT UNIQUE, version INTEGER NOT NULL DEFAULT 1,
+         origin_id TEXT, destination_id TEXT, recipient_unit TEXT,
+         cargo_name TEXT, cargo_kind TEXT, units INTEGER, weight_kg REAL, divisible INTEGER,
+         created_at TEXT, ready_at TEXT, deadline_at TEXT,
+         priority TEXT, reason TEXT, causes_downtime INTEGER, downtime_rate_rub_per_min REAL,
+         state TEXT, linked_forward_request_id INTEGER NULL REFERENCES requests,
+         source_order_id TEXT NULL, source_direction TEXT NULL, provenance_kind TEXT, updated_at TEXT,
+         UNIQUE(source_order_id, source_direction))
+plans(id INTEGER PRIMARY KEY AUTOINCREMENT, status TEXT, mode TEXT, vehicle_id TEXT, start_at TEXT, chosen TEXT,
+      lateness_accepted INTEGER, idempotency_key TEXT UNIQUE, request_hash TEXT, fingerprint TEXT,
+      snapshot_json TEXT, formula_version TEXT, created_at TEXT, updated_at TEXT, cancelled_at TEXT)
+plan_requests(plan_id INTEGER REFERENCES plans ON DELETE CASCADE, request_id INTEGER REFERENCES requests,
+              direction TEXT, active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(plan_id, direction))
+CREATE UNIQUE INDEX plan_requests_one_active ON plan_requests(request_id) WHERE active = 1
 ```
 
-Идентификаторы — UUID4 строкой; время — ISO 8601 UTC. `PRAGMA foreign_keys=ON`, `journal_mode=WAL`. Схема создаётся `CREATE TABLE IF NOT EXISTS`; миграций нет.
+Идентификаторы расчётов, сценариев и симуляций — UUID4 строкой. Идентификаторы заявок и планов — целые числа, они же короткие номера в интерфейсе («№ 101», «План № 1»); сиды заявок занимают 101–104, следующая получает 105. Служебное время (`created_at` расчётов, `fetched_at`) — ISO 8601 UTC; моменты заявок и планов — со смещением `+09:00` (раздел 4). `PRAGMA foreign_keys=ON`, `journal_mode=WAL`. Схема создаётся `CREATE TABLE IF NOT EXISTS`, `meta.schema_version = 2`; миграций нет: при несовпадении версии сервер не стартует и просит удалить `backend/var/polet.db` (до показа данных пользователей в базе нет).
 
 ---
 
@@ -492,11 +563,11 @@ meta(key TEXT PRIMARY KEY, value TEXT)
 | `GET /routes/air?origin_id&destination_id` | модельный воздушный маршрут |
 | `GET /routes/road?origin_id&destination_id&refresh` | дорожный маршрут или причина его отсутствия |
 | `POST /calculate` | расчёт без сохранения: `CalcInputs` → `CalculationResult` |
-| `GET /orders` | список: название, пункты, статус, время изменения, сводка последнего расчёта, последняя симуляция |
-| `POST /orders` | создать: `{ title?, draft, calculate: bool }` |
-| `GET /orders/{id}` | заявка со сценариями и результатами |
+| `GET /orders` | список расчётов: название, пункты, статус, время изменения, сводка последнего расчёта, последняя симуляция |
+| `POST /orders` | создать расчёт: `{ title?, draft, calculate: bool }` |
+| `GET /orders/{id}` | расчёт со сценариями и результатами |
 | `PUT /orders/{id}` | изменить название и черновик базового сценария |
-| `DELETE /orders/{id}` | удалить (демо-заявку — нельзя, 409) |
+| `DELETE /orders/{id}` | удалить (демо-расчёт — нельзя, 409) |
 | `POST /orders/{id}/calculate` | рассчитать и сохранить базовый сценарий |
 | `POST /orders/{id}/scenarios` | создать `cautious` из `base` |
 | `PUT /orders/{id}/scenarios/{sid}` | изменить входы сценария, пересчитать, сохранить |
@@ -505,6 +576,20 @@ meta(key TEXT PRIMARY KEY, value TEXT)
 | `GET /simulations/{id}` | текущее отображаемое состояние и журнал |
 | `POST /simulations/{id}/start` · `/pause` · `/resume` · `/restart` | управление |
 | `POST /simulations/{id}/connection` | `{ state: "lost" | "online" }` |
+| `GET /clock` | часы сценария |
+| `GET /requests?point_id&state&priority` | очередь: упорядоченные строки, часы сценария, число открытых заявок по точкам |
+| `POST /requests` · `GET /requests/{id}` · `PATCH /requests/{id}` | создать, прочитать, изменить открытую заявку (с ожидаемой версией) |
+| `POST /requests/{id}/cancel` | отменить открытую заявку (запись сохраняется) |
+| `POST /requests/{id}/return-candidates` | встречные заявки с вердиктом для заданных транспорта, старта и условий; `GET` — то же с условиями по умолчанию |
+| `POST /plans/preview` | два варианта плана, разница, кандидаты, условия подтверждения; ничего не резервирует |
+| `POST /plans` | подтвердить: резервирует заявки и сохраняет план со снимком расчёта |
+| `GET /plans?status` · `GET /plans/{id}` | список и сохранённый план |
+| `POST /plans/{id}/cancel` | отменить до начала исполнения, освободить заявки |
+| `POST /plans/{id}/simulation` | создать симуляцию плана: `{ speedup }` |
+| `POST /orders/{id}/requests` | отправить грузы расчёта в очередь (P1, 15.10) |
+| `POST /demo/reset` | вернуть очередь и планы к исходному демо-состоянию (P1, 15.11) |
+
+Модели и правила операций с заявками и планами — в разделе 15.
 
 Ошибки — единый формат, сообщения по-русски:
 
@@ -513,7 +598,7 @@ meta(key TEXT PRIMARY KEY, value TEXT)
              "fields": [ { "path": "forward.weight_kg", "message": "Вес должен быть больше нуля" } ] } }
 ```
 
-Коды: `validation_error` (422), `not_found` (404), `conflict` (409, например «дрон не проходит проверку — симуляция недоступна»), `upstream_unavailable` (502 — только для явного `refresh` маршрута), `internal` (500). Ошибки Pydantic преобразуются в `fields` с русскими сообщениями в `api/errors.py`.
+Коды: `validation_error` (422), `not_found` (404), `conflict` (409, например «дрон не проходит проверку — симуляция недоступна»), `upstream_unavailable` (502 — только для явного `refresh` маршрута), `not_implemented` (501), `internal` (500). Для заявок и планов — отдельные коды с HTTP 409, чтобы интерфейс различал причины: `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started` (15.6). Ошибки Pydantic преобразуются в `fields` с русскими сообщениями в `api/errors.py`.
 
 CORS: разрешён `http://localhost:5173` и `http://127.0.0.1:5173` (настраивается `CORS_ORIGINS`). В разработке frontend ходит на `/api` через прокси Vite.
 
@@ -526,20 +611,28 @@ CORS: разрешён `http://localhost:5173` и `http://127.0.0.1:5173` (на�
 | Что | Где |
 |---|---|
 | Данные сервера: справочники, маршруты, расчёт, заявки, симуляция | TanStack Query. Справочники — `staleTime: Infinity`; симуляция — `refetchInterval: 1000`, пока статус `running` |
-| Черновик заявки, выбранный вид транспорта, id открытой заявки, признак «есть несохранённые изменения» | Zustand `features/workspace/store.ts` |
+| Черновик свободного расчёта, выбранный вид транспорта, id открытого расчёта, признак «есть несохранённые изменения» | Zustand `features/workspace/store.ts` |
+| Контекст плана: id прямой заявки, выбор обратного груза (порожний · заявка · ручной), условия расчёта плана, старт, ключ подтверждения | Zustand `features/workspace/store.ts`, отдельный срез `plan` |
+| Фильтры очереди (точка, приоритеты, состояния) | параметры URL `?point=&priority=&state=` |
 | Состояние панелей | Zustand `features/workspace/panels.ts` |
 | Значения полей и ошибки формы | react-hook-form + zod; валидные значения синхронизируются в стор черновика |
-| Режим и открытая заявка | URL: `/`, `/orders`, `/orders/:id`, `/orders/:id/compare`, `/orders/:id/monitor`, `/about` |
+| Режим и открытый объект | URL: `/` (очередь), `/requests/:id` (заявка выбрана), `/requests/:id/plan` (предпросмотр плана), `/plans/:id`, `/plans/:id/monitor`, `/calc` (новый свободный расчёт), `/orders/:id`, `/orders/:id/compare`, `/orders/:id/monitor`, `/journal` (планы и расчёты), `/about` |
 
 `AppShell` — корневой layout-маршрут: верхняя строка, навигация, карта и слоты панелей. Дочерние маршруты отдают содержимое левой и правой панели и нижнего листа; карта при переходах не размонтируется.
+
+В режиме планирования у левой панели две вкладки: **«Заявки»** (`/`, `/requests/…`) и **«Расчёт»** (`/calc`, `/orders/:id`). Вкладка — это маршрут, а не локальное состояние: переключение не теряет ни фильтры очереди, ни черновик расчёта.
+
+Пункты А и Б на карте — производные: в плане они берутся из прямой заявки, в свободном расчёте — из черновика. Смена А или Б вручную при выбранной заявке переводит в свободный расчёт (`/calc`) с этими точками и грузом заявки в черновике; привязка к заявке снимается.
 
 ### 13.2. Поток расчёта
 
 1. Изменение любого поля → валидация → при успехе обновляется черновик в сторе.
 2. Запрос `POST /calculate` с ключом, равным содержимому черновика, с задержкой 300 мс и `AbortSignal`. Правая панель показывает результат с пометкой «Предварительный расчёт».
-3. «Рассчитать стоимость и доставку» → полная валидация; при ошибках фокус на первом ошибочном поле, запрос не уходит. При успехе: `POST /orders` (новая) или `POST /orders/{id}/calculate` → URL `/orders/:id` → панели сворачиваются, карта вписывает маршрут.
+3. «Рассчитать стоимость и доставку» → полная валидация; при ошибках фокус на первом ошибочном поле, запрос не уходит. При успехе: `POST /orders` (новый расчёт) или `POST /orders/{id}/calculate` → URL `/orders/:id` → панели сворачиваются, карта вписывает маршрут.
 4. После сохранения любое изменение ставит признак несохранённых изменений; предпросмотр продолжает пересчитываться; «Сохранить» записывает сценарий.
 5. Когда изменений нет, интерфейс показывает сохранённый результат без повторного запроса расчёта.
+
+**План рейса** идёт тем же потоком, но источник чисел — `POST /plans/preview` (ключ запроса — выбор заявок с версиями, транспорт, старт, условия). Смена обратного груза, транспорта или условий пересчитывает оба варианта. «Рассчитать стоимость и доставку» в плане ничего не сохраняет: дожидается свежего предпросмотра и сворачивает панели. Сохраняет только «Подтвердить план» (`POST /plans`, 15.6). Ключ подтверждения создаётся один раз на содержимое выбора и переиспользуется при повторе запроса.
 
 ### 13.3. Карта
 
@@ -562,7 +655,8 @@ CORS: разрешён `http://localhost:5173` и `http://127.0.0.1:5173` (на�
 - **Камера**: наклон 55°; поворот — по азимуту маршрута, чтобы он уходил вглубь экрана; `fitBounds` с отступами под открытые панели, блок А/Б и HUD; длительность 1 200 мс, при `prefers-reduced-motion` — 0. Режим 2D: наклон 0, поворот 0, рельеф выключен.
 - **Наши слои** — GeoJSON-источники поверх стиля: зоны без связи (круг-многоугольник, штриховка), дорожный маршрут, воздушный маршрут, расчётное положение. Точки и маркер транспорта — HTML-маркеры (у точек это настоящие кнопки с именем).
 - **Атрибуция**: штатный элемент MapLibre оказался бы под панелями, поэтому он отключён, а тексты атрибуции активных источников выводятся своим элементом в свободной области карты. Убирать атрибуцию нельзя.
-- Клик по маркеру точки назначает пункт назначения. Пункт отправления с карты не меняется. Клик по точке, совпадающей с пунктом отправления, даёт подсказку и ничего не меняет.
+- Клик по маркеру точки на вкладке «Расчёт» назначает пункт назначения; пункт отправления с карты не меняется; клик по точке, совпадающей с пунктом отправления, даёт подсказку и ничего не меняет.
+- На вкладке «Заявки» клик по маркеру включает фильтр очереди по этой точке (повторный клик снимает). У маркера — счётчик показанных открытых заявок, связанных с точкой (из ответа `GET /requests`, не считается на клиенте). У выбранной заявки подсвечены оба конца маршрута.
 
 **Уровни 3D.** Следующий уровень начинается только после полной готовности предыдущего.
 
@@ -584,7 +678,7 @@ CORS: разрешён `http://localhost:5173` и `http://127.0.0.1:5173` (на�
 
 ### 13.4. Маршрут и анимация
 
-- Ключ анимации: `origin|destination|mode|готовность геометрии`. Анимация проигрывается один раз при смене ключа, 2 000 мс: линия прорастает от начала к концу, маркер проходит по той же геометрии. Изменение веса, тарифов, ставки и т. п. ключ не меняет.
+- Ключ анимации: `origin|destination|mode|готовность геометрии`. Анимация проигрывается один раз при смене ключа, 2 000 мс: линия прорастает от начала к концу, маркер проходит по той же геометрии. Изменение веса, тарифов, ставки, выбор или снятие обратной заявки и т. п. ключ не меняет. Обратное плечо идёт по той же линии и отдельно не рисуется — достаточно отметок направления в карточке плана.
 - Реализация прорисовки: на каждом кадре в GeoJSON-источник кладётся часть геометрии до текущей доли пути (`requestAnimationFrame`, доля — по длине ломаной). Камера во время анимации не двигается.
 - Для автомобиля геометрия — из `GET /routes/road`. Пока запрос идёт — на карточке и карте состояние загрузки; при статусе не `ok` — «Маршрут по дорогам не найден» с причиной и кнопкой «Повторить»; линия не рисуется.
 - Гонки: запросы маршрута — запросы TanStack Query с ключом `[origin, destination]` и `AbortSignal`; предыдущие данные не подставляются (`placeholderData` не используется). Компонент рисует только данные, ключ которых совпадает с текущим выбором.
@@ -617,10 +711,15 @@ CORS: разрешён `http://localhost:5173` и `http://127.0.0.1:5173` (на�
 **Backend, pytest** (обязательно):
 
 - `test_geo.py` — гаверсинус на известных парах, длина ломаной, точка на ломаной, пересечение с кругом (доли из 5.4).
-- `test_schedule.py` — один цикл; делимый груз на 2 и 3 цикла; остаток единиц; обратных рейсов больше, чем прямых; ожидание в последнем цикле; отказ от ожидания при `K ≤ R`; готовность после прибытия; обратный груз не грузится дважды.
+- `test_schedule.py` — один цикл; делимый груз на 2 и 3 цикла; остаток единиц; обратных рейсов больше, чем прямых; ожидание обратного груза в первом же цикле и сдвиг следующих; готовность после прибытия; готовность до прибытия — нулевое ожидание; обратные места не грузятся дважды; ожидание готовности прямого груза (`wait_forward`); три места по 3 кг при пределе 5 кг и одна проба — три цикла, проба в первом.
 - `test_checks.py` — каждая строка таблиц 7.3; неделимый перегруз; единица тяжелее грузоподъёмности; `null`-предел; предел ровно на границе; все три значения `Tri` для каждого признака.
 - `test_costs.py` — стоимость цикла; `null`-тариф → `null`; `0`-тариф → число; стоимость единицы; 46 × 5 000 = 230 000; порог и случаи, когда он не считается; рекомендация автомобиля при проходящем дроне.
-- `test_engine_golden.py` — контрольный пример 7.8 с допуском 0,01 ₽ и 0,1 с; набор сценариев из 5.1 (`pad-west`, `pad-far`, `pad-taiga`, погода `adverse`).
+- `test_engine_golden.py` — контрольный пример 7.8 и оба варианта контрольного сценария 15.8 с допуском 0,01 ₽ и 0,1 с; набор сценариев из 5.1 (`pad-west`, `pad-far`, `pad-taiga`, погода `adverse`).
+- `test_queue.py` — порядок очереди (101, 102, 104, 103 при любом порядке создания), равные сроки, фильтры, отметка просрочки по часам сценария, допустимые переходы состояний.
+- `test_requests_api.py` — создание, ошибки полей (одинаковые точки, нулевая масса, дробное количество, срок раньше готовности, аварийная без причины), изменение с устаревшей версией → 409, отмена, запрет изменения назначенной заявки, идемпотентность сидов.
+- `test_planning.py` — кандидаты (только Б → А, только открытые, порядок групп), оба варианта 15.8 в абсолютном времени, готовность 09:20, срок 10:00 → опоздание 3 мин, неделимые 8 кг, три цикла, неизвестная зарядка, неизвестный тариф → разница `null`.
+- `test_plans_api.py` — предпросмотр ничего не меняет; подтверждение; повтор с тем же ключом → тот же план; тот же ключ с другим содержимым → 409; устаревшая версия → 409; опоздание без согласия → 409; два плана на одну обратную заявку из двух потоков → ровно один успех, прямая заявка проигравшего открыта; ручной обратный груз создаёт связанную заявку, сбой отменяет всё; отмена возвращает заявки; отмена начатого плана → 409.
+- `test_plan_simulation.py` — переходы состояний заявок по событиям, в том числе отложенные при потере связи; перезапуск возвращает «Назначена».
 - `test_simulation.py` — `advance` с подставным временем: порядок событий, пауза не двигает время, потеря связи замораживает телеметрию и скрывает события, восстановление раскрывает их, завершение, перезапуск.
 - `test_api.py` — сквозной сценарий через `TestClient` на временной БД; ошибки валидации (ноль, отрицательные, пустые, одинаковые точки); 409 для симуляции; сохранение и повторное чтение.
 - `test_seed.py` — двойная инициализация не создаёт дубликатов и не меняет пользовательскую заявку.
@@ -629,3 +728,213 @@ CORS: разрешён `http://localhost:5173` и `http://127.0.0.1:5173` (на�
 **Frontend**: `tsc --noEmit`, `vite build`, vitest для `format.ts`, автомата панелей, ключа анимации, выбора источников карты (с ключом и без) и нарезки геометрии по доле пути.
 
 **Сквозная проверка в браузере** — по списку SPEC §17.9 и §14, выполняет оркестратор (см. PLAN.md, этап 4).
+
+---
+
+## 15. Заявки и планы рейсов
+
+Реализует [SPEC_QUEUE_AND_RETURN.md](SPEC_QUEUE_AND_RETURN.md). Все примеры площадок, грузов, времени и тарифов — синтетические.
+
+### 15.1. Термины
+
+| Термин в интерфейсе | Сущность | Что это |
+|---|---|---|
+| Заявка | `Request`, `/api/requests` | Запрос площадки или базы на доставку одного груза из точки в точку. Живёт в очереди |
+| План рейса | `Plan`, `/api/plans` | Закрепление одной прямой и не более одной обратной заявки за транспортом, со снимком расчёта |
+| Расчёт | `Order`, `/api/orders` | Свободный расчёт без заявки: сравнение трёх видов транспорта, сценарии (раздел 9) |
+
+### 15.2. Часы сценария
+
+- `services/clock.py`. При первом создании БД в `meta.scenario_clock` пишется момент «дата создания по местному времени, 09:00:00+09:00». Дальше значение не меняется: часы стоят. Переопределение — `SCENARIO_CLOCK` (ISO со смещением) в окружении; тесты всегда задают его явно.
+- Смещение сценария — постоянное `+09:00` (якутское время, без перехода на летнее), константа в `config.py`. `zoneinfo` не используется.
+- `Clock { now_at, utc_offset_min: 540, fixed: true, label: "Часы сценария · модельное время" }` — `GET /clock` и поле `clock` в ответе очереди.
+- От часов считаются: отметка срока в очереди, время создания новой заявки, старт плана по умолчанию. Симуляция часы не двигает.
+
+### 15.3. Заявка
+
+```text
+RequestPriority = "emergency" | "urgent" | "routine"          # Аварийная · Срочная · Плановая
+RequestState    = "open" | "assigned" | "in_transit" | "delivered" | "cancelled"
+                  # Открыта · Назначена · В пути · Доставлена · Отменена
+CargoKind       = "part" | "consumable" | "sample" | "other"
+
+RequestCargo  { name, kind: CargoKind, units: int ≥ 1, weight_kg > 0, divisible: bool }
+Request       { id: int, version: int ≥ 1, origin_id, destination_id, recipient_unit: string|null,
+                cargo: RequestCargo, created_at, ready_at, deadline_at,
+                priority, reason: string|null, causes_downtime: bool, downtime_rate_rub_per_min: number ≥ 0 | null,
+                state, plan_id: int|null, plan_direction: "forward"|"return"|null,
+                linked_forward_request_id: int|null, source_order_id: string|null,
+                provenance: Provenance, updated_at }
+RequestRow    = Request + { deadline_delta_s: number|null }   # срок − часы сценария; < 0 — «Просрочена на …»;
+                                                              # null для «В пути», «Доставлена», «Отменена»
+RequestCreate { origin_id, destination_id, recipient_unit?, cargo, ready_at, deadline_at, priority, reason?,
+                causes_downtime, downtime_rate_rub_per_min }
+RequestUpdate { expected_version, …любые поля RequestCreate }
+RequestCancel { expected_version }
+RequestQueue  { clock: Clock, items: [RequestRow], open_count_by_point: { point_id: int } }
+```
+
+Правила проверки (ошибка — у конкретного поля, `fields[].path`):
+
+- точки — два разных id из справочника;
+- `units` — целое ≥ 1 (дробное отклоняется, а не округляется); `weight_kg > 0`; масса одного места = `weight_kg / units`;
+- `ready_at`, `deadline_at` — со смещением; `deadline_at > ready_at`. Готовность может быть раньше создания; срок может быть уже в прошлом относительно часов сценария — такая заявка регистрируется и сразу получает отметку просрочки;
+- `priority = emergency` требует непустую `reason`;
+- `causes_downtime = false` → ставка обязана быть `null`; `true` → число ≥ 0 или `null` (неизвестна). Ноль — заданное значение;
+- `created_at` ставит сервер по часам сценария; `provenance.kind = user_input` (у сидов — `synthetic`).
+
+**Жизненный цикл.** `open → assigned → in_transit → delivered`; `open → cancelled`; `assigned → open` при отмене неначатого плана. Изменять и отменять можно только открытую заявку; для назначенной — 409 `request_unavailable` с номером плана («Сначала отмените план № 1»). Каждое изменение записи увеличивает `version`. Переходы `assigned → in_transit → delivered` делает только симуляция плана (15.7).
+
+**Порядок очереди** — `domain/queue.py`, сортировка на сервере, стабильная: сначала по состоянию (открытые, назначенные, в пути, доставленные, отменённые), внутри — приоритет (аварийные, срочные, плановые), затем ближайший `deadline_at`, затем более ранний `created_at`, затем `id`. Сортировка никого не назначает.
+
+**Фильтры** `GET /requests`: `point_id` (отправитель или получатель), `state` (повторяемый; по умолчанию только `open`), `priority` (повторяемый). `open_count_by_point` считается по показанным открытым заявкам.
+
+**Сиды** (`requests.json`, `seed_key = "demo-101"…`, `ON CONFLICT DO NOTHING`), смещения — от часов сценария:
+
+| № | Маршрут | Груз | Приоритет, причина | Простой | Создана | Готов | Срок |
+|---|---|---|---|---|---|---|---|
+| 101 | `base → pad-north` | Датчик давления, деталь, 1 место, 4 кг, неделимый | Аварийная · «Остановлен насос» | да, 10 000 ₽/мин | 08:40 | 09:00 | 09:45 |
+| 102 | `pad-north → base`, получатель «Лаборатория» | Пробы нефти, 1 место, 2 кг | Срочная · «Приёмка лаборатории до 10:15» | нет | 08:45 | 09:40 | 10:15 |
+| 103 | `base → pad-south` | Расходные материалы, 1 место, 3 кг | Плановая | нет | 08:50 | 09:00 | 12:00 |
+| 104 | `pad-south → base`, получатель «Лаборатория» | Пробы пластовой воды, 1 место, 1 кг | Плановая | нет | 08:55 | 09:00 | 11:00 |
+
+Очередь по умолчанию: 101, 102, 104, 103.
+
+### 15.4. От заявок к ядру
+
+`domain/planning.py`, чистые функции. Для прямой заявки `F` (А → Б), необязательного обратного груза `R` (заявка Б → А или ручной ввод), старта `start_at`, транспорта и условий `ScenarioParams`:
+
+- `origin = F.origin`, `destination = F.destination`; маршруты — те же сервисы, что в свободном расчёте;
+- `forward = LegCargo(request_id = F.id, …груз, ready_s = max(0, F.ready_at − start_at), deadline_s = F.deadline_at − start_at)`; обратный — так же из `R`;
+- простой — из прямой заявки: `downtime_applies = F.causes_downtime`, ставка — `F.downtime_rate_rub_per_min`;
+- `drone_id` из условий заменяет дрон; автомобиль и вертолёт — единственные в справочнике.
+
+Вариант «порожний возврат» — тот же вызов ядра с `return_cargo = null`. Оба варианта считаются одной функцией с одинаковыми `start_at`, транспортом и условиями; повторный выбор кандидата ничего не накапливает, потому что состояние между вызовами не хранится.
+
+**Ограничение P0 (D21).** `F.origin` обязан иметь роль `base`. Иначе план недоступен с причиной «Транспорт базируется на базе. Заявку на вывоз с площадки включите обратным грузом в рейс с базы»; в деталях заявки показываются открытые встречные заявки с базы на эту площадку.
+
+### 15.5. Кандидаты на обратный груз
+
+`POST /requests/{id}/return-candidates`, тело `{ mode, start_at: datetime|null, scenario: ScenarioParams }`; `start_at = null` → часы сценария. `GET` с параметрами `mode`, `drone_id`, `start_at`, `weather_preset` собирает условия по умолчанию из справочника и вызывает ту же функцию.
+
+Кандидат — открытая заявка с `origin_id = F.destination_id` и `destination_id = F.origin_id`. Сопоставление только по id точек: лаборатория на базе — подразделение (`recipient_unit`) пункта А; заявка в отдельную точку В кандидатом не становится. Назначенные, отменённые и закрытые заявки не показываются.
+
+Для каждого кандидата выполняется расчёт варианта «с грузом» (15.4) для выбранного вида транспорта:
+
+```text
+ReturnCandidate { request: RequestRow, verdict: "on_time" | "late" | "restricted",
+                  reasons: [Finding],                     # для restricted — причины статуса транспорта
+                  pickup_at, wait_s, delivered_at, late_s,          # null при restricted
+                  cost_diff_rub, occupancy_diff_s }                 # к порожнему варианту; null, если не считается
+```
+
+- `restricted` — транспорт в варианте с грузом не проходит проверку (`fail` или `insufficient_data`); причина конкретная: «Неделимое место весит 8 кг при пределе 5 кг»;
+- `late` — проходит, но `return_late_s > 0` или прямой груз из-за ожидания опаздывает сильнее, чем в порожнем варианте;
+- `on_time` — остальное.
+
+Порядок: `on_time`, затем `late`, затем `restricted`; внутри группы — порядок очереди.
+
+### 15.6. Предпросмотр, подтверждение, отмена
+
+```text
+RequestRef    { id: int, version: int }
+ReturnChoice  { kind: "empty" } | { kind: "request", id, version } | { kind: "manual", request: ManualReturn }
+ManualReturn  = RequestCreate без origin_id и destination_id (они равны Б и А прямой заявки)
+PlanSelection { forward: RequestRef, return_choice: ReturnChoice, mode: Mode, start_at: datetime|null,
+                scenario: ScenarioParams }
+
+PlanVariantSummary {                      # выбранный транспорт; все моменты абсолютные
+  cycles_count, forward_delivered_at, forward_late_s,
+  return_wait_s, return_wait_from_at?, return_wait_to_at?, site_departure_at,
+  return_delivered_at?, return_late_s?,   # null у порожнего варианта: «Пробы остаются на площадке»
+  vehicle_free_at, cost_total_rub?, downtime: Downtime, total_with_downtime_rub? }
+PlanVariant   { kind: "empty" | "with_return", result: CalculationResult,   # полный расчёт трёх видов транспорта
+                summary: PlanVariantSummary | null }                        # null, если транспорт не проходит проверку
+PlanComparison{ cost_diff_rub?, occupancy_diff_s?, forward_delivery_diff_s? }   # «с грузом» минус «порожний»
+PlanConfirmability { allowed: bool, blockers: [Finding],
+                     lateness: [{ direction, request_id: int|null, late_s }], requires_lateness_acceptance: bool }
+PlanPreview   { selection: PlanSelection (со start_at, заполненным сервером), vehicle_id,
+                forward: Request, return_request: Request|null,
+                variants: { empty: PlanVariant, with_return: PlanVariant|null },
+                comparison: PlanComparison|null, candidates: [ReturnCandidate],
+                confirm: PlanConfirmability,         # для выбранного return_choice
+                fingerprint: string, formula_version }
+
+PlanConfirm   = PlanSelection + { accept_lateness: bool, idempotency_key: string 8–64, fingerprint: string }
+PlanStatus    = "confirmed" | "in_progress" | "completed" | "cancelled"
+PlanSummary   { id: int, status, mode, vehicle_id, start_at, chosen: "empty"|"with_return",
+                forward: Request, return_request: Request|null, cost_total_rub?, vehicle_free_at?,
+                simulation: SimulationSummary|null, created_at, updated_at }
+PlanDetail    = PlanSummary + { preview: PlanPreview (снимок на момент подтверждения), lateness_accepted,
+                                cancelled_at: datetime|null }
+```
+
+**Предпросмотр** (`POST /plans/preview`) ничего не пишет в БД. Версии заявок сверяются: устаревшая → 409 `version_conflict` с актуальной версией в сообщении. Сводка варианта строится только при статусе «проходит»; `comparison` — только когда обе сводки есть; `cost_diff_rub = null`, если хотя бы одна стоимость неизвестна. Разница выводится со знаком: забор проб сам по себе не означает экономию — базовая стоимость уже включает возврат.
+
+`fingerprint` — SHA-256 от канонического JSON: версия формулы, выбор с версиями заявок, `start_at`, `vehicle_id`, условия, длины маршрутов и сводка выбранного варианта.
+
+**Подтверждение разрешено** (`confirm.allowed`), когда выбранный транспорт в выбранном варианте проходит проверку. `fail` и `insufficient_data` блокируют подтверждение, причины — в `blockers`. Отсутствие экономической оценки (неизвестный тариф или ставка) не блокирует: физическая выполнимость и стоимость оцениваются раздельно. Опоздание не блокирует, но требует согласия: `requires_lateness_acceptance = true`, в `lateness` — на сколько опаздывает каждая заявка.
+
+**`POST /plans`**, одна транзакция `BEGIN IMMEDIATE`:
+
+1. `idempotency_key` уже есть: `request_hash` (хэш тела без ключа) совпадает → 200 и тот же план; не совпадает → 409 `idempotency_conflict`.
+2. Предпросмотр пересчитывается на сервере. `fingerprint` не совпал → 409 `stale_preview` («Данные изменились, пересчитайте план»).
+3. `confirm.allowed = false` → 409 `plan_not_confirmable`. Есть опоздание и `accept_lateness = false` → 409 `lateness_not_accepted`.
+4. Ручной обратный груз → вставка заявки Б → А со ссылкой `linked_forward_request_id`.
+5. Для каждой заявки плана: `UPDATE requests SET state = 'assigned', version = version + 1 WHERE id = ? AND version = ? AND state = 'open'`. Затронуто 0 строк → откат всей транзакции, 409 `request_unavailable`, в `fields[].path` — `forward` или `return_choice`, сообщение «Заявка № 102 уже назначена другому плану. Обновите список кандидатов».
+6. Вставка `plans` (снимок = предпросмотр) и `plan_requests`. Частичный уникальный индекс не даст двум активным планам удержать одну заявку, даже если шаг 5 обойдён.
+7. Ответ 201 `PlanDetail`. Любая ошибка на шагах 4–6 откатывает всё, включая созданную ручную заявку.
+
+**Отмена** (`POST /plans/{id}/cancel`): только из `confirmed`. Заявки возвращаются в `open` (версия растёт), связи получают `active = 0`, план — `cancelled`. Ручная обратная заявка остаётся в очереди как обычная открытая. Начатый или завершённый план → 409 `plan_already_started`.
+
+### 15.7. Симуляция плана и состояния заявок
+
+`POST /plans/{id}/simulation` создаёт симуляцию из снимка плана (раздел 10); на план — одна симуляция. Состояния меняет `services/plans.py` по **видимым** событиям симуляции: пока связь потеряна, оператор о событии не знает, и заявка состояние не меняет; после восстановления связи отложенные события применяются в порядке возникновения.
+
+| Событие | Что меняется |
+|---|---|
+| Запуск симуляции | план → `in_progress`; заявки остаются «Назначена» |
+| Начало первого `outbound` с прямым грузом | прямая заявка → «В пути» |
+| Конец `unload` последнего цикла с прямым грузом | прямая заявка → «Доставлена» |
+| Конец первой фазы `load` | обратная заявка → «В пути» (до этого — «Назначена») |
+| Конец `handover` последнего цикла с обратным грузом | обратная заявка → «Доставлена» |
+| Конец последнего цикла | план → `completed` |
+
+Повторный запуск симуляции плана возвращает его заявки в «Назначена» и проигрывает рейс заново; в журнал пишется событие об этом. Остановка при перезапуске сервера состояния не откатывает.
+
+### 15.8. Контрольный сценарий
+
+Обязательный тест ядра, сервиса планов и проверка в интерфейсе. Часы 09:00. Заявки 101–104 из 15.3. Транспорт — `drone-5`, условия по умолчанию: погода благоприятная, инфраструктура из справочника (зарядка на «Северной» отсутствует и не нужна: 22,4 км туда-обратно при доступных 32 км). Прямая заявка — 101; единственный кандидат — 102.
+
+| | Порожний возврат | Возврат с заявкой № 102 |
+|---|---|---|
+| Подготовка | 09:00–09:05 | 09:00–09:05 |
+| Полёт туда, 20 мин | 09:05–09:25 | 09:05–09:25 |
+| Датчик передан (5 мин) | 09:30 | 09:30 |
+| Ожидание проб | 0 мин | 10 мин, 09:30–09:40 |
+| Погрузка проб (3 мин) | — | 09:40–09:43 |
+| Отправление с площадки | 09:30 | 09:43 |
+| Пробы переданы лаборатории | остаются на площадке | 10:03 |
+| Дрон свободен (обслуживание 2 мин) | 09:52 | 10:05 |
+| Стоимость перевозки | 52 мин × 100 = 5 200 ₽ | 65 мин × 100 = 6 500 ₽ |
+| Простой | 30 мин × 10 000 = 300 000 ₽ | 300 000 ₽ |
+| Сроки | 101 — в срок | 101 и 102 — в срок |
+
+Разница: +1 300 ₽ и +13 мин занятости дрона. После подтверждения 101 и 102 принадлежат одному плану, 103 и 104 открыты.
+
+Производные проверки (дополнение §6): готовность проб 09:20 → ожидание 0, погрузка с 09:30; срок № 102 10:00 → опоздание 3 мин, нужно согласие; обратный груз 8 кг одним неделимым местом → вариант с грузом недоступен, порожний доступен; прямой груз из трёх мест по 3 кг и одна готовая проба → три цикла, проба в первом; зарядка на базе «неизвестно» при трёх циклах → «Недостаточно данных», подтверждение закрыто.
+
+### 15.9. Что не входит в P0
+
+- Порожний вылет за грузом (заявка с площадки без встречной с базы) — P1: `forward = null` в ядре и плане.
+- Заявки между двумя площадками — регистрируются и видны в очереди, но не планируются.
+- Больше одной заявки в каждом направлении, объединение заявок в цепочки рейсов.
+- Места разной массы внутри одной заявки.
+
+### 15.10. Расчёт → очередь (P1)
+
+`POST /orders/{id}/requests` создаёт из грузов расчёта заявки: прямую и, если есть обратный груз, связанную обратную. Приоритет — «Плановая»; ставка простоя — из расчёта, если простой учитывался, иначе `null`; `ready_at` = время создания расчёта + относительные минуты готовности; срок — время создания + срок в часах (у обратного груза — тот же момент). `UNIQUE(source_order_id, source_direction)` не даёт повторной отправке создать дубликаты: повтор возвращает уже созданные заявки. Черновик без расчёта остаётся черновиком.
+
+### 15.11. Сброс демо (P1)
+
+`POST /demo/reset` в одной транзакции удаляет планы, их симуляции и все заявки, заново создаёт заявки 101–104 и переставляет дату часов сценария на текущую. Расчёты не трогает. В интерфейсе — действие с подтверждением в разделе «О проекте»: нужно, чтобы повторить показ.
