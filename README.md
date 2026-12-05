@@ -1,4 +1,4 @@
-<p><img src="docs/brand/pilot-logo.png" alt="Pilot" height="64"></p>
+<p><img src="docs/brand/pilot-wordmark.png" alt="Pilot" height="48"></p>
 
 # Pilot — дашборд логистики беспилотной доставки
 
