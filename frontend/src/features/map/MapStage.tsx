@@ -1,114 +1,138 @@
 /**
- * СЛОТ КАРТЫ — ЗАГЛУШКА до задачи T1C.
+ * Слой карты оболочки (AppShell рендерит его во весь экран под панелями и не размонтирует при переходах).
  *
- * AppShell рендерит `<MapStage />` во весь экран под всеми панелями (z-0) и не размонтирует его
- * при смене маршрута. T1C заменяет содержимое этого файла картой MapLibre, сохранив имя экспорта.
+ * Состав: 3D-карта MapLibre (MapCanvas) или, без WebGL, таблица точек; элементы свободной области
+ * через слоты оболочки — блок А/Б и метка «Симуляция · точки условные» (`mapTop`), плашка отказа
+ * подложки (`banner`), управление (`mapControls`), легенда (`mapLegend`), HUD (`mapHud`),
+ * атрибуция (`mapAttribution`).
  *
- * Что нужно карте от оболочки:
- *  - отступы камеры под закреплённые панели:
- *      import { subscribeCameraPadding, useCameraPadding } from '@/features/workspace/panels'
- *      subscribeCameraPadding((p) => map.easeTo({ padding: p, duration: motionDuration(DURATION.camera) }))
- *    (peek их не меняет; изменение размера окна — меняет);
- *  - элементы свободной области — через слоты оболочки:
- *      import { Slot } from '@/app/shell'
- *      <Slot name="mapTop">блок А/Б и метка «Симуляция · точки условные»</Slot>
- *      <Slot name="mapControls">…</Slot> <Slot name="mapLegend">…</Slot> <Slot name="mapHud">…</Slot>
- *      <Slot name="mapAttribution">© OpenStreetMap contributors …</Slot>
- *  - prefers-reduced-motion: `useReducedMotion()` / `motionDuration()` из '@/shared/lib/motion'.
- *
- * Заглушка повторяет сцену макета (небо, хребты, дымка, рельеф) — чтобы было видно стекло.
- * В разработке `?map=light` включает светлый фон для проверки читаемости текста на стекле.
+ * Что показывает карта — сцена (scene.tsx): по умолчанию из адреса и стора рабочего пространства,
+ * панели уточняют её компонентом `<MapScene … />`.
  */
-import { useLocation } from 'react-router'
+import './map.css'
+import { useMemo, useState } from 'react'
+import { useReference, type Point } from '@/api/queries'
+import { Slot } from '@/app/shell'
+import { useCameraPadding } from '@/features/workspace/panels'
+import { Banner, GlassPanel, PanelBody, PanelHeader, Skeleton } from '@/shared/ui'
+import { OVERLAY_ROOM } from './camera'
+import { hasWebGL, readMapTilerKey, selectMapSources } from './config'
+import { MapCanvas } from './MapCanvas'
+import { useSceneRoute } from './route'
+import { useMapRuntime } from './runtime'
+import { useMapScene, type ResolvedScene } from './scene'
+import { EndpointsBar } from './ui/EndpointsBar'
+import { MapAttribution } from './ui/MapAttribution'
+import { MapControls } from './ui/MapControls'
+import { RouteHud } from './ui/MapHud'
+import { MapLegend } from './ui/MapLegend'
+import { BasemapBanner, RouteNotices, SimulationLabel } from './ui/MapNotices'
+import { PointsTable } from './ui/PointsTable'
+
+export { MapStub } from './MapStub'
 
 export function MapStage() {
-  const { search } = useLocation()
-  const light = import.meta.env.DEV && new URLSearchParams(search).get('map') === 'light'
-  return <MapStub tone={light ? 'light' : 'dark'} />
+  const reference = useReference()
+  const scene = useMapScene()
+  const route = useSceneRoute(scene.routeGeometry ? null : scene.endpoints, scene.mode)
+  const sources = useMemo(() => selectMapSources(readMapTilerKey()), [])
+  const [supported] = useState(() => hasWebGL())
+  const webglOk = useMapRuntime((s) => s.webgl)
+  const canDraw = supported && webglOk
+  const points = reference.data?.points ?? []
+
+  const showRoute = scene.endpoints !== null && !scene.routeGeometry
+  const hud =
+    scene.hud !== undefined ? scene.hud : showRoute && route.active ? <RouteHud mode={scene.mode} route={route} /> : null
+
+  return (
+    <>
+      {canDraw ? (
+        <MapCanvas
+          reference={reference.data}
+          scene={scene}
+          route={route}
+          onFatal={() => useMapRuntime.setState({ webgl: false })}
+        />
+      ) : (
+        <NoWebGlFallback points={points} scene={scene} loading={reference.isPending} />
+      )}
+
+      <Slot name="banner">
+        {canDraw ? <BasemapBanner /> : null}
+        {reference.isError ? (
+          <Banner tone="fail" floating role="alert" className="max-w-[500px]">
+            Нет связи с сервером расчётов: точки карты не загружены
+          </Banner>
+        ) : null}
+      </Slot>
+
+      <Slot name="mapTop">
+        <EndpointsBar scene={scene} points={points} />
+        <SimulationLabel />
+        <RouteNotices route={route} showRoute={showRoute} />
+      </Slot>
+
+      {canDraw ? (
+        <Slot name="mapControls">
+          <MapControls satelliteAvailable={sources.satellite !== null} />
+        </Slot>
+      ) : null}
+
+      {canDraw ? (
+        <Slot name="mapLegend">
+          <MapLegend
+            mode={scene.mode}
+            showRoute={showRoute && route.readiness === 'ready'}
+            showZones={(reference.data?.comm_zones.length ?? 0) > 0}
+            extra={scene.legend}
+          />
+        </Slot>
+      ) : null}
+
+      {hud ? <Slot name="mapHud">{hud}</Slot> : null}
+
+      <Slot name="mapAttribution">
+        <MapAttribution sources={sources} />
+      </Slot>
+    </>
+  )
 }
 
-export function MapStub({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
-  if (tone === 'light') {
-    return (
-      <div
-        aria-hidden
-        className="h-full w-full"
-        style={{
-          background:
-            'radial-gradient(60% 40% at 30% 60%, var(--white), transparent), linear-gradient(180deg, var(--map-stub-light-lo), var(--map-stub-light-hi) 40%, var(--gray-100))',
-        }}
-      />
-    )
-  }
+/** Нет WebGL (§13.3): вместо карты — таблица точек с координатами и расстояниями; остальное работает. */
+function NoWebGlFallback({ points, scene, loading }: { points: Point[]; scene: ResolvedScene; loading: boolean }) {
+  const padding = useCameraPadding()
   return (
-    <svg aria-hidden className="h-full w-full" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="stub-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--map-sky-top)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--map-sky-horizon)' }} />
-        </linearGradient>
-        <linearGradient id="stub-ground" x1="0" y1="0" x2="0" y2="1">
-          <stop offset=".2" style={{ stopColor: 'var(--map-stub-ground-hi)' }} />
-          <stop offset=".55" style={{ stopColor: 'var(--map-land)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--map-stub-ground-lo)' }} />
-        </linearGradient>
-        <linearGradient id="stub-haze" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--map-stub-haze)', stopOpacity: 0 }} />
-          <stop offset=".35" style={{ stopColor: 'var(--map-stub-haze)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--map-stub-haze)', stopOpacity: 0 }} />
-        </linearGradient>
-        <radialGradient id="stub-lit">
-          <stop offset="0" style={{ stopColor: 'var(--map-stub-lit)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--map-stub-lit)', stopOpacity: 0 }} />
-        </radialGradient>
-        <radialGradient id="stub-dark">
-          <stop offset="0" style={{ stopColor: 'var(--map-stub-dark)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--map-stub-dark)', stopOpacity: 0 }} />
-        </radialGradient>
-      </defs>
-      <rect width="1366" height="768" fill="url(#stub-ground)" />
-      <rect width="1366" height="178" fill="url(#stub-sky)" />
-      <path
-        d="M0 178V150C90 134 160 152 240 140s150-20 240-2 150-10 250 2 160-24 260-6 150-10 250 4 126-10 126-10v50z"
-        style={{ fill: 'var(--map-stub-ridge-far)' }}
-      />
-      <path
-        d="M0 214C120 176 230 200 350 182s220-14 340 8 220-20 350-4 220-18 326-2v60H0z"
-        style={{ fill: 'var(--map-stub-ridge-mid)' }}
-      />
-      <path
-        d="M0 262C140 226 270 250 410 232s240-16 380 10 260-26 400-4 176-14 176-14v100H0z"
-        style={{ fill: 'var(--map-stub-ridge-near)' }}
-      />
-      <rect y="120" width="1366" height="190" fill="url(#stub-haze)" />
-      <ellipse cx="330" cy="420" rx="260" ry="80" fill="url(#stub-lit)" />
-      <ellipse cx="420" cy="500" rx="250" ry="70" fill="url(#stub-dark)" />
-      <ellipse cx="930" cy="390" rx="300" ry="76" fill="url(#stub-lit)" />
-      <ellipse cx="1040" cy="470" rx="290" ry="72" fill="url(#stub-dark)" />
-      <ellipse cx="640" cy="590" rx="340" ry="90" fill="url(#stub-lit)" />
-      <ellipse cx="760" cy="700" rx="380" ry="80" fill="url(#stub-dark)" />
-      <ellipse cx="180" cy="640" rx="260" ry="80" fill="url(#stub-lit)" />
-      <ellipse cx="1220" cy="640" rx="260" ry="84" fill="url(#stub-lit)" />
-      <path
-        d="M0 300C200 280 380 320 600 296s420-30 766 4M0 352c220-26 420 24 660-4s420-22 706 10M0 420c240-30 460 30 700-6s420-20 666 14M0 510c260-34 480 36 740-8s400-22 626 18M0 630c280-40 520 40 780-10s380-24 586 20"
-        fill="none"
-        strokeWidth="1"
-        style={{ stroke: 'var(--map-stub-contour)' }}
-      />
-      <path
-        d="M560 232c34 70-44 126-10 214s110 120 70 214-80 80-50 130"
-        fill="none"
-        strokeWidth="9"
-        strokeLinecap="round"
-        style={{ stroke: 'var(--map-stub-river)' }}
-      />
-      <path
-        d="M560 232c34 70-44 126-10 214s110 120 70 214-80 80-50 130"
-        fill="none"
-        strokeWidth="1.4"
-        strokeOpacity=".8"
-        style={{ stroke: 'var(--map-stub-river-line)' }}
-      />
-    </svg>
+    <div className="absolute inset-0 bg-map-land">
+      <div
+        className="absolute flex justify-center"
+        style={{
+          left: padding.left,
+          right: padding.right + OVERLAY_ROOM.right,
+          top: padding.top + OVERLAY_ROOM.top,
+          bottom: padding.bottom + 40,
+        }}
+      >
+        <GlassPanel as="section" aria-label="Точки без карты" density="strong" className="flex max-h-full w-[560px] max-w-full flex-col">
+          <PanelBody>
+            <PanelHeader eyebrow="Карта недоступна" title="Точки месторождения" />
+            <Banner tone="info">Браузер не смог включить WebGL, поэтому вместо карты — таблица точек. Расчёты и сохранение работают.</Banner>
+            {loading ? (
+              <Skeleton className="h-40 w-full" />
+            ) : (
+              <PointsTable
+                points={points}
+                fromId={scene.endpoints?.originId}
+                clickMode={scene.clickMode}
+                onPointClick={scene.onPointClick}
+                destinationId={scene.endpoints?.destinationId}
+                activePointId={scene.activePointId}
+                counts={scene.counts}
+              />
+            )}
+          </PanelBody>
+        </GlassPanel>
+      </div>
+    </div>
   )
 }

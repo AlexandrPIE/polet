@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
+import { useWorkspace } from '@/features/workspace/store'
 import { cn } from '@/shared/lib/cn'
 import {
   GlassPanel,
@@ -70,12 +71,14 @@ const PLANNING_PATHS = ['/', '/requests/:id', '/requests/:id/plan', '/calc', '/o
 /**
  * Навигация по режимам (DESIGN §2): Планирование · Журнал · Сценарии · Мониторинг; отдельно — О проекте.
  * «Сценарии» недоступны без сохранённого расчёта, «Мониторинг» — без расчёта или подтверждённого плана.
- * TODO(T2A/T3E): брать id открытого расчёта и плана из стора рабочего пространства, а не только из адреса.
+ * Id расчёта — из адреса, иначе последний сохранённый/открытый в рабочем пространстве (`useWorkspace().orderId`);
+ * id подтверждённого плана — из адреса.
  */
 export function Dock({ compact }: { compact: boolean }) {
   const { pathname } = useLocation()
   const at = (pattern: string, end = true) => matchPath({ path: pattern, end }, pathname)
-  const orderId = at('/orders/:id', false)?.params.id
+  const storedOrderId = useWorkspace((s) => s.orderId)
+  const orderId = at('/orders/:id', false)?.params.id ?? storedOrderId ?? undefined
   const planId = at('/plans/:id', false)?.params.id
 
   const items: Item[] = [

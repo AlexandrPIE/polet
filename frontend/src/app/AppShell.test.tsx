@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -25,10 +26,14 @@ function renderShell() {
   const router = createMemoryRouter([{ path: '/', Component: AppShell, children: [{ index: true, Component: TestRoute }] }], {
     initialEntries: ['/'],
   })
+  // Сервера в тестах нет: справочник и часы не загрузятся — оболочка обязана это пережить.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <TooltipProvider>
-      <RouterProvider router={router} />
-    </TooltipProvider>,
+    <QueryClientProvider client={client}>
+      <TooltipProvider>
+        <RouterProvider router={router} />
+      </TooltipProvider>
+    </QueryClientProvider>,
   )
 }
 

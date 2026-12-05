@@ -1,0 +1,202 @@
+/**
+ * Стор рабочего пространства (ARCHITECTURE §13.1). Два среза:
+ *
+ * Срез расчёта — свободный расчёт на вкладке «Расчёт»:
+ *  - `draft` — черновик (`OrderDraft` контракта; валидные значения формы синхронизируются сюда),
+ *    `setDraft(patch)` — слияние по верхнему уровню: `setDraft({ forward: {...} })` заменяет груз целиком;
+ *  - `selectedMode` / `setSelectedMode(mode)` — выбранная карточка транспорта (маршрут на карте);
+ *  - `orderId` — открытый сохранённый расчёт; `loadOrder(detail)` — загрузить его в черновик;
+ *  - `resetToDemo()` — новый расчёт со значениями по умолчанию из справочника (`defaults`);
+ *  - `dirty` — есть несохранённые изменения; `markSaved(orderId?)` — после сохранения.
+ *
+ * Срез плана — план рейса по заявке (`/requests/:id/plan`, §15.6):
+ *  - `forwardRequestId`, `returnChoice` (порожний · заявка · ручной), `planScenario` (условия расчёта плана),
+ *    `startAt`, `planMode` (транспорт плана); `setPlan(patch)`, `resetPlan(forwardRequestId?)`;
+ *  - `confirmKey` — ключ подтверждения (идемпотентность `POST /plans`): создаётся один раз на содержимое
+ *    выбора и переиспользуется при повторе запроса; меняется только при изменении выбора.
+ *
+ * Пункты А и Б на карте — производные (`selectEndpoints` в features/map/scene.ts): в свободном расчёте —
+ * из черновика, в очереди и плане — из заявки.
+ *
+ * Состояние переживает перезагрузку страницы (sessionStorage): адрес `/calc` после перезагрузки
+ * показывает тот же черновик. Сохранённый расчёт при открытии `/orders/:id` перечитывается с сервера.
+ */
+import { create } from 'zustand'
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import type { Schema } from '@/api/client'
+import type { Mode } from '@/shared/ui'
+
+export type OrderDraft = Schema<'OrderDraft'>
+export type OrderDetail = Schema<'OrderDetail'>
+export type Defaults = Schema<'Defaults'>
+export type ScenarioParams = Schema<'ScenarioParams'>
+export type ReturnChoice = Schema<'PlanSelection'>['return_choice']
+
+export interface CalcSlice {
+  draft: OrderDraft
+  selectedMode: Mode
+  orderId: string | null
+  dirty: boolean
+  /** Значения по умолчанию из `GET /reference` (кладёт оболочка при загрузке справочников). */
+  defaults: Defaults | null
+  setDraft: (patch: Partial<OrderDraft>) => void
+  setSelectedMode: (mode: Mode) => void
+  loadOrder: (detail: OrderDetail) => void
+  resetToDemo: () => void
+  markSaved: (orderId?: string) => void
+  /** Справочники загружены: пустые поля черновика заполняются значениями по умолчанию. Изменений не ставит. */
+  applyDefaults: (defaults: Defaults) => void
+}
+
+export interface PlanFields {
+  forwardRequestId: number | null
+  returnChoice: ReturnChoice
+  planScenario: ScenarioParams | null
+  /** ISO со смещением +09:00; `null` — часы сценария (решает сервер). */
+  startAt: string | null
+  planMode: Mode
+}
+
+export interface PlanSlice extends PlanFields {
+  confirmKey: string
+  setPlan: (patch: Partial<PlanFields>) => void
+  resetPlan: (forwardRequestId?: number | null) => void
+}
+
+export type WorkspaceState = CalcSlice & PlanSlice
+
+// ── Значения по умолчанию ────────────────────────────────────────────────
+
+export const EMPTY_RETURN: ReturnChoice = { kind: 'empty' }
+
+/** Черновик нового расчёта из значений по умолчанию справочника. Груз и погоду заполняет форма (T2A). */
+export function demoDraft(defaults: Defaults | null): OrderDraft {
+  if (!defaults) return {}
+  return {
+    origin_id: defaults.origin_id,
+    destination_id: defaults.destination_id,
+    drone_id: defaults.drone_id,
+    deadline_h: defaults.deadline_h,
+    downtime_applies: true,
+    downtime_rate_rub_per_min: defaults.downtime_rate_rub_per_min,
+  }
+}
+
+function initialPlan(forwardRequestId: number | null = null): PlanFields {
+  return { forwardRequestId, returnChoice: EMPTY_RETURN, planScenario: null, startAt: null, planMode: 'drone' }
+}
+
+export function newConfirmKey(): string {
+  const c = globalThis.crypto
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID()
+  return `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+
+const PLAN_KEYS: (keyof PlanFields)[] = ['forwardRequestId', 'returnChoice', 'planScenario', 'startAt', 'planMode']
+
+// ── Хранилище: sessionStorage в браузере, память — в тестах ─────────────
+
+function memoryStorage(): StateStorage {
+  const m = new Map<string, string>()
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, v),
+    removeItem: (k) => void m.delete(k),
+  }
+}
+
+const storage = createJSONStorage(() =>
+  typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : memoryStorage(),
+)
+
+// ── Стор ─────────────────────────────────────────────────────────────────
+
+export const useWorkspace = create<WorkspaceState>()(
+  persist(
+    (set, get) => ({
+      // срез расчёта
+      draft: {},
+      selectedMode: 'drone',
+      orderId: null,
+      dirty: false,
+      defaults: null,
+
+      setDraft: (patch) => {
+        const prev = get().draft
+        const changed = (Object.keys(patch) as (keyof OrderDraft)[]).some((k) => !same(prev[k], patch[k]))
+        if (!changed) return
+        set({ draft: { ...prev, ...patch }, dirty: true })
+      },
+      setSelectedMode: (mode) => {
+        if (get().selectedMode !== mode) set({ selectedMode: mode })
+      },
+      loadOrder: (detail) => {
+        const base = detail.scenarios.find((s) => s.kind === 'base') ?? detail.scenarios[0]
+        set({ draft: { ...(base?.inputs ?? {}) }, orderId: detail.id, dirty: false })
+      },
+      resetToDemo: () => set({ draft: demoDraft(get().defaults), orderId: null, dirty: false }),
+      markSaved: (orderId) => set({ dirty: false, ...(orderId !== undefined ? { orderId } : {}) }),
+      applyDefaults: (defaults) => {
+        const s = get()
+        const demo = demoDraft(defaults)
+        const filled: OrderDraft = { ...s.draft }
+        let changed = false
+        for (const [k, v] of Object.entries(demo) as [keyof OrderDraft, OrderDraft[keyof OrderDraft]][]) {
+          if (filled[k] === undefined || filled[k] === null) {
+            ;(filled as Record<string, unknown>)[k] = v
+            changed = true
+          }
+        }
+        set({ defaults, ...(changed ? { draft: filled } : {}) })
+      },
+
+      // срез плана
+      ...initialPlan(),
+      confirmKey: newConfirmKey(),
+      setPlan: (patch) => {
+        const s = get()
+        const next: PlanFields = { ...pickPlan(s), ...patch }
+        if (PLAN_KEYS.every((k) => same(s[k], next[k]))) return
+        set({ ...next, confirmKey: newConfirmKey() })
+      },
+      resetPlan: (forwardRequestId = null) => set({ ...initialPlan(forwardRequestId), confirmKey: newConfirmKey() }),
+    }),
+    {
+      name: 'polet.workspace',
+      version: 1,
+      storage,
+      partialize: (s) => ({
+        draft: s.draft,
+        selectedMode: s.selectedMode,
+        orderId: s.orderId,
+        dirty: s.dirty,
+        forwardRequestId: s.forwardRequestId,
+        returnChoice: s.returnChoice,
+        planScenario: s.planScenario,
+        startAt: s.startAt,
+        planMode: s.planMode,
+        confirmKey: s.confirmKey,
+      }),
+    },
+  ),
+)
+
+function pickPlan(s: PlanFields): PlanFields {
+  return {
+    forwardRequestId: s.forwardRequestId,
+    returnChoice: s.returnChoice,
+    planScenario: s.planScenario,
+    startAt: s.startAt,
+    planMode: s.planMode,
+  }
+}
+
+/** Короткие действия вне React. */
+export const workspaceActions = {
+  setDraft: (patch: Partial<OrderDraft>) => useWorkspace.getState().setDraft(patch),
+  setSelectedMode: (mode: Mode) => useWorkspace.getState().setSelectedMode(mode),
+  setPlan: (patch: Partial<PlanFields>) => useWorkspace.getState().setPlan(patch),
+  applyDefaults: (defaults: Defaults) => useWorkspace.getState().applyDefaults(defaults),
+}

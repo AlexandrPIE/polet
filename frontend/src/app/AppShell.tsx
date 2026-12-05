@@ -6,7 +6,9 @@
  */
 import { useEffect } from 'react'
 import { Outlet } from 'react-router'
+import { useClock, useReference } from '@/api/queries'
 import { MapStage } from '@/features/map/MapStage'
+import { workspaceActions } from '@/features/workspace/store'
 import { selectGeometry, usePanels } from '@/features/workspace/panels'
 import { useShallow } from 'zustand/react/shallow'
 import { CenterStage } from './shell/CenterStage'
@@ -27,8 +29,26 @@ function useViewportSync() {
   }, [setViewport])
 }
 
+/** Значения по умолчанию из справочника — в черновик расчёта (заполняет только пустые поля). */
+function useWorkspaceDefaults() {
+  const defaults = useReference().data?.defaults
+  useEffect(() => {
+    if (defaults) workspaceActions.applyDefaults(defaults)
+  }, [defaults])
+}
+
+/** Часы сценария (ARCHITECTURE §15.2): `undefined` — загружаются, `null` — нет данных. */
+function useScenarioClock(): string | null | undefined {
+  const clock = useClock()
+  if (clock.isPending) return undefined
+  if (clock.isError) return null
+  return clock.data.now_at ?? null
+}
+
 function Shell() {
   useViewportSync()
+  useWorkspaceDefaults()
+  const clockAt = useScenarioClock()
   const { left, right, present, viewport } = usePanels(
     useShallow((s) => ({ left: s.left, right: s.right, present: s.present, viewport: s.viewport })),
   )
@@ -37,19 +57,24 @@ function Shell() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-map-land" data-layout={geometry.mode}>
-      {/* Слой карты: во весь экран, под всеми панелями. */}
+      {/*
+        Порядок в DOM = порядок фокуса (DESIGN §8): верхняя строка → навигация → левая панель → блок А/Б
+        и управление картой → правая панель → нижний лист; маркеры карты — последними.
+        Наложение задаёт z-index, а не порядок.
+      */}
+      <TopBar compact={compact} clockAt={clockAt} />
+      <Dock compact={compact} />
+
+      <SidePanel side="left" mode={left} present={present.left} geometry={geometry.left} compact={compact} />
+      <MapOverlay free={geometry.free} sheetPresent={present.bottom} />
+      <SidePanel side="right" mode={right} present={present.right} geometry={geometry.right} compact={compact} />
+      <MapOverlay part="sheet" free={geometry.free} sheetPresent={present.bottom} />
+      <CenterStage present={present.center} geometry={geometry} />
+
+      {/* Слой карты: во весь экран, под всеми панелями (z-0). */}
       <div className="absolute inset-0 z-0" data-shell-map>
         <MapStage />
       </div>
-
-      <MapOverlay free={geometry.free} sheetPresent={present.bottom} />
-      <CenterStage present={present.center} geometry={geometry} />
-
-      <SidePanel side="left" mode={left} present={present.left} geometry={geometry.left} compact={compact} />
-      <SidePanel side="right" mode={right} present={present.right} geometry={geometry.right} compact={compact} />
-
-      <TopBar compact={compact} />
-      <Dock compact={compact} />
 
       <LiveRegions />
       {/* Маршрут рендерит только слоты — своей разметки в потоке у него нет. */}

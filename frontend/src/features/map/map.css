@@ -1,0 +1,229 @@
+/*
+ * Элементы карты (DESIGN §4.2). Цвета — только токены (styles/tokens.css).
+ * Маркер MapLibre ставит центр элемента в точку, поэтому размер элемента — область нажатия 36×36,
+ * а подпись, счётчик и значок зарядки вынесены абсолютным позиционированием.
+ */
+
+.polet-pt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: default;
+}
+button.polet-pt {
+  cursor: pointer;
+}
+
+.polet-pt-dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--map-pad-fill);
+  box-shadow:
+    0 0 0 2px var(--map-pad-ring),
+    0 2px 8px var(--map-ground-shadow);
+  font: 700 12px/1 var(--font-sans);
+  color: var(--white);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+.polet-pt-dot[data-role='base'] {
+  width: 28px;
+  height: 28px;
+  background: var(--blue);
+  box-shadow:
+    0 0 0 3px var(--white),
+    0 2px 10px var(--map-ground-shadow);
+}
+/* Пункт отправления — площадка: синяя заливка, как индикатор «Откуда» в блоке А/Б */
+.polet-pt-dot[data-role='site'][data-endpoint='origin'] {
+  background: var(--blue);
+  box-shadow:
+    0 0 0 2.5px var(--white),
+    0 2px 8px var(--map-ground-shadow);
+}
+/* Пункт назначения — белый круг с синим кольцом и мягким пульсом */
+.polet-pt-dot[data-role='site'][data-endpoint='destination'] {
+  width: 24px;
+  height: 24px;
+  background: var(--white);
+  box-shadow:
+    0 0 0 3px var(--blue),
+    0 2px 10px var(--map-ground-shadow);
+}
+.polet-pt-dot[data-endpoint='destination'] {
+  animation: polet-pulse 2.4s var(--ease) infinite;
+}
+/* Концы выбранной заявки подсвечены */
+.polet-pt-dot[data-highlighted]:not([data-endpoint]) {
+  box-shadow:
+    0 0 0 2px var(--white),
+    0 0 0 5px var(--blue-ring);
+}
+
+@keyframes polet-pulse {
+  0% {
+    filter: drop-shadow(0 0 0 var(--blue-bright));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px var(--blue-bright));
+  }
+  100% {
+    filter: drop-shadow(0 0 0 var(--blue-bright));
+  }
+}
+
+button.polet-pt:hover .polet-pt-dot {
+  transform: scale(1.12);
+}
+button.polet-pt[data-active] .polet-pt-dot {
+  box-shadow:
+    0 0 0 3px var(--blue-bright),
+    0 0 0 6px var(--blue-ring);
+}
+button.polet-pt[data-active] .polet-pt-label {
+  box-shadow: inset 0 0 0 1.5px var(--blue-bright);
+}
+
+/* Счётчик открытых заявок: синяя капсула у правого верхнего края маркера */
+.polet-pt-count {
+  position: absolute;
+  top: -1px;
+  left: 24px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--blue);
+  box-shadow: 0 0 0 2px var(--white);
+  color: var(--white);
+  font: 700 11px/18px var(--font-sans);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.polet-pt:has(.polet-pt-dot[data-role='base']) .polet-pt-count {
+  top: -5px;
+  left: 28px;
+}
+
+/* Признак зарядки: молния (да — синий, неизвестно — серый с «?») */
+.polet-pt-charge {
+  position: absolute;
+  bottom: 0;
+  left: 23px;
+  display: inline-flex;
+  align-items: center;
+  height: 14px;
+  padding: 0 2px;
+  border-radius: 999px;
+  background: var(--glass-dark);
+  color: var(--blue-bright);
+}
+.polet-pt-charge[data-charging='unknown'] {
+  color: var(--gray-300);
+}
+.polet-pt-charge-q {
+  font: 700 9px/1 var(--font-sans);
+  margin-left: 1px;
+}
+
+/* Подпись точки — тёмная стеклянная плашка справа от маркера */
+.polet-pt-label {
+  position: absolute;
+  top: 50%;
+  left: 38px;
+  transform: translateY(-50%);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font: 600 11px/16px var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.polet-pt-label[data-endpoint] {
+  font-size: 12px;
+}
+.polet-pt:has(.polet-pt-charge) .polet-pt-label {
+  left: 44px;
+}
+
+/* Маркер транспорта: белый круг со значком и синим кольцом */
+.polet-vehicle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--blue);
+  box-shadow:
+    0 0 0 3px var(--blue),
+    0 6px 16px var(--map-ground-shadow);
+}
+.polet-vehicle[data-size='s'] {
+  width: 30px;
+  height: 30px;
+}
+.polet-vehicle[data-state='stale'] {
+  background: var(--map-stale-fill);
+  color: var(--ink-4);
+  box-shadow:
+    0 0 0 3px var(--map-stale-ring),
+    0 6px 16px var(--map-ground-shadow);
+  outline: 1.6px dashed var(--map-label);
+  outline-offset: 6px;
+}
+
+.polet-marker-label {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font: 600 11px/16px var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Расчётное положение по плану: контур без заливки, штриховая синяя обводка */
+.polet-planned {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  border: 2px dashed var(--map-route-line);
+}
+.polet-planned-label {
+  right: auto;
+  left: calc(100% + 10px);
+  color: var(--map-planned-label);
+}
+
+/* Подпись модельной зоны без связи */
+.polet-zone-label {
+  display: block;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--map-zone-label-bg);
+  color: var(--map-zone-label);
+  font: 600 11px/16px var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Маркеры MapLibre: фокус не обрезается, подписи не перехватывают мышь у карты */
+.maplibregl-marker:has(> .polet-zone-label) {
+  pointer-events: none;
+}
