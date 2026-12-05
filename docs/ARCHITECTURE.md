@@ -84,6 +84,7 @@ Avian/
 │   │   ├── domain/            чистая логика, без ввода-вывода
 │   │   │   ├── models.py      все Pydantic-модели (контракт API)
 │   │   │   ├── geo.py         гаверсинус, длина ломаной, точка на ломаной, пересечение с кругом
+│   │   │   ├── air_route.py   модельный воздушный маршрут и участки без связи
 │   │   │   ├── checks.py      проверки допустимости → findings
 │   │   │   ├── schedule.py    распределение груза по циклам, расписание
 │   │   │   ├── costs.py       стоимость, простой, совокупные затраты, рекомендация, порог
@@ -520,11 +521,13 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 ```sql
 orders(id TEXT PRIMARY KEY, seed_key TEXT UNIQUE, title TEXT, status TEXT, created_at TEXT, updated_at TEXT)
 scenarios(id TEXT PRIMARY KEY, order_id TEXT REFERENCES orders ON DELETE CASCADE, kind TEXT, name TEXT,
-          inputs_json TEXT, result_json TEXT, formula_version TEXT, calculated_at TEXT, updated_at TEXT,
-          UNIQUE(order_id, kind))
+          inputs_json TEXT, result_json TEXT, result_inputs_json TEXT, formula_version TEXT, calculated_at TEXT,
+          updated_at TEXT, UNIQUE(order_id, kind))
+          -- result_inputs_json — входы, по которым получен result_json (для признака result_matches_inputs)
 simulations(id TEXT PRIMARY KEY, order_id TEXT NULL, scenario_id TEXT NULL, plan_id INTEGER NULL REFERENCES plans,
             status TEXT, speedup REAL, state_json TEXT, created_at TEXT, updated_at TEXT)
-            -- задан либо (order_id, scenario_id), либо plan_id
+            -- задан либо (order_id, scenario_id), либо plan_id (CHECK); на план — не больше одной симуляции (уникальный индекс);
+            -- удаление расчёта каскадно удаляет его симуляции и события
 sim_events(id INTEGER PRIMARY KEY, simulation_id TEXT, seq INTEGER, wall_time TEXT, model_time_s REAL,
            type TEXT, message TEXT, payload_json TEXT, visible INTEGER, late INTEGER)
 road_routes(origin_id TEXT, destination_id TEXT, status TEXT, distance_m REAL, geometry_json TEXT,
@@ -771,8 +774,10 @@ RequestCreate { origin_id, destination_id, recipient_unit?, cargo, ready_at, dea
                 causes_downtime, downtime_rate_rub_per_min }
 RequestUpdate { expected_version, …любые поля RequestCreate }
 RequestCancel { expected_version }
-RequestQueue  { clock: Clock, items: [RequestRow], open_count_by_point: { point_id: int } }
+RequestQueue  { clock: Clock, items: [RequestRow], open_count_by_point: { point_id: int } }   # все точки, включая нули
 ```
+
+Операции над одной заявкой (создание, чтение, изменение, отмена) возвращают `RequestRow`. В `RequestCreate` ключ `downtime_rate_rub_per_min` обязателен (неизвестная ставка — явный `null`); пустые `recipient_unit` и `reason` превращаются в `null`. `PATCH`: непереданные поля не меняются, `cargo` заменяется целиком, результат слияния проверяется правилами создания; порядок проверок — 404 → `request_unavailable` → `version_conflict`. Новая заявка получает `created_at`, равный часам сценария, поэтому при равных сроках порядок решает `id`. Неизвестный `point_id` в фильтре — 422.
 
 Правила проверки (ошибка — у конкретного поля, `fields[].path`):
 
@@ -834,6 +839,8 @@ ReturnCandidate { request: RequestRow, verdict: "on_time" | "late" | "restricted
 
 Порядок: `on_time`, затем `late`, затем `restricted`; внутри группы — порядок очереди.
 
+Ответ — `ReturnCandidates { forward: RequestRow, mode, vehicle_id, start_at, plan_blockers: [Finding], items: [ReturnCandidate] }`; `plan_blockers` — причины, по которым рейс по прямой заявке не планируется вовсе (например, D21).
+
 ### 15.6. Предпросмотр, подтверждение, отмена
 
 ```text
@@ -870,6 +877,8 @@ PlanDetail    = PlanSummary + { preview: PlanPreview (снимок на моме
 ```
 
 **Предпросмотр** (`POST /plans/preview`) ничего не пишет в БД. Версии заявок сверяются: устаревшая → 409 `version_conflict` с актуальной версией в сообщении. Сводка варианта строится только при статусе «проходит»; `comparison` — только когда обе сводки есть; `cost_diff_rub = null`, если хотя бы одна стоимость неизвестна. Разница выводится со знаком: забор проб сам по себе не означает экономию — базовая стоимость уже включает возврат.
+
+Уточнения контракта: `variants` и элементы `lateness` — именованные модели `PlanVariants`, `PlanLateness`; `site_departure_at` — отправление с площадки в первом цикле; `forward_late_s` — всегда число (срок у заявки есть всегда); при ручном обратном грузе `return_request = null`, а пути ошибок его полей начинаются с `return_choice.manual.request.`; `POST /plans` отвечает 201, повтор с тем же ключом — 200.
 
 `fingerprint` — SHA-256 от канонического JSON: версия формулы, выбор с версиями заявок, `start_at`, `vehicle_id`, условия, длины маршрутов и сводка выбранного варианта.
 
