@@ -38,10 +38,10 @@ def demo_source(reference: Reference) -> sim.ScheduleSource:
 
 
 def three_cycle_source(reference: Reference) -> sim.ScheduleSource:
-    """Три места по 3 кг при пределе 5 кг и одна готовая проба — три цикла, проба в первом (§15.8)."""
+    """Делимый груз 12 кг при пределе 5 кг и одна готовая проба — три цикла по 4 кг, проба в первом (§15.8)."""
     resolved = plan_resolved(
         reference,
-        forward=leg(name="Расходные материалы", units=3, weight_kg=9, divisible=True, ready_s=0, deadline_s=7200,
+        forward=leg(name="Расходные материалы", units=3, weight_kg=12, divisible=True, ready_s=0, deadline_s=7200,
                     request_id=101),
         return_cargo=request_102(ready_s=0, deadline_s=None),
         infrastructure={"charging_base": "yes"},
@@ -181,7 +181,7 @@ def test_completion(reference: Reference) -> None:
     assert state.status == "completed" and events[-1].type == "flight_completed"
     tel = sim.telemetry(state, at(100))
     assert tel.flight_status == "completed"
-    assert tel.forward_cargo == "delivered" and tel.forward_delivered_units == 2
+    assert tel.forward_cargo == "delivered" and tel.forward_delivered_units == 1
     assert tel.return_cargo == "handed_over" and tel.return_handed_over_kg == pytest.approx(3)
     assert tel.position == (source.line.coordinates[0][0], source.line.coordinates[0][1])
     assert sim.advance(state, at(10_000)) == (state, [])

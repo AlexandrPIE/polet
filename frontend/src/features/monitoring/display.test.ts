@@ -41,6 +41,7 @@ function makeSim(patch: Partial<SimulationView> = {}): SimulationView {
       return_cargo: 'awaiting_ready',
       forward_delivered_units: 0,
       return_handed_over_kg: 0,
+      forward_delivered_kg: 0,
     },
     planned: null,
     air_route: {

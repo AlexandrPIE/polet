@@ -6,11 +6,9 @@ import {
   cargoLine,
   contextLine,
   deadlineInfo,
-  formatPlaces,
   forwardRequestsFor,
   hasActiveFilters,
   parseRequestId,
-  perUnitLine,
   pointShortName,
   routeLine,
   stateFilterValue,
@@ -56,7 +54,7 @@ const n = (s: string) => s.replaceAll(NBSP, ' ')
 describe('строка очереди (DESIGN §3.6)', () => {
   it('№ 101: груз, направление, срок, простой', () => {
     const r = row({ id: 101 })
-    expect(n(cargoLine(r))).toBe('Датчик давления · 4 кг · 1 место')
+    expect(n(cargoLine(r))).toBe('Датчик давления · 4 кг')
     expect(routeLine(r, points)).toBe('База → Северная')
     const d = deadlineInfo(r, CLOCK)
     expect(d.until).toBe('до 09:45')
@@ -99,13 +97,8 @@ describe('строка очереди (DESIGN §3.6)', () => {
   it('срок на другую дату — с датой', () => {
     expect(deadlineInfo(row({ id: 1, deadline_at: '2026-12-08T10:00:00+09:00' }), CLOCK).until).toBe('до 08.12.2026, 10:00')
   })
-  it('склонение мест и масса места', () => {
-    expect(n(formatPlaces(1))).toBe('1 место')
-    expect(n(formatPlaces(3))).toBe('3 места')
-    expect(n(formatPlaces(5))).toBe('5 мест')
-    expect(n(perUnitLine(4, 2)!)).toBe('2 кг на место')
-    expect(perUnitLine(4, 1.5)).toBeNull()
-    expect(perUnitLine(null, 2)).toBeNull()
+  it('строка груза — без количества мест', () => {
+    expect(n(cargoLine({ cargo: { name: 'Датчик', kind: 'part', units: 3, weight_kg: 4, divisible: true } }))).toBe('Датчик · 4 кг')
   })
   it('короткие имена точек', () => {
     expect(pointShortName(points, 'base')).toBe('База')

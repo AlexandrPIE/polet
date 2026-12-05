@@ -3,7 +3,7 @@
  * Время — строки ISO со смещением сценария (`+09:00`), разбор и сборка — features/requests/time.ts.
  */
 import type { Point } from '@/api/queries'
-import { CARGO_KIND_TEXT, formatPlaces, pointName } from '@/features/requests/display'
+import { CARGO_KIND_TEXT, pointName } from '@/features/requests/display'
 import { buildAt, splitAt } from '@/features/requests/time'
 import { formatAtDate, formatMass, formatRubPerMin, NO_DATA } from '@/shared/lib/format'
 import { parseDecimalInput } from '@/shared/lib/number-input'
@@ -18,7 +18,6 @@ export const FIELD_ORDER: readonly FieldKey[] = [
   'origin_id',
   'cargo_name',
   'cargo_kind',
-  'units',
   'weight_kg',
   'divisible',
   'ready_at',
@@ -35,9 +34,8 @@ export const FIELD_LABEL: Record<FieldKey, string> = {
   origin_id: 'Откуда',
   cargo_name: 'Груз',
   cargo_kind: 'Вид груза',
-  units: 'Мест',
   weight_kg: 'Общий вес',
-  divisible: 'Можно делить',
+  divisible: 'Можно частями',
   ready_at: 'Груз готов',
   deadline_at: 'Нужен к',
   priority: 'Приоритет',
@@ -73,8 +71,6 @@ export function fieldValueText(fields: IncidentFields, key: FieldKey, points: re
       return pointName(points, v as string)
     case 'cargo_kind':
       return CARGO_KIND_TEXT[v as keyof typeof CARGO_KIND_TEXT] ?? String(v)
-    case 'units':
-      return formatPlaces(v as number)
     case 'weight_kg':
       return formatMass(v as number)
     case 'divisible':
@@ -101,7 +97,6 @@ export interface IncidentForm {
   origin_id: string
   cargo_name: string
   cargo_kind: string
-  units: string
   weight_kg: string
   divisible: '' | 'yes' | 'no'
   ready_date: string
@@ -126,7 +121,6 @@ export function formFromFields(f: IncidentFields): IncidentForm {
     origin_id: f.origin_id.value ?? '',
     cargo_name: f.cargo_name.value ?? '',
     cargo_kind: f.cargo_kind.value ?? '',
-    units: numText(f.units.value),
     weight_kg: numText(f.weight_kg.value),
     divisible: boolText(f.divisible.value),
     ready_date: ready?.date ?? '',
@@ -162,14 +156,6 @@ export function buildPatch(form: IncidentForm, fields: IncidentFields, offsetMin
   if (changed('priority')) patch.priority = (form.priority || null) as IncidentFieldsPatch['priority']
   for (const k of ['divisible', 'causes_downtime'] as const) if (changed(k)) patch[k] = form[k] === '' ? null : form[k] === 'yes'
 
-  if (changed('units')) {
-    if (!form.units.trim()) patch.units = null
-    else {
-      const n = parseDecimalInput(form.units)
-      if (n === null || !Number.isInteger(n) || n < 1) errors.units = 'Целое число мест, не меньше 1'
-      else patch.units = n
-    }
-  }
   if (changed('weight_kg')) {
     if (!form.weight_kg.trim()) patch.weight_kg = null
     else {

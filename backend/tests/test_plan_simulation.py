@@ -364,7 +364,7 @@ def test_empty_return_plan(api: TestClient, reference: Any, clock: FakeClock) ->
 def test_three_cycles_forward_delivered_after_last_part(api: TestClient, reference: Any, clock: FakeClock) -> None:
     patch(api, 102, ready_at=iso(9, 0))
     resp = api.post("/api/requests", json=new_request(
-        destination_id="pad-north", cargo={"name": "Комплект датчиков", "kind": "part", "units": 3, "weight_kg": 9,
+        destination_id="pad-north", cargo={"name": "Комплект датчиков", "kind": "part", "units": 3, "weight_kg": 12,
                                            "divisible": True},
         ready_at=iso(9, 0), deadline_at=iso(12, 0), priority="emergency", reason="Замена датчиков",
     ))

@@ -41,12 +41,6 @@ export const RULES = {
     min: { value: 0, inclusive: false, message: 'Вес должен быть больше нуля' },
     max: { value: 100_000, message: 'Вес — не больше 100 000 кг' },
   },
-  units: {
-    required: 'Укажите количество',
-    integer: 'Количество — целое число от 1',
-    min: { value: 1, inclusive: true, message: 'Количество — целое число от 1' },
-    max: { value: 10_000, message: 'Количество — не больше 10 000' },
-  },
   readyAfter: {
     required: 'Укажите, через сколько минут груз готов (0 — уже готов)',
     min: { value: 0, inclusive: true, message: 'Время готовности не может быть отрицательным' },

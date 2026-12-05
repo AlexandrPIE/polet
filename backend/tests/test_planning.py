@@ -292,19 +292,19 @@ def test_indivisible_8kg_return_is_restricted(reference: Reference) -> None:
     heavy = r102(cargo=RequestCargo(name="Керн", kind="sample", units=1, weight_kg=8, divisible=False))
     c = candidate(reference, heavy)
     assert c.verdict == "restricted"
-    assert [f.code for f in c.reasons] == ["unit_overweight_return"]
+    assert [f.code for f in c.reasons] == ["overweight_return"]
     assert "8 кг" in c.reasons[0].message and "5 кг" in c.reasons[0].message
     assert (c.pickup_at, c.wait_s, c.delivered_at, c.late_s, c.cost_diff_rub) == (None, None, None, None, None)
     empty, w = variants(reference, r101(), heavy)
     assert w is not None and w.summary is None and empty.summary is not None
     assert planning.compare(empty, w, "drone") is None
     blocked = planning.confirmability(w, "drone", [], forward_request_id=101, return_request_id=102)
-    assert not blocked.allowed and blocked.blockers[0].code == "unit_overweight_return"
+    assert not blocked.allowed and blocked.blockers[0].code == "overweight_return"
     assert planning.confirmability(empty, "drone", [], forward_request_id=101, return_request_id=None).allowed
 
 
 def _three_places() -> Request:
-    return r101(cargo=RequestCargo(name="Комплект", kind="part", units=3, weight_kg=9, divisible=True))
+    return r101(cargo=RequestCargo(name="Комплект", kind="part", units=3, weight_kg=12, divisible=True))
 
 
 def test_three_places_three_cycles_sample_in_first(reference: Reference) -> None:

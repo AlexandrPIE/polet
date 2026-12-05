@@ -253,10 +253,11 @@ function CargoCard({ c }: { c: FlightCargo }) {
           {c.recipient_unit ? ` · получатель: ${c.recipient_unit}` : ''}
         </Row>
         <Row label="Груз в рейсе">
-          {c.units_planned} из {c.order_units} мест · {formatMass(c.weight_planned_kg)}
+          {formatMass(c.weight_planned_kg)}
+          {c.units_planned < c.order_units ? ` · часть заявки на ${formatMass(c.order_weight_kg)}` : ''}
         </Row>
         <Row label="Передано">
-          {c.units_delivered} из {c.units_planned} мест
+          {c.units_delivered >= c.units_planned ? 'Весь груз рейса' : c.units_delivered > 0 ? 'Частично' : 'Не передан'}
         </Row>
         <Row label="Срок заявки">{formatAtDate(c.deadline_at)}</Row>
         <Row label="Доставка, план">{formatAtDate(c.planned_delivery_at)}</Row>

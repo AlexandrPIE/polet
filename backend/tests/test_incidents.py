@@ -35,7 +35,6 @@ def full_fields() -> dict[str, Any]:
         "origin_id": f("base", "с базы снабжения"),
         "cargo_name": f("Датчик давления", "датчик давления"),
         "cargo_kind": f("part", "датчик давления", stated=False),
-        "units": f(1, "1 шт"),
         "weight_kg": f(2, "весом 2 кг"),
         "ready": {"is_now": True, "date": None, "time": None, "evidence": "груз готов сейчас", "stated": True},
         "deadline": {"is_now": False, "date": None, "time": "14:00", "evidence": "до 14:00", "stated": True},
@@ -53,7 +52,6 @@ def partial_fields() -> dict[str, Any]:
         "origin_id": f("base", None, stated=False),  # модель предполагает базу — не подтверждено
         "cargo_name": f("Датчик давления", "датчик давления"),
         "cargo_kind": f("part", None, stated=False),
-        "units": f(1, "датчик давления"),
         "weight_kg": f(5, "весом 2 кг"),  # число не из цитаты — должно стать предположением
         "ready": {"is_now": False, "date": None, "time": None, "evidence": None, "stated": False},
         "deadline": {"is_now": False, "date": None, "time": "14:00", "evidence": "до 14:00", "stated": True},
@@ -137,6 +135,52 @@ def test_full_message_creates_one_ready_request(client: TestClient) -> None:
     client.post(f"/api/incidents/{inc['id']}/messages", json={"message": "Спасибо", "operation_id": "op-full-0002"})
     client.post(f"/api/incidents/{inc['id']}/process")
     assert [r["id"] for r in open_requests(client) if r["incident_id"] == inc["id"]] == ids
+
+
+def test_no_places_field_and_divisibility_by_rule(client: TestClient, fake: FakeDeepSeek) -> None:
+    """Количество мест не извлекается и не спрашивается; о делении не сказано — груз едет целиком (по правилу)."""
+    inc = post(client, FULL, "op-units-0001")
+    done = client.post(f"/api/incidents/{inc['id']}/process").json()
+    assert "units" not in done["fields"]
+    assert done["fields"]["divisible"]["value"] is False and done["fields"]["divisible"]["source"] == "derived"
+    assert all(m["field"] != "units" for m in done["missing"])
+    assert done["request"]["cargo"]["units"] == 1 and done["request"]["cargo"]["divisible"] is False
+    prompt = fake.requests[-1]["messages"]
+    assert '"units"' not in prompt[0]["content"] and "количество мест не спрашивай" in prompt[0]["content"]
+
+
+def test_stated_divisible_cargo_goes_to_request(tmp_path: Path) -> None:
+    """Пользователь сказал, что можно частями, — заявка делимая; лишнее поле ``units`` в ответе модели игнорируется."""
+    def script(body: dict[str, Any]) -> dict[str, Any]:
+        fields = full_fields()
+        fields["weight_kg"] = f(12, "весом 2 кг")  # цитата без 12 — предположение, исправит человек
+        fields["divisible"] = f(True, "можно частями")
+        fields["units"] = f(3, "1 шт")
+        return reply(fields)
+
+    app = create_app(deepseek_settings(tmp_path))
+    app.state.deepseek_transport = FakeDeepSeek(script).transport
+    with TestClient(app) as c:
+        inc = post(c, FULL + " Можно частями.", "op-div-0001")
+        d = c.post(f"/api/incidents/{inc['id']}/process").json()
+        assert d["fields"]["divisible"] == {"value": True, "source": "user_message", "evidence": "можно частями", "note": None}
+        assert "units" not in d["fields"] and d["status"] == "needs_clarification"
+        out = c.patch(f"/api/incidents/{inc['id']}/fields", json={"expected_version": d["version"], "fields": {"weight_kg": 12}}).json()
+        assert out["status"] == "converted"
+        assert out["request"]["cargo"] == {"name": "Датчик давления", "kind": "part", "units": 1, "weight_kg": 12.0, "divisible": True}
+
+
+def test_old_incident_with_places_still_opens(client: TestClient, tmp_path: Path) -> None:
+    """Записи, сохранённые с полем количества мест, читаются: поле отбрасывается."""
+    inc = post(client, PARTIAL, "op-old-0001")
+    conn = sqlite3.connect(tmp_path / "inc.db")
+    raw = json.loads(conn.execute("SELECT fields_json FROM incidents WHERE id = ?", (inc["id"],)).fetchone()[0])
+    raw["units"] = {"value": 2, "source": "user_message", "evidence": "2 места", "note": None}
+    conn.execute("UPDATE incidents SET fields_json = ? WHERE id = ?", (json.dumps(raw), inc["id"]))
+    conn.commit()
+    conn.close()
+    got = client.get(f"/api/incidents/{inc['id']}")
+    assert got.status_code == 200 and "units" not in got.json()["fields"]
 
 
 def test_partial_message_needs_clarification_and_no_invented_values(client: TestClient) -> None:

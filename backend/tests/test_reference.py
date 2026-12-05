@@ -19,7 +19,7 @@ def test_counts(reference: Reference) -> None:
     assert [w.id for w in reference.weather_presets] == ["favorable", "cautious", "adverse"]
     assert [z.id for z in reference.comm_zones] == ["zone-1", "zone-2"]
     assert len(reference.cargo_presets) == 5
-    assert reference.formula_version == "1.0.0"
+    assert reference.formula_version == "1.1.0"
 
 
 def test_points_infrastructure(reference: Reference) -> None:

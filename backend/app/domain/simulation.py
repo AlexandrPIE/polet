@@ -236,6 +236,8 @@ class FlightSnapshot(_Model):
     return_cargo: ReturnCargoStatus
     forward_delivered_units: int
     return_handed_over_kg: float
+    forward_delivered_kg: float | None = None
+    """Передано прямого груза, кг; ``None`` — состояние сохранено до появления поля."""
 
 
 def flight_status_for(source: ScheduleSource, cycle: SourceCycle, phase: PhaseKind) -> FlightStatus:
@@ -287,15 +289,17 @@ def _phase_start(cycles: Sequence[SourceCycle], kind: PhaseKind) -> float | None
     return None
 
 
-def _cargo(source: ScheduleSource, t: float) -> tuple[ForwardCargoStatus, ReturnCargoStatus, int, float]:
+def _cargo(source: ScheduleSource, t: float) -> tuple[ForwardCargoStatus, ReturnCargoStatus, int, float, float]:
     fwd_cycles = [c for c in source.cycles if c.forward_units > 0]
     ret_cycles = [c for c in source.cycles if c.return_units > 0]
 
     delivered_units = 0
+    delivered_kg = 0.0
     for c in fwd_cycles:
         end = next((p.end_s for p in c.phases if p.kind == "unload"), None)
         if end is not None and end <= t:
             delivered_units += c.forward_units
+            delivered_kg += c.forward_kg
     first_out = _phase_start(fwd_cycles, "outbound")
     last_delivery = _phase_end("unload", first=False, cycles=fwd_cycles)
     forward: ForwardCargoStatus
@@ -326,18 +330,18 @@ def _cargo(source: ScheduleSource, t: float) -> tuple[ForwardCargoStatus, Return
             ret = "returning"
         else:
             ret = "handed_over"
-    return forward, ret, delivered_units, handed_kg
+    return forward, ret, delivered_units, handed_kg, delivered_kg
 
 
 def snapshot_at(source: ScheduleSource, t: float) -> FlightSnapshot:
     """Состояние рейса по расписанию на модельный момент ``t`` (без учёта статуса симуляции)."""
-    forward, ret, delivered_units, handed_kg = _cargo(source, t)
+    forward, ret, delivered_units, handed_kg, delivered_kg = _cargo(source, t)
     if t >= source.model_end_s:
         return FlightSnapshot(
             model_time_s=source.model_end_s, position=_origin(source), flight_status="completed",
             cycle_index=source.cycles[-1].index, phase=None, phase_progress=None, route_fraction=None,
             forward_cargo=forward, return_cargo=ret, forward_delivered_units=delivered_units,
-            return_handed_over_kg=handed_kg,
+            return_handed_over_kg=handed_kg, forward_delivered_kg=delivered_kg,
         )
     t = max(t, source.cycles[0].start_s)
     current = next(
@@ -365,7 +369,7 @@ def snapshot_at(source: ScheduleSource, t: float) -> FlightSnapshot:
         model_time_s=t, position=position, flight_status=flight_status_for(source, cycle, phase.kind),
         cycle_index=cycle.index, phase=phase.kind, phase_progress=progress, route_fraction=route_fraction,
         forward_cargo=forward, return_cargo=ret, forward_delivered_units=delivered_units,
-        return_handed_over_kg=handed_kg,
+        return_handed_over_kg=handed_kg, forward_delivered_kg=delivered_kg,
     )
 
 
@@ -384,12 +388,12 @@ class TimelineItem:
     payload: dict[str, Any]
 
 
-def _units_word(n: int) -> str:
-    if n % 10 == 1 and n % 100 != 11:
-        return "место"
-    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
-        return "места"
-    return "мест"
+def _part(source: ScheduleSource, cycle: SourceCycle, forward: bool) -> str:
+    """« — часть 2 из 3», если груз направления везётся частями (делимый груз делится по весу, §7.2)."""
+    legs = [c.index for c in source.cycles if (c.forward_units if forward else c.return_units) > 0]
+    if len(legs) <= 1 or cycle.index not in legs:
+        return ""
+    return f" — часть {legs.index(cycle.index) + 1} из {len(legs)}"
 
 
 def _kg(value: float) -> str:
@@ -522,23 +526,21 @@ def timeline(source: ScheduleSource) -> list[TimelineItem]:
                 is_last = _cycle_flags(source, cycle)["last_forward_cycle"]
                 tail = ". Прямой груз доставлен полностью" if is_last else ""
                 out.append(TimelineItem(end, "forward_delivered",
-                                        f"Цикл {cycle.index}: передано {cycle.forward_units} "
-                                        f"{_units_word(cycle.forward_units)} прямого груза, "
+                                        f"Цикл {cycle.index}: прямой груз передан{_part(source, cycle, True)}, "
                                         f"{_kg(cycle.forward_kg)} кг{tail}",
                                         _payload(source, cycle, kind, "end", end, units=cycle.forward_units,
                                                  kg=cycle.forward_kg)))
             elif kind == "load":
                 out.append(TimelineItem(end, "return_loaded",
-                                        f"Цикл {cycle.index}: обратный груз погружен — {cycle.return_units} "
-                                        f"{_units_word(cycle.return_units)}, {_kg(cycle.return_kg)} кг",
+                                        f"Цикл {cycle.index}: обратный груз погружен{_part(source, cycle, False)}, "
+                                        f"{_kg(cycle.return_kg)} кг",
                                         _payload(source, cycle, kind, "end", end, units=cycle.return_units,
                                                  kg=cycle.return_kg)))
             elif kind == "handover":
                 is_last = _cycle_flags(source, cycle)["last_return_cycle"]
                 tail = ". Обратный груз передан полностью" if is_last else ""
                 out.append(TimelineItem(end, "return_handed_over",
-                                        f"Цикл {cycle.index}: передано {cycle.return_units} "
-                                        f"{_units_word(cycle.return_units)} обратного груза, "
+                                        f"Цикл {cycle.index}: обратный груз передан{_part(source, cycle, False)}, "
                                         f"{_kg(cycle.return_kg)} кг{tail}",
                                         _payload(source, cycle, kind, "end", end, units=cycle.return_units,
                                                  kg=cycle.return_kg)))
@@ -864,6 +866,7 @@ def telemetry(state: SimState, now: datetime) -> Telemetry:
         return_cargo=snap.return_cargo,
         forward_delivered_units=snap.forward_delivered_units,
         return_handed_over_kg=snap.return_handed_over_kg,
+        forward_delivered_kg=snap.forward_delivered_kg,
     )
 
 

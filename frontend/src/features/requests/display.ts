@@ -11,8 +11,6 @@ import {
   formatMass,
   formatRubPerMin,
   isPresent,
-  NBSP,
-  plural,
 } from '@/shared/lib/format'
 import { isLaterAt, sameDateAt } from './time'
 
@@ -33,11 +31,6 @@ export const PRIORITY_HINT: Record<RequestPriority, string> = {
 
 export const PRIORITY_ORDER: readonly RequestPriority[] = ['emergency', 'urgent', 'routine']
 export const STATE_ORDER: readonly RequestState[] = ['open', 'assigned', 'in_transit', 'delivered', 'cancelled']
-
-/** «1 место», «3 места», «5 мест». */
-export function formatPlaces(units: number): string {
-  return `${units}${NBSP}${plural(units, ['место', 'места', 'мест'])}`
-}
 
 export type PointLike = Pick<Point, 'id' | 'name' | 'role'>
 
@@ -60,9 +53,9 @@ export function baseIdOf(points: readonly PointLike[] | undefined): string | nul
   return points?.find((p) => p.role === 'base')?.id ?? null
 }
 
-/** «Датчик давления · 4 кг · 1 место». */
+/** «Датчик давления · 4 кг» (количество мест не показывается: груз делится по весу, §7.2). */
 export function cargoLine(r: Pick<RequestRow, 'cargo'>): string {
-  return [r.cargo.name, formatMass(r.cargo.weight_kg), formatPlaces(r.cargo.units)].join(' · ')
+  return [r.cargo.name, formatMass(r.cargo.weight_kg)].join(' · ')
 }
 
 /** «База → Северная». */
@@ -113,26 +106,11 @@ export function contextLine(
   if (downtime) parts.push(downtime)
   const readyLater = clockAt ? isLaterAt(r.ready_at, clockAt) === true : false
   if (r.cargo.kind === 'sample' || readyLater) {
-    const word = r.cargo.kind === 'sample' || r.cargo.units > 1 ? 'готовы' : 'готов'
+    const word = r.cargo.kind === 'sample' ? 'готовы' : 'готов'
     parts.push(`${word} в ${formatAtNear(r.ready_at, clockAt)}`)
   }
   if (r.recipient_unit?.trim()) parts.push(`для: ${r.recipient_unit.trim()}`)
   return parts.length ? parts.join(' · ') : null
-}
-
-/**
- * Масса одного места: «2 кг» (масса места = общая масса / число мест, §15.3). Неполный ввод — `null`.
- * Это пояснение к вводу, а не расчёт рейса: подсказка под полем должна обновляться до отправки.
- */
-export function perUnitMass(weightKg: number | null | undefined, units: number | null | undefined): string | null {
-  if (!isPresent(weightKg) || !isPresent(units) || weightKg <= 0 || units < 1 || !Number.isInteger(units)) return null
-  return formatMass(weightKg / units)
-}
-
-/** Подсказка под полем массы: «2 кг на место». */
-export function perUnitLine(weightKg: number | null | undefined, units: number | null | undefined): string | null {
-  const m = perUnitMass(weightKg, units)
-  return m ? `${m} на место` : null
 }
 
 /** Номер заявки из адреса `/requests/:id`: целое > 0, иначе `null`. */

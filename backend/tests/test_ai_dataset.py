@@ -24,7 +24,7 @@ def test_records_are_marked_synthetic_and_complete() -> None:
     assert len({r.id for r in ds.records}) == len(ds.records)
     for r in ds.records:
         assert r.synthetic is True and r.provenance.kind == "synthetic"
-        assert r.conditions.formula_version == "1.0.0"
+        assert r.conditions.formula_version == "1.1.0"
         if r.status == "pass":
             assert r.model_delivery_duration_s and r.model_cost_rub and r.model_usable_range_m
         else:

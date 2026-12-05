@@ -28,7 +28,6 @@ import {
   formatTariff,
   formatTemperature,
   formatText,
-  formatUnits,
   formatVisibility,
   formatWind,
   plural,
@@ -50,7 +49,6 @@ describe('«Нет данных» вместо отсутствующего зн
     formatDistance,
     formatMeters,
     formatMass,
-    formatUnits,
     formatSpeed,
     formatPercent,
     formatTemperature,
@@ -168,7 +166,6 @@ describe('расстояние, масса, прочее', () => {
     expect(formatMass(2.5)).toBe(n('2,5 кг'))
     expect(formatMass(0.25)).toBe(n('0,25 кг'))
     expect(formatMass(1200)).toBe(n('1 200 кг'))
-    expect(formatUnits(2)).toBe(n('2 шт'))
   })
   it('скорость, проценты, погода', () => {
     expect(formatSpeed(60)).toBe(n('60 км/ч'))

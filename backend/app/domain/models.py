@@ -1625,8 +1625,11 @@ class Telemetry(StrictModel):
     )
     forward_cargo: ForwardCargoStatus
     return_cargo: ReturnCargoStatus
-    forward_delivered_units: int = Field(ge=0)
+    forward_delivered_units: int = Field(ge=0, description="Передано частей прямого груза (делимый груз — части по весу)")
     return_handed_over_kg: NonNegative
+    forward_delivered_kg: NonNegative | None = Field(
+        description="Передано прямого груза, кг; null — состояние сохранено до появления поля"
+    )
 
 
 class PlannedPosition(StrictModel):
@@ -2256,10 +2259,6 @@ class IncidentNumberField(_IncidentFieldBase):
     value: NonNegative | None
 
 
-class IncidentIntField(_IncidentFieldBase):
-    value: int | None = Field(ge=1)
-
-
 class IncidentBoolField(_IncidentFieldBase):
     value: bool | None
 
@@ -2285,9 +2284,8 @@ class IncidentFields(StrictModel):
     origin_id: IncidentPointField = Field(description="Пункт отправления")
     cargo_name: IncidentTextField
     cargo_kind: IncidentCargoKindField
-    units: IncidentIntField
     weight_kg: IncidentNumberField
-    divisible: IncidentBoolField
+    divisible: IncidentBoolField = Field(description="Можно ли везти груз частями за несколько рейсов")
     ready_at: IncidentTimeField
     deadline_at: IncidentTimeField
     priority: IncidentPriorityField
@@ -2370,7 +2368,6 @@ class IncidentFieldsPatch(StrictModel):
     origin_id: Id | None = None
     cargo_name: Annotated[str, Field(max_length=120)] | None = None
     cargo_kind: CargoKind | None = None
-    units: int | None = Field(default=None, ge=1, le=10_000, strict=True)
     weight_kg: float | None = Field(default=None, gt=0, le=100_000)
     divisible: bool | None = None
     ready_at: ScenarioDateTime | None = None

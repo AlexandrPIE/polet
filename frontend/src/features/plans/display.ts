@@ -6,7 +6,6 @@
  */
 import type { RequestRow } from '@/api/queries'
 import { durationWords, hasWait, isLate, isNonZeroDiff, latenessText } from '@/features/results/labels'
-import { formatPlaces } from '@/features/requests/display'
 import { formatAt, formatDuration, formatMass, formatRub, isPresent, NO_DATA } from '@/shared/lib/format'
 import type { Mode } from '@/shared/ui'
 import type {
@@ -62,7 +61,7 @@ export interface VerdictInfo {
   /** «в срок», «опоздание 3 мин», «недоступен». */
   label: string
   tone: VerdictTone
-  /** Причина словами (у недоступного — конкретная: «Неделимое место весит 8 кг при пределе 5 кг»). */
+  /** Причина словами (у недоступного — конкретная: «Обратный груз 8 кг делить нельзя, а предел за рейс — 5 кг»). */
   reason: string | null
 }
 
@@ -90,9 +89,8 @@ export function candidateTitle(c: Pick<ReturnCandidate, 'request'>): string {
 /** «готовы в 09:40 · для: Лаборатория». */
 export function candidateMeta(c: Pick<ReturnCandidate, 'request'>): string {
   const r = c.request
-  const word = isSample(r.cargo) || r.cargo.units > 1 ? 'готовы' : 'готов'
+  const word = isSample(r.cargo) ? 'готовы' : 'готов'
   const parts = [`${word} в ${formatAt(r.ready_at)}`, `до ${formatAt(r.deadline_at)}`]
-  if (r.cargo.units > 1) parts.unshift(formatPlaces(r.cargo.units))
   if (r.recipient_unit?.trim()) parts.push(`для: ${r.recipient_unit.trim()}`)
   return parts.join(' · ')
 }

@@ -260,7 +260,7 @@ def test_create_calculate_restart_read(spy: EngineSpy, cache_settings: Settings,
         [base] = detail["scenarios"]
         assert base["kind"] == "base" and base["name"] == "Базовый"
         assert base["result"] is not None and base["result_matches_inputs"] is True
-        assert base["formula_version"] == "1.0.0" and base["calculated_at"]
+        assert base["formula_version"] == "1.1.0" and base["calculated_at"]
         assert base["inputs"]["forward"]["weight_kg"] == 6
         first = c.get(f"/api/orders/{detail['id']}").json()
         assert first == detail

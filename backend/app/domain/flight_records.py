@@ -93,10 +93,27 @@ class PlanLinkState:
     last_model_time_s: float | None
 
 
+def planned_parts(result: CalculationResult, direction: str) -> int:
+    """Сколько частей груза направления в расписании дрона (делимый груз делится по весу, §7.2)."""
+    cycles = result.vehicles.drone.cycles
+    return sum(c.forward_units if direction == "forward" else c.return_units for c in cycles)
+
+
+def delivered_share(units: int, parts_delivered: int, parts_planned: int) -> int:
+    """Доставленные ``units`` по доле доставленных частей расписания: все части — все места, иначе вниз."""
+    if parts_planned <= 0 or parts_delivered <= 0:
+        return 0
+    if parts_delivered >= parts_planned:
+        return units
+    return units * parts_delivered // parts_planned
+
+
 def _request_cargo(
     request: Request, direction: str, planned_delivery_at: datetime | None, units_delivered: int,
-    delivered_at: datetime | None,
+    delivered_at: datetime | None, parts: int,
 ) -> FlightCargoRecord:
+    """Груз заявки в рейсе плана. Заявка едет одним планом целиком, поэтому «места» записи — части расписания
+    (делимый груз — равные части по весу): доля доставленного веса = доставлено частей / всего частей."""
     return FlightCargoRecord(
         request_ref=f"№ {request.id}",
         request_id=request.id,
@@ -105,12 +122,12 @@ def _request_cargo(
         kind=request.cargo.kind,
         priority=request.priority,
         recipient_unit=request.recipient_unit,
-        order_units=request.cargo.units,
+        order_units=parts,
         order_weight_kg=request.cargo.weight_kg,
         deadline_at=request.deadline_at,
         causes_downtime=request.causes_downtime,
         downtime_rate_rub_per_min=request.downtime_rate_rub_per_min,
-        units_planned=request.cargo.units,
+        units_planned=parts,
         weight_planned_kg=request.cargo.weight_kg,
         planned_delivery_at=planned_delivery_at,
         units_delivered=units_delivered,
@@ -155,9 +172,11 @@ def plan_record(
             ret_at = _at(start_at, e.model_time_s)
         elif e.type == "flight_completed":
             ended_at = _at(start_at, e.model_time_s)
-    cargo = [_request_cargo(forward, "forward", planned_forward_at, fwd_units, fwd_at)]
+    fwd_parts = max(1, planned_parts(result, "forward"))
+    cargo = [_request_cargo(forward, "forward", planned_forward_at, fwd_units, fwd_at, fwd_parts)]
     if return_request is not None:
-        cargo.append(_request_cargo(return_request, "return", planned_return_at, ret_units, ret_at))
+        ret_parts = max(1, planned_parts(result, "return"))
+        cargo.append(_request_cargo(return_request, "return", planned_return_at, ret_units, ret_at, ret_parts))
     flight_events = [
         FlightEvent(
             seq=i, at=_at(start_at, e.model_time_s), type=e.type,  # type: ignore[arg-type]
@@ -374,7 +393,9 @@ def archive_record(
             units_planned=c.units,
             weight_planned_kg=c.weight_kg,
             planned_delivery_at=_at(start_at, planned_s) if planned_s is not None else None,
-            units_delivered=fwd_units if is_fwd else ret_units,
+            units_delivered=delivered_share(
+                c.units, fwd_units if is_fwd else ret_units, planned_parts(planned, c.direction)
+            ),
             delivered_at=fwd_at if is_fwd else ret_at,
         ))
 

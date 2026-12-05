@@ -193,7 +193,6 @@ export function manualToFields(m: ManualReturn): RequestFieldsValues {
     recipient_unit: m.recipient_unit ?? '',
     cargo_name: m.cargo.name,
     cargo_kind: m.cargo.kind,
-    units: numberText(m.cargo.units),
     weight_kg: numberText(m.cargo.weight_kg),
     divisible: m.cargo.divisible,
     priority: m.priority,

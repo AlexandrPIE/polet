@@ -5,7 +5,7 @@
 import { Check } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { formatClockAt, formatDuration, formatMass, formatModelTime, formatUnits } from '@/shared/lib/format'
+import { formatClockAt, formatDuration, formatMass, formatModelTime } from '@/shared/lib/format'
 import {
   Banner,
   Button,
@@ -168,7 +168,9 @@ export function FlightPanel({ title, sim, display, speedup, onSpeedup, follow, o
           <SectionTitle>Грузы</SectionTitle>
           <Row label="Прямой груз">
             {FORWARD_CARGO_TEXT[t.forward_cargo]}
-            {t.forward_delivered_units > 0 ? ` · доставлено ${formatUnits(t.forward_delivered_units)}` : ''}
+            {t.forward_delivered_kg != null && t.forward_delivered_kg > 0 && t.forward_cargo !== 'delivered'
+              ? ` · передано ${formatMass(t.forward_delivered_kg)}`
+              : ''}
           </Row>
           <Row label="Обратный груз">
             {RETURN_CARGO_TEXT[t.return_cargo]}

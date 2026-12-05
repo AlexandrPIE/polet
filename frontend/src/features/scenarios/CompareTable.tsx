@@ -271,7 +271,7 @@ const RESULT_ROWS: readonly ResultRow[] = [
     key: 'downtime',
     label: (
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        Потери от простоя <ProvenanceTag kind="synthetic" note="Условная ставка простоя; производство простаивает до доставки последнего места прямого груза" />
+        Потери от простоя <ProvenanceTag kind="synthetic" note="Условная ставка простоя; производство простаивает до доставки последней части прямого груза" />
       </span>
     ),
     cell: ({ drone }) => {

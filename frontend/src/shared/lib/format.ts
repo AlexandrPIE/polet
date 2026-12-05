@@ -268,11 +268,6 @@ export function formatMass(kg: Maybe): string {
   return withUnit(kg, 'кг', { maxFraction: 2 })
 }
 
-/** Количество: «2 шт». */
-export function formatUnits(units: Maybe): string {
-  return withUnit(units, 'шт')
-}
-
 /** Скорость: «60 км/ч». */
 export function formatSpeed(kmh: Maybe): string {
   return withUnit(kmh, 'км/ч', { maxFraction: 1 })

@@ -61,7 +61,7 @@ def test_single_cycle_phases_and_moments() -> None:
 
 
 def test_cycles_are_sequential() -> None:
-    fwd = leg(units=3, weight_kg=9, divisible=True)
+    fwd = leg(weight_kg=12, divisible=True)
     fp, _ = plans(fwd, None, 5)
     cycles = schedule.build_cycles(timing(), fwd, fp, None, None)
     assert [c.index for c in cycles] == [1, 2, 3]
@@ -115,27 +115,27 @@ def test_one_cycle(reference: Reference) -> None:
     assert d.first_forward_delivery_s == d.last_forward_delivery_s
 
 
-@pytest.mark.parametrize(("weight", "units", "expected"), [(60, 6, [3, 3]), (90, 9, [3, 3, 3])])
-def test_divisible_two_and_three_cycles(reference: Reference, weight: float, units: int, expected: list[int]) -> None:
-    """drone-30 (30 кг), места по 10 кг: 3 места за рейс."""
-    d = drone(make_resolved(reference, forward=leg(units=units, weight_kg=weight, divisible=True), return_cargo=None))
+@pytest.mark.parametrize(("weight", "expected"), [(60, [1, 1]), (90, [1, 1, 1])])
+def test_divisible_two_and_three_cycles(reference: Reference, weight: float, expected: list[int]) -> None:
+    """drone-30 (30 кг): делимый груз — по одной части не тяжелее 30 кг за рейс."""
+    d = drone(make_resolved(reference, forward=leg(weight_kg=weight, divisible=True), return_cargo=None))
     assert d.cycles_count == len(expected)
     assert [c.forward_units for c in d.cycles or []] == expected
     assert d.first_forward_delivery_s < d.last_forward_delivery_s  # type: ignore[operator]
     assert d.load_factor_forward == pytest.approx(weight / (len(expected) * 30))
 
 
-def test_remainder_units(reference: Reference) -> None:
-    """70 кг, 7 шт, делимый (SPEC §14): 3 + 3 + 1."""
+def test_equal_parts_by_weight(reference: Reference) -> None:
+    """70 кг, делимый, предел 30 кг: три равные части по 23,33 кг (количество мест не важно)."""
     d = drone(make_resolved(reference, forward=leg(units=7, weight_kg=70, divisible=True), return_cargo=None))
     cycles = d.cycles or []
-    assert [c.forward_units for c in cycles] == [3, 3, 1]
-    assert [c.forward_kg for c in cycles] == pytest.approx([30, 30, 10])
-    assert sum(c.forward_units for c in cycles) == 7
+    assert [c.forward_units for c in cycles] == [1, 1, 1]
+    assert [c.forward_kg for c in cycles] == pytest.approx([70 / 3] * 3)
+    assert sum(c.forward_kg for c in cycles) == pytest.approx(70)
 
 
 def test_more_return_trips_than_forward(reference: Reference) -> None:
-    """Прямой груз — один рейс, обратный — 3 места по 4 кг при пределе 5 кг: три цикла, в 2-м и 3-м туда порожнее."""
+    """Прямой груз — один рейс, обратный — 12 кг делимый при пределе 5 кг: три цикла, в 2-м и 3-м туда порожнее."""
     d = drone(plan_resolved(reference, return_cargo=leg(units=3, weight_kg=12, divisible=True, ready_s=0)))
     assert d.status == "pass" and d.cycles_count == 3
     cycles = d.cycles or []
@@ -150,7 +150,7 @@ def test_more_return_trips_than_forward(reference: Reference) -> None:
 
 
 def test_return_wait_in_first_cycle_shifts_next_cycles(reference: Reference) -> None:
-    forward = leg(units=3, weight_kg=9, divisible=True, deadline_s=2_700)
+    forward = leg(weight_kg=12, divisible=True, deadline_s=2_700)
     late = drone(plan_resolved(reference, forward=forward, return_cargo=request_102(ready_s=2_400)))
     empty = drone(plan_resolved(reference, forward=forward, return_cargo=None))
     assert late.cycles_count == empty.cycles_count == 3
@@ -182,14 +182,14 @@ def test_return_ready_before_arrival_no_wait(reference: Reference) -> None:
 
 
 def test_return_places_not_loaded_twice(reference: Reference) -> None:
-    """5 мест по 2 кг при пределе 5 кг: 2 + 2 + 1; прямого — три рейса; места в циклах 1–3, по разу."""
-    forward = leg(units=3, weight_kg=9, divisible=True)
+    """Обратный 10 кг при пределе 5 кг — две части по 5 кг; прямого — три рейса; части в циклах 1–2, по разу."""
+    forward = leg(weight_kg=12, divisible=True)
     ret = leg(units=5, weight_kg=10, divisible=True, ready_s=0)
     d = drone(plan_resolved(reference, forward=forward, return_cargo=ret))
     cycles = d.cycles or []
-    assert [c.return_units for c in cycles] == [2, 2, 1]
-    assert sum(c.return_units for c in cycles) == 5
-    assert sum(kinds(d, i).count("load") for i in range(3)) == 3
+    assert [c.return_units for c in cycles] == [1, 1, 0]
+    assert [c.return_kg for c in cycles] == pytest.approx([5, 5, 0])
+    assert sum(kinds(d, i).count("load") for i in range(3)) == 2
     # если обратного груза больше нет — плечо порожнее и погрузки нет
     d2 = drone(plan_resolved(reference, forward=forward, return_cargo=leg(units=1, weight_kg=2, ready_s=0)))
     assert [c.return_units for c in d2.cycles or []] == [1, 0, 0]
@@ -214,8 +214,8 @@ def test_wait_for_forward_cargo(reference: Reference) -> None:
 
 
 def test_three_places_one_sample(reference: Reference) -> None:
-    """Три места по 3 кг при пределе 5 кг и одна проба — три цикла, проба в первом."""
-    forward = leg(units=3, weight_kg=9, divisible=True)
+    """Делимый груз 12 кг при пределе 5 кг и одна проба — три цикла по 4 кг, проба в первом."""
+    forward = leg(weight_kg=12, divisible=True)
     d = drone(plan_resolved(reference, forward=forward, return_cargo=request_102(ready_s=0)))
     cycles = d.cycles or []
     assert d.cycles_count == 3

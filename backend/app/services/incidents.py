@@ -42,7 +42,6 @@ from app.domain.models import (
     IncidentDetail,
     IncidentFields,
     IncidentFieldsUpdate,
-    IncidentIntField,
     IncidentList,
     IncidentMessageCreate,
     IncidentMissing,
@@ -64,7 +63,7 @@ from app.storage import ai_repo, requests_repo
 from app.storage.db import connection
 from app.storage.plans_repo import immediate
 
-PROMPT_VERSION = "incident-2"
+PROMPT_VERSION = "incident-3"
 CONFIRMED = ("user_message", "human_confirmed", "derived")
 
 LABELS: dict[str, str] = {
@@ -73,9 +72,8 @@ LABELS: dict[str, str] = {
     "origin_id": "Откуда отправить",
     "cargo_name": "Груз или деталь",
     "cargo_kind": "Вид груза",
-    "units": "Количество мест",
     "weight_kg": "Масса, кг",
-    "divisible": "Можно везти места разными рейсами",
+    "divisible": "Можно везти груз частями за несколько рейсов",
     "ready_at": "Груз готов к отправке",
     "deadline_at": "Срок доставки",
     "priority": "Приоритет",
@@ -97,7 +95,6 @@ def empty_fields() -> IncidentFields:
         origin_id=IncidentPointField(**blank),
         cargo_name=IncidentTextField(**blank),
         cargo_kind=IncidentCargoKindField(**blank),
-        units=IncidentIntField(**blank),
         weight_kg=IncidentNumberField(**blank),
         divisible=IncidentBoolField(**blank),
         ready_at=IncidentTimeField(**blank, assumed_date=False),
@@ -247,15 +244,6 @@ def _candidate(name: str, raw: dict[str, Any], reference: Reference, user_texts:
             if not isinstance(value, bool):
                 return None
             cls = IncidentBoolField
-        elif name == "units":
-            if isinstance(value, bool) or not isinstance(value, int | float) or value < 1 or int(value) != value:
-                return None
-            value = int(value)
-            if backed and value != 1 and not _number_backed(value, evidence or ""):
-                backed = False
-            if backed and value == 1 and not _number_backed(1, evidence or ""):
-                note = "Одно место — по формулировке сообщения"
-            cls = IncidentIntField
         elif name in ("weight_kg", "downtime_rate_rub_per_min"):
             if isinstance(value, bool) or not isinstance(value, int | float) or value < 0:
                 return None
@@ -317,11 +305,12 @@ def merge(
 
 
 def derive(fields: IncidentFields) -> IncidentFields:
-    """Правила сервера: одно место — делимость не важна; без простоя — ставки нет."""
+    """Правила сервера: о делении не сказано — груз едет целиком; без простоя — ставки нет."""
     updates: dict[str, Any] = {}
-    if fields.units.value == 1 and fields.divisible.source != "human_confirmed":
+    if fields.divisible.value is None:
         updates["divisible"] = IncidentBoolField(
-            value=False, source="derived", evidence=None, note="Одно место: делить по рейсам нечего"
+            value=False, source="derived", evidence=None,
+            note="Не сказано, что груз можно делить, — везётся целиком; исправьте, если можно частями",
         )
     if fields.causes_downtime.value is False and fields.downtime_rate_rub_per_min.value is not None:
         updates["downtime_rate_rub_per_min"] = IncidentNumberField(
@@ -341,9 +330,7 @@ def missing_fields(fields: IncidentFields) -> list[IncidentMissing]:
     def need(name: str, reason: str) -> None:
         out.append(IncidentMissing(field=name, label=LABELS[name], reason=reason))
 
-    blocking = ["site_id", "origin_id", "cargo_name", "units", "weight_kg", "ready_at", "deadline_at", "priority", "causes_downtime"]
-    if fields.units.value is not None and fields.units.value > 1:
-        blocking.append("divisible")
+    blocking = ["site_id", "origin_id", "cargo_name", "weight_kg", "ready_at", "deadline_at", "priority", "causes_downtime"]
     for name in blocking:
         f = getattr(fields, name)
         if f.value is None:
@@ -371,7 +358,7 @@ def to_request_create(fields: IncidentFields) -> RequestCreate:
         cargo=RequestCargo(
             name=fields.cargo_name.value or "",
             kind=fields.cargo_kind.value or "other",
-            units=fields.units.value or 1,
+            units=1,  # количество мест не спрашивается: делимый груз делится по весу (§7.2)
             weight_kg=fields.weight_kg.value or 0,
             divisible=bool(fields.divisible.value),
         ),
@@ -536,7 +523,7 @@ SYSTEM_PROMPT = """Ты — помощник логиста в демонстр�
 вопросы о недостающем.
 
 Правила:
-- не выдумывай вес, срок, количество, пункт отправления, наличие груза на складе, стоимость простоя;
+- не выдумывай вес, срок, пункт отправления, наличие груза на складе, стоимость простоя;
 - для каждого поля верни value, evidence — ДОСЛОВНУЮ цитату из сообщений пользователя, на которой основано значение,
   и stated — true, если пользователь сказал это прямо, false — если это твоё предположение;
 - если деталь не названа, предложи варианты в part_suggestions как предположения и попроси уточнить; не утверждай,
@@ -547,13 +534,15 @@ SYSTEM_PROMPT = """Ты — помощник логиста в демонстр�
 - priority: emergency — авария/остановка, urgent — срочно, routine — плановая; stated: true только если
   пользователь прямо сказал об аварии, срочности или плановом характере;
 - cargo_kind: part — деталь, consumable — расходники, sample — пробы, other — другое;
+- weight_kg — общая масса груза; количество мест не спрашивай и не извлекай;
+- divisible: true, только если пользователь сказал, что груз можно везти частями за несколько рейсов;
 - causes_downtime: true, если пользователь сказал, что производство/скважина/оборудование простаивает;
 - return_cargo — что можно забрать обратно, словами пользователя;
 - reply — 1–2 предложения пользователю по-русски; questions — не больше 3 коротких вопросов о недостающем.
 
 Ответь ТОЛЬКО одним объектом json без пояснений вокруг:
 {"fields": {"what_happened": {"value": "...", "evidence": "...", "stated": true},
-  "site_id": {...}, "origin_id": {...}, "cargo_name": {...}, "cargo_kind": {...}, "units": {...},
+  "site_id": {...}, "origin_id": {...}, "cargo_name": {...}, "cargo_kind": {...},
   "weight_kg": {...}, "divisible": {...},
   "ready": {"is_now": false, "date": null, "time": null, "evidence": null, "stated": true},
   "deadline": {"is_now": false, "date": null, "time": "14:00", "evidence": "до 14:00", "stated": true},
@@ -655,7 +644,6 @@ _PATCH_CLASSES: dict[str, Any] = {
     "origin_id": IncidentPointField,
     "cargo_name": IncidentTextField,
     "cargo_kind": IncidentCargoKindField,
-    "units": IncidentIntField,
     "weight_kg": IncidentNumberField,
     "divisible": IncidentBoolField,
     "ready_at": IncidentTimeField,

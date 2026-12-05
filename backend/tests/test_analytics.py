@@ -455,3 +455,14 @@ def test_flight_event_model_requires_offset() -> None:
     ok = FlightEvent(seq=1, at=datetime(2026, 12, 5, 9, 0, tzinfo=SCENARIO_TZ), type="link_lost", message="x",
                      late=False, position=None)
     assert ok.at.utcoffset() == timedelta(hours=9)
+
+
+def test_delivered_share_counts_weight_parts() -> None:
+    """Делимый груз едет частями по весу: доставлены все части — весь груз, иначе доля вниз."""
+    from app.domain.flight_records import delivered_share
+
+    assert delivered_share(1, 3, 3) == 1
+    assert delivered_share(1, 2, 3) == 0
+    assert delivered_share(4, 1, 2) == 2
+    assert delivered_share(2, 0, 1) == 0
+    assert delivered_share(2, 1, 0) == 0

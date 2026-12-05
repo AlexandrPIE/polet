@@ -11,7 +11,6 @@ function fields(over: Partial<Record<keyof IncidentFields, unknown>> = {}): Inci
     origin_id: empty,
     cargo_name: empty,
     cargo_kind: empty,
-    units: empty,
     weight_kg: empty,
     divisible: empty,
     ready_at: { ...empty, assumed_date: false },
@@ -42,10 +41,10 @@ describe('правка сведений происшествия', () => {
 
   it('неверный ввод не превращается в ноль или значение по умолчанию', () => {
     const f = fields()
-    const form = { ...formFromFields(f), weight_kg: 'много', units: '1,5', ready_time: '25:00', ready_date: '2026-12-05' }
+    const form = { ...formFromFields(f), weight_kg: 'много', ready_time: '25:00', ready_date: '2026-12-05' }
     const r = buildPatch(form, f, 540)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(['ready_time', 'units', 'weight_kg'])
+    if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(['ready_time', 'weight_kg'])
   })
 
   it('пустое значение показывается как «Нет данных»', () => {

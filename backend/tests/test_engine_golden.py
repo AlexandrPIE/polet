@@ -174,7 +174,7 @@ def test_control_example_7_8_recommendation_and_break_even(demo: CalculationResu
             assert phase.duration_s == pytest.approx(phase.end_s - phase.start_s)
     assert phase_kinds(d) == ["prep", "outbound", "unload", "wait_return", "load", "inbound", "handover", "service"]
     assert "return_wait" in codes(d)
-    assert demo.formula_version == "1.0.0"
+    assert demo.formula_version == "1.1.0"
     assert demo.calculated_at == AT
 
 
@@ -258,10 +258,10 @@ def test_plan_scenario_return_late(reference: Reference) -> None:
 
 
 def test_plan_scenario_indivisible_8kg_return(reference: Reference) -> None:
-    """Обратные 8 кг одним неделимым местом при пределе 5 кг → с грузом fail; порожний доступен."""
+    """Обратные 8 кг неделимого груза при пределе 5 кг → с грузом fail; порожний доступен."""
     d = calc(plan_resolved(reference, return_cargo=request_102(weight_kg=8))).vehicles.drone
     assert d.status == "fail"
-    f = next(f for f in d.findings if f.code == "unit_overweight_return")
+    f = next(f for f in d.findings if f.code == "overweight_return")
     assert f.severity == "fail"
     assert "8 кг" in f.message and "5 кг" in f.message
     assert d.cycles is None and d.cost_total_rub is None and d.downtime is None  # D12
@@ -270,17 +270,17 @@ def test_plan_scenario_indivisible_8kg_return(reference: Reference) -> None:
 
 def _three_places(**kwargs) -> CalculationResult:  # type: ignore[no-untyped-def]
     reference = kwargs.pop("reference")
-    forward = leg(units=3, weight_kg=9, divisible=True, ready_s=0, deadline_s=2_700, request_id=101)
+    forward = leg(units=3, weight_kg=12, divisible=True, ready_s=0, deadline_s=2_700, request_id=101)
     return calc(plan_resolved(reference, forward=forward, return_cargo=request_102(ready_s=0), **kwargs))
 
 
 def test_plan_scenario_three_places_three_cycles(reference: Reference) -> None:
-    """Три места по 3 кг при пределе 5 кг и одна готовая проба → три цикла, проба только в первом."""
+    """Делимый груз 12 кг при пределе 5 кг и одна готовая проба → три цикла по 4 кг, проба только в первом."""
     d = _three_places(reference=reference).vehicles.drone
     assert d.status == "pass" and d.cycles_count == 3
     cycles = d.cycles or []
     assert [c.forward_units for c in cycles] == [1, 1, 1]
-    assert [c.forward_kg for c in cycles] == [3, 3, 3]
+    assert [c.forward_kg for c in cycles] == [4, 4, 4]
     assert [c.return_units for c in cycles] == [1, 0, 0]
     assert [c.return_delivered_s is not None for c in cycles] == [True, False, False]
     assert sum("load" in [p.kind for p in c.phases] for c in cycles) == 1
@@ -394,7 +394,7 @@ def test_not_passing_vehicle_has_no_metrics(reference: Reference) -> None:
     """D12: при fail/insufficient — время, стоимость, простой и сравнение — null."""
     r = calc(make_resolved(reference, forward=leg(units=1, weight_kg=40, divisible=False, deadline_s=7200)))
     d = r.vehicles.drone
-    assert d.status == "fail" and codes(d)[0] == "unit_overweight"
+    assert d.status == "fail" and codes(d)[0] == "overweight_forward"
     for field in (
         "cycles_count", "cycles", "first_forward_delivery_s", "last_forward_delivery_s", "return_pickup_s",
         "return_wait_s", "return_delivered_s", "returned_to_base_s", "completed_s", "cost_total_rub",
@@ -413,7 +413,7 @@ def test_assumptions_and_determinism(reference: Reference) -> None:
     text = " ".join(a.assumptions)
     assert "при первой возможности" in text
     assert "последовательно" in text
-    assert "одинаковы по массе" in text
+    assert "равных по массе частей" in text
     assert "с момента планирования" in text
     # без явного момента — текущее время UTC
     assert engine.calculate(resolved).calculated_at.tzinfo is not None

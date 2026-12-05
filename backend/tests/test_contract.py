@@ -101,7 +101,7 @@ def test_health(client: TestClient) -> None:
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["formula_version"] == engine.FORMULA_VERSION == "1.0.0"
+    assert body["formula_version"] == engine.FORMULA_VERSION == "1.1.0"
 
 
 def test_reference(client: TestClient) -> None:
@@ -114,7 +114,7 @@ def test_reference(client: TestClient) -> None:
     assert len(ref.weather_presets) == 3
     assert len(ref.comm_zones) == 2
     assert ref.units and ref.sources and ref.cargo_presets
-    assert ref.formula_version == "1.0.0"
+    assert ref.formula_version == "1.1.0"
     # null присутствует явно, а не опускается.
     car = next(v for v in resp.json()["vehicles"] if v["mode"] == "car")
     assert "range_km" in car and car["range_km"] is None

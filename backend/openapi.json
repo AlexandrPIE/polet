@@ -7300,14 +7300,12 @@
           "cargo_kind": {
             "$ref": "#/components/schemas/IncidentCargoKindField"
           },
-          "units": {
-            "$ref": "#/components/schemas/IncidentIntField"
-          },
           "weight_kg": {
             "$ref": "#/components/schemas/IncidentNumberField"
           },
           "divisible": {
-            "$ref": "#/components/schemas/IncidentBoolField"
+            "$ref": "#/components/schemas/IncidentBoolField",
+            "description": "Можно ли везти груз частями за несколько рейсов"
           },
           "ready_at": {
             "$ref": "#/components/schemas/IncidentTimeField"
@@ -7337,7 +7335,6 @@
           "origin_id",
           "cargo_name",
           "cargo_kind",
-          "units",
           "weight_kg",
           "divisible",
           "ready_at",
@@ -7418,19 +7415,6 @@
               }
             ],
             "title": "Cargo Kind"
-          },
-          "units": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 10000.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Units"
           },
           "weight_kg": {
             "anyOf": [
@@ -7557,72 +7541,6 @@
         ],
         "title": "IncidentFieldsUpdate",
         "description": "``PATCH /api/incidents/{id}/fields``."
-      },
-      "IncidentIntField": {
-        "properties": {
-          "source": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "user_message",
-                  "model_suggestion",
-                  "human_confirmed",
-                  "derived"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source",
-            "description": "null — значения нет"
-          },
-          "evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evidence",
-            "description": "Цитата из сообщения пользователя, на которую опирается значение"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "source",
-          "evidence",
-          "note",
-          "value"
-        ],
-        "title": "IncidentIntField"
       },
       "IncidentList": {
         "properties": {
@@ -13084,12 +13002,26 @@
           "forward_delivered_units": {
             "type": "integer",
             "minimum": 0.0,
-            "title": "Forward Delivered Units"
+            "title": "Forward Delivered Units",
+            "description": "Передано частей прямого груза (делимый груз — части по весу)"
           },
           "return_handed_over_kg": {
             "type": "number",
             "minimum": 0.0,
             "title": "Return Handed Over Kg"
+          },
+          "forward_delivered_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Delivered Kg",
+            "description": "Передано прямого груза, кг; null — состояние сохранено до появления поля"
           }
         },
         "additionalProperties": false,
@@ -13108,7 +13040,8 @@
           "forward_cargo",
           "return_cargo",
           "forward_delivered_units",
-          "return_handed_over_kg"
+          "return_handed_over_kg",
+          "forward_delivered_kg"
         ],
         "title": "Telemetry",
         "description": "Последняя ПОЛУЧЕННАЯ телеметрия (модельная, не реальный полёт).\n\nПри потере связи — снимок на момент потери, ``stale = true``."

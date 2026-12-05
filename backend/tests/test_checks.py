@@ -29,60 +29,63 @@ LIMITS = WeatherLimits(wind_max_ms=12, temp_min_c=-30, visibility_min_m=1500, pr
 
 
 def test_cargo_fits_in_one_trip() -> None:
+    """Количество мест в расчёте не участвует: груз в пределе — один рейс целиком."""
     plan = checks.check_cargo(leg(units=2, weight_kg=6), None, 30)
     assert plan.ok and plan.cycles == 1 and plan.findings == []
-    assert plan.forward is not None and (plan.forward.per_trip, plan.forward.trips) == (2, 1)
+    assert plan.forward is not None and (plan.forward.units, plan.forward.per_trip, plan.forward.trips) == (1, 1, 1)
+    assert plan.forward.unit_kg == 6
     assert plan.has_return is False and plan.ret is None
 
 
-def test_unit_heavier_than_payload() -> None:
-    plan = checks.check_cargo(leg(units=2, weight_kg=80, divisible=True), None, 30)
-    assert not plan.ok and plan.cycles is None
-    assert codes(plan.findings) == ["unit_overweight"]
-    f = plan.findings[0]
-    assert f.severity == "fail" and "40 кг" in f.message and "30 кг" in f.message
+def test_divisible_heavy_cargo_split_by_weight() -> None:
+    """Делимый груз тяжелее предела: наименьшее число равных частей не тяжелее предела, часть — рейс."""
+    plan = checks.check_cargo(leg(units=1, weight_kg=80, divisible=True), None, 30)
+    assert plan.ok and plan.cycles == 3 and plan.findings == []
+    assert plan.forward is not None
+    assert (plan.forward.units, plan.forward.per_trip, plan.forward.trips) == (3, 1, 3)
+    assert plan.forward.unit_kg == pytest.approx(80 / 3)
+    assert [plan.forward.units_in_trip(i) for i in range(4)] == [1, 1, 1, 0]
+
+
+def test_places_do_not_change_split() -> None:
+    """Те же 70 кг: 7 мест или одно — одинаково, 3 рейса по 23,33 кг."""
+    a = checks.check_cargo(leg(units=7, weight_kg=70, divisible=True), None, 30)
+    b = checks.check_cargo(leg(units=1, weight_kg=70, divisible=True), None, 30)
+    assert a.forward == b.forward and a.cycles == b.cycles == 3
 
 
 def test_indivisible_overweight() -> None:
     plan = checks.check_cargo(leg(units=4, weight_kg=40, divisible=False), None, 30)
     assert codes(plan.findings) == ["overweight_forward"]
-    assert "40 кг" in plan.findings[0].message
-
-
-def test_divisible_split_by_units() -> None:
-    plan = checks.check_cargo(leg(units=7, weight_kg=70, divisible=True), None, 30)
-    assert plan.forward is not None
-    assert (plan.forward.per_trip, plan.forward.trips) == (3, 3)
-    assert [plan.forward.units_in_trip(i) for i in range(4)] == [3, 3, 1, 0]
+    assert "40 кг" in plan.findings[0].message and "мест" not in plan.findings[0].message
 
 
 def test_exact_payload_is_allowed() -> None:
-    """Предел ровно на границе: 5 кг при пределе 5 кг — помещается; 3 места по 1/3 кг — без погрешности."""
+    """Предел ровно на границе: 5 кг при пределе 5 кг — один рейс; 2 кг при пределе 1 кг — ровно 2 части."""
     assert checks.check_cargo(leg(units=1, weight_kg=5, divisible=False), None, 5).cycles == 1
     plan = checks.check_cargo(leg(units=6, weight_kg=2, divisible=True), None, 1)
-    assert plan.forward is not None and plan.forward.per_trip == 3 and plan.forward.trips == 2
+    assert plan.forward is not None and plan.forward.trips == 2 and plan.forward.unit_kg == 1
+    third = checks.check_cargo(leg(units=1, weight_kg=1.5, divisible=True), None, 0.5)
+    assert third.forward is not None and third.forward.trips == 3
 
 
 def test_return_cargo_rules() -> None:
     fwd = leg(units=1, weight_kg=4)
     assert codes(checks.check_cargo(fwd, leg(units=1, weight_kg=8, divisible=False), 5).findings) == [
-        "unit_overweight_return"
-    ]
-    assert codes(checks.check_cargo(fwd, leg(units=2, weight_kg=8, divisible=False), 5).findings) == [
         "overweight_return"
     ]
-    plan = checks.check_cargo(fwd, leg(units=3, weight_kg=9, divisible=True), 5)
+    plan = checks.check_cargo(fwd, leg(units=1, weight_kg=12, divisible=True), 5)
     assert plan.ret is not None and (plan.ret.per_trip, plan.ret.trips) == (1, 3)
     assert plan.cycles == 3
     # оба направления не проходят — обе причины
-    both = checks.check_cargo(leg(units=1, weight_kg=9), leg(units=1, weight_kg=8), 5)
-    assert codes(both.findings) == ["unit_overweight", "unit_overweight_return"]
+    both = checks.check_cargo(leg(weight_kg=9, divisible=False), leg(weight_kg=8, divisible=False), 5)
+    assert codes(both.findings) == ["overweight_forward", "overweight_return"]
     assert both.cycles is None
 
 
-def test_return_unit_message_matches_spec_example() -> None:
+def test_return_message_matches_spec_example() -> None:
     f = checks.check_cargo(leg(units=1, weight_kg=4), leg(units=1, weight_kg=8, divisible=False), 5).findings[0]
-    assert f.message == "Неделимое место обратного груза весит 8 кг при пределе 5 кг"
+    assert f.message == "Обратный груз 8 кг делить нельзя, а предел за рейс — 5 кг"
 
 
 # ---------------------------------------------------------------------------
@@ -303,7 +306,7 @@ def test_all_findings_are_collected(reference: Reference) -> None:
     d = r.vehicles.drone
     got = codes(d.findings)
     assert d.status == "fail"
-    assert "unit_overweight" in got and "pad_unknown_destination" in got
+    assert "overweight_forward" in got and "pad_unknown_destination" in got
     assert got.count("weather_limit_exceeded") == 4
 
 

@@ -353,7 +353,7 @@ function Summary({ report }: { report: AnalyticsReport }) {
           value={s.orders_delivered === 0 ? NO_DATA : formatNumber(s.orders_on_time)}
           muted={s.orders_delivered === 0}
           detail={shareText(s.orders_on_time_share, s.orders_delivered, 'доставленных')}
-          hint="Передача последнего места не позже срока заявки"
+          hint="Передача всего груза не позже срока заявки"
         />
         <KpiTile
           label="Возвраты с грузом"
@@ -367,7 +367,7 @@ function Summary({ report }: { report: AnalyticsReport }) {
           value={none ? NO_DATA : formatNumber(s.delivered_weight_kg, { maxFraction: 1 })}
           unit="кг"
           muted={none}
-          detail="Туда и обратно, все переданные места"
+          detail="Туда и обратно, весь переданный груз"
           hint="Сумма по рейсам периода"
         />
       </dl>
@@ -614,7 +614,7 @@ function cargoCell(items: FlightCargo[], emptyText: string): ReactNode {
           <span className="whitespace-nowrap text-report-ink-2"> · {formatMass(c.weight_planned_kg)}</span>
           <span className="block text-[11.5px] leading-4 text-report-ink-3">
             заявка {c.request_ref}
-            {c.units_planned < c.order_units ? ` · часть ${c.units_planned} из ${c.order_units} мест` : ''}
+            {c.units_planned < c.order_units ? ` · часть заявки на ${formatMass(c.order_weight_kg)}` : ''}
           </span>
         </li>
       ))}

@@ -10,12 +10,6 @@ describe('checkNumber', () => {
     expect(checkNumber('abc', RULES.weight)).toEqual({ value: null, error: NOT_A_NUMBER })
   })
 
-  it('количество — целое от 1', () => {
-    expect(checkNumber('1,5', RULES.units).error).toBe('Количество — целое число от 1')
-    expect(checkNumber('0', RULES.units).error).toBe('Количество — целое число от 1')
-    expect(checkNumber('7', RULES.units)).toEqual({ value: 7, error: null })
-  })
-
   it('готовность: ноль допустим, минус — нет', () => {
     expect(checkNumber('0', RULES.readyAfter)).toEqual({ value: 0, error: null })
     expect(checkNumber('-3', RULES.readyAfter).error).toBe('Время готовности не может быть отрицательным')

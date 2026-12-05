@@ -59,7 +59,9 @@ class IncidentRow:
         self.version: int = row["version"]
         self.status: IncidentStatus = row["status"]
         self.processing: IncidentProcessing = row["processing"]
-        self.fields = IncidentFields.model_validate_json(row["fields_json"])
+        raw_fields = json.loads(row["fields_json"])
+        raw_fields.pop("units", None)  # записи до отказа от количества мест (поле больше не извлекается)
+        self.fields = IncidentFields.model_validate(raw_fields)
         self.part_suggestions: list[str] = json.loads(row["part_suggestions_json"])
         self.questions: list[str] = json.loads(row["questions_json"])
         self.processed_upto_message_id: int | None = row["processed_upto_message_id"]

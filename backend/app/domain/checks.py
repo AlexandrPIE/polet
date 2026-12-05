@@ -31,7 +31,7 @@ from app.domain.models import (
 )
 
 REL_EPS = 1e-9
-"""Относительный допуск сравнений масс: 5 кг / 1 место и 5,000000001 кг — одно и то же."""
+"""Относительный допуск сравнений масс: 5 кг и 5,000000001 кг — одно и то же."""
 
 NEAR_TEMPERATURE_MARGIN_C = 5.0
 """Температура «близко к пределу»: ниже предела + 5 °C (§7.3)."""
@@ -132,7 +132,11 @@ def _leq(a: float, b: float) -> bool:
 
 @dataclass(frozen=True)
 class LegPlan:
-    """Разбиение груза одного направления по рейсам: целые места, ``per_trip`` мест за рейс."""
+    """Разбиение груза одного направления по рейсам: ``units`` равных частей по весу, ``per_trip`` частей за рейс.
+
+    Количество мест в расчёте не участвует (решение владельца): неделимый груз едет целиком, делимый —
+    равными частями по весу, по одной части за рейс.
+    """
 
     units: int
     weight_kg: float
@@ -141,7 +145,7 @@ class LegPlan:
     trips: int
 
     def units_in_trip(self, trip_index: int) -> int:
-        """Мест в рейсе ``trip_index`` (с 0): по ``per_trip`` в первых рейсах, остаток — в последнем."""
+        """Частей в рейсе ``trip_index`` (с 0): по ``per_trip`` в первых рейсах, остаток — в последнем."""
         if trip_index >= self.trips:
             return 0
         return min(self.per_trip, self.units - trip_index * self.per_trip)
@@ -170,34 +174,26 @@ class CargoPlan:
 
 
 def plan_leg(cargo: LegCargo, payload_kg: float, direction: str) -> LegPlan | Finding:
-    """Одно направление по §7.2. ``direction`` — ``forward`` | ``return``."""
-    n = cargo.units
-    total = cargo.weight_kg
-    unit_kg = total / n
-    is_fwd = direction == "forward"
-    what = "прямого груза" if is_fwd else "обратного груза"
-    places = fmt_count(n, "место", "места", "мест")
+    """Одно направление по §7.2. ``direction`` — ``forward`` | ``return``.
 
-    if not _leq(unit_kg, payload_kg):
-        return finding(
-            "unit_overweight" if is_fwd else "unit_overweight_return",
-            "fail",
-            f"Неделимое место {what} весит {fmt_kg(unit_kg)} при пределе {fmt_kg(payload_kg)}",
-            direction=direction, unit_kg=unit_kg, units=n, weight_kg=total, payload_kg=payload_kg,
-        )
+    Вес в пределе — один рейс. Тяжелее предела: неделимый груз не проходит, делимый делится по весу на
+    наименьшее число равных частей, каждая не тяжелее предела; одна часть — один рейс.
+    """
+    total = cargo.weight_kg
+    is_fwd = direction == "forward"
+    what = "Прямой груз" if is_fwd else "Обратный груз"
+
     if _leq(total, payload_kg):
-        return LegPlan(units=n, weight_kg=total, unit_kg=unit_kg, per_trip=n, trips=1)
+        return LegPlan(units=1, weight_kg=total, unit_kg=total, per_trip=1, trips=1)
     if not cargo.divisible:
         return finding(
             "overweight_forward" if is_fwd else "overweight_return",
             "fail",
-            f"Груз {what} {fmt_kg(total)} ({places}) делить нельзя, а предел за рейс — {fmt_kg(payload_kg)}",
-            direction=direction, weight_kg=total, units=n, payload_kg=payload_kg,
+            f"{what} {fmt_kg(total)} делить нельзя, а предел за рейс — {fmt_kg(payload_kg)}",
+            direction=direction, weight_kg=total, payload_kg=payload_kg,
         )
-    per_trip = max(1, math.floor(payload_kg * n / total * (1 + REL_EPS)))
-    per_trip = min(per_trip, n)
-    trips = math.ceil(n / per_trip)
-    return LegPlan(units=n, weight_kg=total, unit_kg=unit_kg, per_trip=per_trip, trips=trips)
+    trips = max(2, math.ceil(total / payload_kg * (1 - REL_EPS)))
+    return LegPlan(units=trips, weight_kg=total, unit_kg=total / trips, per_trip=1, trips=trips)
 
 
 def check_cargo(forward: LegCargo, return_cargo: LegCargo | None, payload_kg: float) -> CargoPlan:

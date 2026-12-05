@@ -14,7 +14,6 @@
 import type { ReactNode } from 'react'
 import { Controller, get, useFormContext, useFormState, useWatch, type UseFormRegisterReturn } from 'react-hook-form'
 import type { Reference, RequestPriority } from '@/api/queries'
-import { parseDecimalInput } from '@/shared/lib/number-input'
 import {
   Checkbox,
   Field,
@@ -28,7 +27,7 @@ import {
   Switch,
   TextField,
 } from '@/shared/ui'
-import { CARGO_KIND_TEXT, PRIORITY_HINT, PRIORITY_ORDER, perUnitLine, type CargoKind } from './display'
+import { CARGO_KIND_TEXT, PRIORITY_HINT, PRIORITY_ORDER, type CargoKind } from './display'
 import { requestFieldId, SCENARIO_OFFSET_MIN, type RequestFieldsField } from './form'
 import { localTimeCaption } from './time'
 
@@ -57,11 +56,10 @@ export function RequestFieldset({ idPrefix, namePrefix = '', cargoPresets = [], 
   }
   const id = (f: RequestFieldsField) => requestFieldId(idPrefix, f)
 
-  const [causesDowntime, priority, unitsText, weightText] = useWatch({
+  const [causesDowntime, priority] = useWatch({
     control,
-    name: [name('causes_downtime'), name('priority'), name('units'), name('weight_kg')],
-  }) as [boolean, RequestPriority | null, string, string]
-  const perUnit = perUnitLine(parseDecimalInput(weightText ?? ''), parseDecimalInput(unitsText ?? ''))
+    name: [name('causes_downtime'), name('priority')],
+  }) as [boolean, RequestPriority | null]
   const caption = localTimeCaption(offsetMin)
 
   return (
@@ -97,13 +95,10 @@ export function RequestFieldset({ idPrefix, namePrefix = '', cargoPresets = [], 
             )}
           />
         </Field>
-        <Field label="Количество мест" required error={err('units')} id={id('units')}>
-          <NumberField {...register(name('units'))} inputMode="numeric" unit="мест" />
+        <Field label="Общая масса" required error={err('weight_kg')} id={id('weight_kg')}>
+          <NumberField {...register(name('weight_kg'))} unit="кг" />
         </Field>
       </div>
-      <Field label="Общая масса" required error={err('weight_kg')} id={id('weight_kg')} hint={perUnit ?? undefined}>
-        <NumberField {...register(name('weight_kg'))} unit="кг" />
-      </Field>
       <div id={id('divisible')}>
         <Controller
           control={control}
@@ -113,8 +108,8 @@ export function RequestFieldset({ idPrefix, namePrefix = '', cargoPresets = [], 
               ref={field.ref}
               checked={field.value}
               onCheckedChange={field.onChange}
-              label="Можно делить по местам"
-              description="Места можно везти разными рейсами"
+              label="Можно разделить на несколько рейсов"
+              description="Тяжёлый груз поделится по весу на части, каждая не тяжелее предела транспорта"
             />
           )}
         />

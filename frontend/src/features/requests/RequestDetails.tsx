@@ -37,8 +37,6 @@ import {
   CARGO_KIND_TEXT,
   forwardRequestsFor,
   formatAtNear,
-  formatPlaces,
-  perUnitMass,
   pointName,
   pointShortName,
 } from './display'
@@ -231,12 +229,8 @@ function Loaded({
             <Value>{CARGO_KIND_TEXT[r.cargo.kind]}</Value>
             <Term>Масса</Term>
             <Value>{formatMass(r.cargo.weight_kg)}</Value>
-            <Term>Мест</Term>
-            <Value>{formatPlaces(r.cargo.units)}</Value>
-            <Term>Масса места</Term>
-            <Value>{perUnitMass(r.cargo.weight_kg, r.cargo.units) ?? NO_DATA}</Value>
             <Term>Делимость</Term>
-            <Value>{r.cargo.divisible ? 'Можно делить по местам' : 'Неделимый — одним рейсом'}</Value>
+            <Value>{r.cargo.divisible ? 'Можно частями за несколько рейсов' : 'Неделимый — одним рейсом'}</Value>
           </dl>
         </section>
 

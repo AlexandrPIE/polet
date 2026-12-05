@@ -21,7 +21,6 @@ import {
   formatSpeed,
   formatTariff,
   formatTemperature,
-  formatUnits,
   formatVisibility,
   formatWind,
   formatKm,
@@ -199,7 +198,6 @@ export function CompareTable({ result, selectedMode, startAt }: { result: Calcul
     { key: 'returned', label: 'Возврат на базу', cell: (vr) => at(vr.returned_to_base_s) },
     { key: 'completed', label: 'Полное выполнение', cell: (vr) => at(vr.completed_s) },
     { key: 'cost', label: 'Стоимость перевозки', cell: (vr) => formatRub(vr.cost_total_rub) },
-    { key: 'per_unit', label: 'На единицу прямого груза', cell: (vr) => formatRub(vr.cost_per_unit_rub) },
     { key: 'load_fwd', label: 'Загрузка туда', cell: (vr) => formatPercent(vr.load_factor_forward) },
     { key: 'load_ret', label: 'Загрузка обратно', cell: (vr) => (hasReturn ? formatPercent(vr.load_factor_return) : 'порожний') },
     {
@@ -336,7 +334,7 @@ export function AssumptionsPanel({ result, sources }: { result: CalculationResul
           <Line label="Маршрут" value={`${r.origin.name} → ${r.destination.name}`} prov={<Prov value={r.destination.provenance} sources={sources} />} />
           <Line
             label="Прямой груз"
-            value={`${r.forward.name} · ${formatMass(r.forward.weight_kg)} · ${formatUnits(r.forward.units)}${r.forward.divisible ? ' · делимый' : ' · неделимый'}`}
+            value={`${r.forward.name} · ${formatMass(r.forward.weight_kg)}${r.forward.divisible ? ' · делимый' : ' · неделимый'}`}
             prov={p('forward.weight_kg')}
           />
           <Line label="Готов к отправке" value={r.forward.ready_s > 0 ? `через ${formatDuration(r.forward.ready_s)}` : 'сразу'} prov={p('forward.ready_s')} />
@@ -345,7 +343,7 @@ export function AssumptionsPanel({ result, sources }: { result: CalculationResul
             label="Обратный груз"
             value={
               r.return_cargo
-                ? `${r.return_cargo.name} · ${formatMass(r.return_cargo.weight_kg)} · мест ${formatNumber(r.return_cargo.units)} · готов через ${formatDuration(r.return_cargo.ready_s)}`
+                ? `${r.return_cargo.name} · ${formatMass(r.return_cargo.weight_kg)}${r.return_cargo.divisible ? ' · делимый' : ' · неделимый'} · готов через ${formatDuration(r.return_cargo.ready_s)}`
                 : 'нет'
             }
             prov={r.return_cargo ? p('return_cargo.weight_kg') : null}

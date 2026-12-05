@@ -3,7 +3,8 @@
  *
  * Значения пишутся в черновик стора (`setDraft`) сразу после проверки поля; неверный ввод очищает значение
  * в черновике, и предварительный расчёт не идёт, пока ошибка не исправлена (features/workspace/fieldErrors.ts).
- * Следствия ввода под полями: масса единицы — подсказка; число рейсов — из результата расчёта дрона.
+ * Следствие ввода под полями: число рейсов — из результата расчёта дрона. Количество мест не вводится:
+ * делимый груз backend делит по весу (ARCHITECTURE §7.2).
  */
 import { useRef, useState } from 'react'
 import type { Schema } from '@/api/client'
@@ -39,21 +40,14 @@ export function CalcForm({ draft, reference, result }: { draft: OrderDraft; refe
   const drones = reference.vehicles.filter((v) => v.mode === 'drone')
   const drone = drones.find((v) => v.id === draft.drone_id) ?? null
 
-  // Следствие ввода: масса единицы (подсказка) и число рейсов дрона — из результата расчёта.
-  const unitMass = isPresent(forward.weight_kg) && isPresent(forward.units) && forward.units >= 1 ? forward.weight_kg / forward.units : null
+  // Следствие ввода: число рейсов дрона — из результата расчёта.
   const droneResult = result?.vehicles.drone ?? null
   const droneMatches = droneResult && droneResult.vehicle_id === draft.drone_id
   const trips = droneMatches && isPresent(droneResult.cycles_count) ? droneResult.cycles_count : null
   const forwardHint =
-    unitMass !== null
-      ? [
-          `${formatMass(unitMass)} на единицу`,
-          trips !== null && drone ? `${trips} ${plural(trips, ['рейс', 'рейса', 'рейсов'])} при грузоподъёмности ${formatMass(drone.payload_kg)}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
+    trips !== null && drone
+      ? `${trips} ${plural(trips, ['рейс', 'рейса', 'рейсов'])} при грузоподъёмности ${formatMass(drone.payload_kg)}`
       : undefined
-  const returnUnitMass = ret && isPresent(ret.weight_kg) && isPresent(ret.units) && ret.units >= 1 ? ret.weight_kg / ret.units : null
 
   function toggleReturn(on: boolean) {
     if (on) setDraft({ return_cargo: rememberedReturn.current ?? defaultReturn(reference) })
@@ -83,12 +77,12 @@ export function CalcForm({ draft, reference, result }: { draft: OrderDraft; refe
           onCommit={(weight_kg) => patchForward({ weight_kg })}
         />
         <CommitNumberField
-          fieldKey="forward.units"
-          label="Количество"
-          unit="шт"
-          value={forward.units}
-          rule={RULES.units}
-          onCommit={(units) => patchForward({ units })}
+          fieldKey="forward.ready_after_min"
+          label="Готов через"
+          unit="мин от расчёта"
+          value={forward.ready_after_min}
+          rule={RULES.readyAfter}
+          onCommit={(ready_after_min) => patchForward({ ready_after_min })}
         />
       </div>
       {forwardHint ? <p className="-mt-1 type-hint">{forwardHint}</p> : null}
@@ -96,14 +90,6 @@ export function CalcForm({ draft, reference, result }: { draft: OrderDraft; refe
         label="Можно разделить на несколько рейсов"
         checked={forward.divisible ?? false}
         onCheckedChange={(divisible) => patchForward({ divisible })}
-      />
-      <CommitNumberField
-        fieldKey="forward.ready_after_min"
-        label="Готов через"
-        unit="мин от расчёта"
-        value={forward.ready_after_min}
-        rule={RULES.readyAfter}
-        onCommit={(ready_after_min) => patchForward({ ready_after_min })}
       />
 
       <Separator className="my-1" />
@@ -128,23 +114,14 @@ export function CalcForm({ draft, reference, result }: { draft: OrderDraft; refe
               onCommit={(weight_kg) => patchReturn({ weight_kg })}
             />
             <CommitNumberField
-              fieldKey="return_cargo.units"
-              label="Мест"
-              unit="шт"
-              value={ret.units}
-              rule={RULES.units}
-              onCommit={(units) => patchReturn({ units })}
+              fieldKey="return_cargo.ready_after_min"
+              label="Готов через"
+              unit="мин от расчёта"
+              value={ret.ready_after_min}
+              rule={RULES.readyAfter}
+              onCommit={(ready_after_min) => patchReturn({ ready_after_min })}
             />
           </div>
-          {returnUnitMass !== null ? <p className="-mt-1 type-hint">{`${formatMass(returnUnitMass)} на место`}</p> : null}
-          <CommitNumberField
-            fieldKey="return_cargo.ready_after_min"
-            label="Готов через"
-            unit="мин от расчёта"
-            value={ret.ready_after_min}
-            rule={RULES.readyAfter}
-            onCommit={(ready_after_min) => patchReturn({ ready_after_min })}
-          />
           <Checkbox label="Можно разделить на несколько рейсов" checked={ret.divisible ?? false} onCheckedChange={(divisible) => patchReturn({ divisible })} />
         </>
       ) : null}

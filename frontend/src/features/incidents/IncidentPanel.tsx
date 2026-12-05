@@ -214,7 +214,7 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
               onKeyDown={onKeyDown}
               rows={3}
               maxLength={2000}
-              placeholder={detail ? 'Например: 2 места, 18 кг, с базы' : 'Например: на Северной встал насос, нужна муфта к 14:00'}
+              placeholder={detail ? 'Например: 18 кг, можно частями, с базы' : 'Например: на Северной встал насос, нужна муфта к 14:00'}
               className="min-h-[72px] w-full resize-y rounded-field border border-field-line bg-field px-[11px] py-2 text-[14px] leading-5 text-ink outline-none placeholder:text-ink-4 focus:border-blue focus:shadow-[0_0_0_3px_var(--blue-ring)]"
             />
           </label>
@@ -238,7 +238,7 @@ function NewHint() {
     <Card className="gap-1.5">
       <h3 className="type-section text-ink">Опишите происшествие своими словами</h3>
       <p className="text-[13px] leading-[18px] text-ink-2">
-        Что сломалось, где, какая деталь или груз нужны, откуда, вес и число мест, к какому времени, есть ли простой.
+        Что сломалось, где, какая деталь или груз нужны, откуда, общий вес и можно ли везти частями, к какому времени, есть ли простой.
         Чего не хватает — модель спросит. Сообщение попадёт в очередь сразу.
       </p>
     </Card>
@@ -481,9 +481,6 @@ function FieldsEditor({ detail, points, onDone }: { detail: IncidentDetail; poin
             onValueChange={(v) => set('priority', v)}
             placeholder="Не выбрано"
           />
-        </Field>
-        <Field label={FIELD_LABEL.units} error={errors.units}>
-          <NumberField unit="мест" value={form.units} onChange={(e) => set('units', e.target.value)} />
         </Field>
         <Field label={FIELD_LABEL.weight_kg} error={errors.weight_kg}>
           <NumberField unit="кг" value={form.weight_kg} onChange={(e) => set('weight_kg', e.target.value)} />

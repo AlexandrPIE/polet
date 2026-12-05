@@ -128,7 +128,7 @@ def db_dump(settings: Settings) -> list[str]:
 
 def test_control_scenario_preview(api: TestClient, reference: Reference) -> None:
     p = preview(api, selection(reference))
-    assert p["vehicle_id"] == "drone-5" and p["formula_version"] == "1.0.0"
+    assert p["vehicle_id"] == "drone-5" and p["formula_version"] == "1.1.0"
     assert p["selection"]["start_at"] == iso(9, 0)
     assert (p["forward"]["id"], p["return_request"]["id"]) == (101, 102)
     e = p["variants"]["empty"]["summary"]
@@ -292,11 +292,11 @@ def test_indivisible_8kg_restricted_empty_available(api: TestClient, reference: 
     [c] = cands["items"]
     assert c["verdict"] == "restricted" and c["pickup_at"] is None and c["cost_diff_rub"] is None
     reason = c["reasons"][0]
-    assert reason["code"] == "unit_overweight_return" and "8 кг" in reason["message"] and "5 кг" in reason["message"]
+    assert reason["code"] == "overweight_return" and "8 кг" in reason["message"] and "5 кг" in reason["message"]
 
     p = preview(api, selection(reference, ret={"kind": "request", "id": 102, "version": 2}))
     assert p["variants"]["with_return"]["summary"] is None and p["comparison"] is None
-    assert not p["confirm"]["allowed"] and p["confirm"]["blockers"][0]["code"] == "unit_overweight_return"
+    assert not p["confirm"]["allowed"] and p["confirm"]["blockers"][0]["code"] == "overweight_return"
     err = assert_error(api.post("/api/plans", json=confirm_body(p)), 409, "plan_not_confirmable")
     assert "8 кг" in err["message"]
     empty = preview(api, selection(reference, ret={"kind": "empty"}))
@@ -305,7 +305,7 @@ def test_indivisible_8kg_restricted_empty_available(api: TestClient, reference: 
 
 def _three_places_forward(api: TestClient) -> int:
     resp = api.post("/api/requests", json=new_request(
-        destination_id="pad-north", cargo={"name": "Комплект датчиков", "kind": "part", "units": 3, "weight_kg": 9,
+        destination_id="pad-north", cargo={"name": "Комплект датчиков", "kind": "part", "units": 3, "weight_kg": 12,
                                            "divisible": True},
         ready_at=iso(9, 0), deadline_at=iso(12, 0), priority="emergency", reason="Замена датчиков",
     ))

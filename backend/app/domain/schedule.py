@@ -191,7 +191,7 @@ class DeadlineStatus:
 
 
 def deadline_status(delivered_s: float | None, deadline_s: float | None) -> DeadlineStatus:
-    """Срок по передаче последнего места груза. Нет срока или груза — оба поля ``None``.
+    """Срок по передаче последней части груза. Нет срока или груза — оба поля ``None``.
 
     ``deadline_s`` может быть ≤ 0 (срок истёк до старта) — тогда опоздание считается от него же.
     """
@@ -211,11 +211,11 @@ def deadline_status(delivered_s: float | None, deadline_s: float | None) -> Dead
 def _late_message(what: str, delivered_s: float, deadline_s: float, late_s: float) -> str:
     if deadline_s <= 0:
         return (
-            f"Срок {what} истёк до начала планирования: передача последнего места через {fmt_min(delivered_s)},"
+            f"Срок {what} истёк до начала планирования: передача груза через {fmt_min(delivered_s)},"
             f" опоздание {fmt_min(late_s)}"
         )
     return (
-        f"Последнее место {what} передаётся через {fmt_min(delivered_s)} при сроке {fmt_min(deadline_s)}:"
+        f"Груз {what} передаётся полностью через {fmt_min(delivered_s)} при сроке {fmt_min(deadline_s)}:"
         f" опоздание {fmt_min(late_s)}"
     )
 

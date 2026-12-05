@@ -424,7 +424,6 @@ describe('старт и условия по умолчанию', () => {
     expect(manualToFields(manual)).toMatchObject({
       cargo_name: 'Пробы воды',
       weight_kg: '1,5',
-      units: '1',
       priority: 'routine',
       ready_time: '09:00',
       deadline_time: '11:30',

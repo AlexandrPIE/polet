@@ -26,7 +26,6 @@ export interface RequestFieldsValues {
   recipient_unit: string
   cargo_name: string
   cargo_kind: CargoKind
-  units: string
   weight_kg: string
   divisible: boolean
   priority: RequestPriority | null
@@ -53,7 +52,6 @@ export const REQUEST_FIELDS_ORDER: readonly RequestFieldsField[] = [
   'recipient_unit',
   'cargo_name',
   'cargo_kind',
-  'units',
   'weight_kg',
   'divisible',
   'priority',
@@ -94,7 +92,6 @@ export function emptyRequestFields(
     recipient_unit: '',
     cargo_name: '',
     cargo_kind: 'part',
-    units: '1',
     weight_kg: '',
     divisible: false,
     priority: null,
@@ -124,7 +121,6 @@ export function formValuesFromRequest(r: RequestRow): RequestFormValues {
     recipient_unit: r.recipient_unit ?? '',
     cargo_name: r.cargo.name,
     cargo_kind: r.cargo.kind,
-    units: String(r.cargo.units),
     weight_kg: numberText(r.cargo.weight_kg),
     divisible: r.cargo.divisible,
     priority: r.priority,
@@ -145,8 +141,6 @@ export const MESSAGES = {
   destination: 'Укажите пункт назначения',
   samePoints: 'Отправитель и получатель должны различаться',
   cargoName: 'Укажите название груза',
-  unitsEmpty: 'Укажите количество мест',
-  units: 'Количество — целое число от 1',
   weightEmpty: 'Укажите вес груза',
   notNumber: 'Введите число',
   weight: 'Вес должен быть больше нуля',
@@ -172,10 +166,6 @@ export function validateRequestForm(v: RequestFormValues, offsetMin = SCENARIO_O
 export function validateRequestFields(v: RequestFieldsValues, offsetMin = SCENARIO_OFFSET_MIN): FieldsErrors {
   const e: FieldsErrors = {}
   if (!v.cargo_name.trim()) e.cargo_name = MESSAGES.cargoName
-
-  const units = parseDecimalInput(v.units)
-  if (units === null) e.units = MESSAGES.unitsEmpty
-  else if (!Number.isInteger(units) || units < 1) e.units = MESSAGES.units
 
   const weight = parseDecimalInput(v.weight_kg)
   if (weight === null) e.weight_kg = MESSAGES.weightEmpty
@@ -261,7 +251,8 @@ export function toManualReturnPayload(v: RequestFieldsValues, offsetMin = SCENAR
     cargo: {
       name: v.cargo_name.trim(),
       kind: v.cargo_kind,
-      units: parseDecimalInput(v.units) ?? Number.NaN,
+      // Количество мест не вводится: делимый груз backend делит по весу (ARCHITECTURE §7.2).
+      units: 1,
       weight_kg: parseDecimalInput(v.weight_kg) ?? Number.NaN,
       divisible: v.divisible,
     },
@@ -282,7 +273,6 @@ const PATCH_KEYS: Record<RequestFormField, readonly (keyof RequestCreate)[]> = {
   recipient_unit: ['recipient_unit'],
   cargo_name: ['cargo'],
   cargo_kind: ['cargo'],
-  units: ['cargo'],
   weight_kg: ['cargo'],
   divisible: ['cargo'],
   priority: ['priority'],
@@ -324,7 +314,6 @@ const SERVER_PATH: Record<string, RequestFormField> = {
   cargo: 'cargo_name',
   'cargo.name': 'cargo_name',
   'cargo.kind': 'cargo_kind',
-  'cargo.units': 'units',
   'cargo.weight_kg': 'weight_kg',
   'cargo.divisible': 'divisible',
   priority: 'priority',

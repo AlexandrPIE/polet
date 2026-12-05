@@ -2275,8 +2275,8 @@ export interface components {
             origin_id: components["schemas"]["IncidentPointField"];
             cargo_name: components["schemas"]["IncidentTextField"];
             cargo_kind: components["schemas"]["IncidentCargoKindField"];
-            units: components["schemas"]["IncidentIntField"];
             weight_kg: components["schemas"]["IncidentNumberField"];
+            /** @description Можно ли везти груз частями за несколько рейсов */
             divisible: components["schemas"]["IncidentBoolField"];
             ready_at: components["schemas"]["IncidentTimeField"];
             deadline_at: components["schemas"]["IncidentTimeField"];
@@ -2301,8 +2301,6 @@ export interface components {
             cargo_name?: string | null;
             /** Cargo Kind */
             cargo_kind?: ("part" | "consumable" | "sample" | "other") | null;
-            /** Units */
-            units?: number | null;
             /** Weight Kg */
             weight_kg?: number | null;
             /** Divisible */
@@ -2328,23 +2326,6 @@ export interface components {
             /** Expected Version */
             expected_version: number;
             fields: components["schemas"]["IncidentFieldsPatch"];
-        };
-        /** IncidentIntField */
-        IncidentIntField: {
-            /**
-             * Source
-             * @description null — значения нет
-             */
-            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
-            /**
-             * Evidence
-             * @description Цитата из сообщения пользователя, на которую опирается значение
-             */
-            evidence: string | null;
-            /** Note */
-            note: string | null;
-            /** Value */
-            value: number | null;
         };
         /** IncidentList */
         IncidentList: {
@@ -4375,10 +4356,18 @@ export interface components {
              * @enum {string}
              */
             return_cargo: "none" | "awaiting_ready" | "awaiting_loading" | "returning" | "handed_over";
-            /** Forward Delivered Units */
+            /**
+             * Forward Delivered Units
+             * @description Передано частей прямого груза (делимый груз — части по весу)
+             */
             forward_delivered_units: number;
             /** Return Handed Over Kg */
             return_handed_over_kg: number;
+            /**
+             * Forward Delivered Kg
+             * @description Передано прямого груза, кг; null — состояние сохранено до появления поля
+             */
+            forward_delivered_kg: number | null;
         };
         /**
          * UnitInfo

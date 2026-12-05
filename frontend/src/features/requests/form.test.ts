@@ -28,7 +28,6 @@ const valid = (patch: Partial<RequestFormValues> = {}): RequestFormValues =>
     destination_id: 'pad-north',
     cargo_name: 'Датчик давления',
     cargo_kind: 'part',
-    units: '1',
     weight_kg: '4',
     priority: 'emergency',
     reason: 'Остановлен насос',
@@ -85,17 +84,15 @@ describe('проверка формы', () => {
   it('корректная заявка проходит', () => {
     expect(validateRequestForm(valid())).toEqual({})
   })
-  it('одинаковые точки, нулевая масса, дробное количество — ошибки у своих полей (приёмка № 2)', () => {
-    const e = validateRequestForm(valid({ destination_id: 'base', weight_kg: '0', units: '1,5' }))
+  it('одинаковые точки, нулевая масса — ошибки у своих полей (приёмка № 2)', () => {
+    const e = validateRequestForm(valid({ destination_id: 'base', weight_kg: '0' }))
     expect(e.destination_id).toBe(MESSAGES.samePoints)
     expect(e.weight_kg).toBe(MESSAGES.weight)
-    expect(e.units).toBe(MESSAGES.units)
     expect(firstErrorField(e)).toBe('destination_id')
   })
   it('пустое — «укажите», а не ноль', () => {
-    const e = validateRequestForm(valid({ weight_kg: '', units: '', cargo_name: '  ' }))
+    const e = validateRequestForm(valid({ weight_kg: '', cargo_name: '  ' }))
     expect(e.weight_kg).toBe(MESSAGES.weightEmpty)
-    expect(e.units).toBe(MESSAGES.unitsEmpty)
     expect(e.cargo_name).toBe(MESSAGES.cargoName)
   })
   it('аварийная без причины, отрицательная ставка, нет приоритета', () => {
@@ -139,12 +136,12 @@ describe('тело запроса', () => {
   })
   it('изменение: только затронутые ключи и ожидаемая версия; груз целиком', () => {
     const v = formValuesFromRequest(row101)
-    v.units = '2'
+    v.divisible = true
     v.recipient_unit = 'Цех'
-    expect(toUpdatePayload(v, 3, 540, ['units', 'recipient_unit'])).toEqual({
+    expect(toUpdatePayload(v, 3, 540, ['divisible', 'recipient_unit'])).toEqual({
       expected_version: 3,
       recipient_unit: 'Цех',
-      cargo: { name: 'Датчик давления', kind: 'part', units: 2, weight_kg: 4, divisible: false },
+      cargo: { name: 'Датчик давления', kind: 'part', units: 1, weight_kg: 4, divisible: true },
     })
     expect(toUpdatePayload(v, 3, 540, ['deadline_date'])).toEqual({ expected_version: 3, deadline_at: '2026-12-07T09:45:00+09:00' })
     expect(Object.keys(toUpdatePayload(v, 3))).toContain('origin_id')
@@ -154,7 +151,6 @@ describe('тело запроса', () => {
 describe('ошибки сервера → поля формы', () => {
   it('пути 422 раскладываются по полям; лишние пути — в общую плашку', () => {
     const { errors, other } = mapServerFieldErrors([
-      { path: 'cargo.units', message: 'Количество должно быть целым числом' },
       { path: 'cargo.weight_kg', message: 'Вес должен быть больше нуля' },
       { path: 'destination_id', message: 'Пункты отправления и назначения должны различаться' },
       { path: 'deadline_at', message: 'Срок должен быть позже готовности' },
@@ -164,7 +160,6 @@ describe('ошибки сервера → поля формы', () => {
       { path: 'expected_version', message: 'Заявка изменена' },
     ])
     expect(errors).toEqual({
-      units: 'Количество должно быть целым числом',
       weight_kg: 'Вес должен быть больше нуля',
       destination_id: 'Пункты отправления и назначения должны различаться',
       deadline_time: 'Срок должен быть позже готовности',
@@ -190,7 +185,6 @@ describe('поля без точек (свой груз на экране пла
       recipient_unit: 'Лаборатория',
       cargo_name: 'Пробы нефти',
       cargo_kind: 'sample',
-      units: '3',
       weight_kg: '7,5',
       priority: 'routine',
       deadline_time: '15:00',
@@ -201,7 +195,7 @@ describe('поля без точек (свой груз на экране пла
     const v = emptyRequestFields(clock)
     expect(v).not.toHaveProperty('origin_id')
     expect(v).not.toHaveProperty('destination_id')
-    expect(v).toMatchObject({ ready_time: '09:00', ready_date: '2026-12-07', deadline_time: '', deadline_date: '2026-12-07', units: '1', priority: null })
+    expect(v).toMatchObject({ ready_time: '09:00', ready_date: '2026-12-07', deadline_time: '', deadline_date: '2026-12-07', priority: null })
     expect(emptyRequestFields(undefined)).toMatchObject({ ready_time: '', ready_date: '', deadline_date: '' })
     const { origin_id: _o, destination_id: _d, ...rest } = emptyFormValues(clock)
     expect(rest).toEqual(v)
@@ -217,10 +211,9 @@ describe('поля без точек (свой груз на экране пла
   })
 
   it('проверка без точек ловит те же ошибки, что и форма заявки', () => {
-    const e = validateRequestFields(fields({ cargo_name: ' ', units: '1,5', weight_kg: '0', priority: 'emergency', deadline_time: '08:00' }))
+    const e = validateRequestFields(fields({ cargo_name: ' ', weight_kg: '0', priority: 'emergency', deadline_time: '08:00' }))
     expect(e).toEqual({
       cargo_name: MESSAGES.cargoName,
-      units: MESSAGES.units,
       weight_kg: MESSAGES.weight,
       reason: MESSAGES.reason,
       deadline_time: MESSAGES.order,
@@ -232,7 +225,7 @@ describe('поля без точек (свой груз на экране пла
   it('тело ManualReturn: строки ISO +09:00, пустое — null, без точек', () => {
     expect(toManualReturnPayload(fields())).toEqual({
       recipient_unit: 'Лаборатория',
-      cargo: { name: 'Пробы нефти', kind: 'sample', units: 3, weight_kg: 7.5, divisible: false },
+      cargo: { name: 'Пробы нефти', kind: 'sample', units: 1, weight_kg: 7.5, divisible: false },
       ready_at: '2026-12-07T09:00:00+09:00',
       deadline_at: '2026-12-07T15:00:00+09:00',
       priority: 'routine',
@@ -257,7 +250,7 @@ describe('поля без точек (свой груз на экране пла
     expect(MANUAL_RETURN_ERROR_PREFIX).toBe('return_choice.manual.request.')
     const r = mapServerFieldErrors(
       [
-        { path: 'return_choice.manual.request.cargo.units', message: 'Количество — целое число от 1' },
+        { path: 'return_choice.manual.request.cargo.weight_kg', message: 'Вес должен быть больше нуля' },
         { path: 'body.return_choice.manual.request.deadline_at', message: 'Срок раньше готовности' },
         { path: 'return_choice.manual.request.downtime_rate_rub_per_min', message: 'Ставка не может быть отрицательной' },
         { path: 'outbound_request_id', message: 'Заявка не найдена' },
@@ -266,7 +259,7 @@ describe('поля без точек (свой груз на экране пла
       MANUAL_RETURN_ERROR_PREFIX,
     )
     expect(r.errors).toEqual({
-      units: 'Количество — целое число от 1',
+      weight_kg: 'Вес должен быть больше нуля',
       deadline_time: 'Срок раньше готовности',
       rate: 'Ставка не может быть отрицательной',
     })
@@ -274,15 +267,15 @@ describe('поля без точек (свой груз на экране пла
   })
 
   it('с префиксом пути без него на поля не ложатся', () => {
-    const r = mapServerFieldErrors([{ path: 'cargo.units', message: 'x' }], MANUAL_RETURN_ERROR_PREFIX)
+    const r = mapServerFieldErrors([{ path: 'cargo.weight_kg', message: 'x' }], MANUAL_RETURN_ERROR_PREFIX)
     expect(r.errors).toEqual({})
     expect(r.other).toEqual(['x'])
   })
 
   it('ошибки → объект ошибок react-hook-form, в том числе во вложенном объекте', () => {
-    expect(toFormErrorsObject({ units: 'a' })).toEqual({ units: { type: 'validate', message: 'a' } })
-    expect(toFormErrorsObject({ units: 'a', rate: 'b' }, 'return.manual.')).toEqual({
-      return: { manual: { units: { type: 'validate', message: 'a' }, rate: { type: 'validate', message: 'b' } } },
+    expect(toFormErrorsObject({ weight_kg: 'a' })).toEqual({ weight_kg: { type: 'validate', message: 'a' } })
+    expect(toFormErrorsObject({ weight_kg: 'a', rate: 'b' }, 'return.manual.')).toEqual({
+      return: { manual: { weight_kg: { type: 'validate', message: 'a' }, rate: { type: 'validate', message: 'b' } } },
     })
   })
 })

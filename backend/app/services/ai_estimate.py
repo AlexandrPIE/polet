@@ -127,8 +127,8 @@ def _flight_check(result: CalculationResult) -> EstimateFlightCheck:
 
 def _missing_data(inputs: CalcInputs, retrieval: EstimateRetrieval) -> list[str]:
     missing: list[str] = ["Фактических полётов в наборе нет: все записи — модельные сценарии и синтетика команды"]
-    if inputs.forward.units > 1:
-        missing.append(f"В наборе одно место груза; в заявке мест: {inputs.forward.units}")
+    if inputs.forward.divisible:
+        missing.append("Деление груза на несколько рейсов в наборе не моделируется: там груз едет целиком")
     if inputs.forward.ready_after_min > 0:
         missing.append("Ожидание готовности груза в наборе не моделируется")
     if inputs.return_cargo is not None:
@@ -154,7 +154,7 @@ def _context(inputs: CalcInputs, result: CalculationResult, retrieval: EstimateR
             "route_distance_m": round(resolved.drone_air_route.distance_m, 1),
             "drone_route": resolved.scenario.drone_route,
             "cargo_weight_kg": inputs.forward.weight_kg,
-            "cargo_units": inputs.forward.units,
+            "cargo_divisible": inputs.forward.divisible,
             "cargo_ready_after_s": inputs.forward.ready_after_min * 60,
             "has_return_cargo": inputs.return_cargo is not None,
         },
@@ -205,7 +205,7 @@ def _context(inputs: CalcInputs, result: CalculationResult, retrieval: EstimateR
 
 
 SENT_TO_PROVIDER = [
-    "длина маршрута дрона, масса и число мест груза, готовность груза, наличие обратного груза",
+    "длина маршрута дрона, масса груза и можно ли его делить, готовность груза, наличие обратного груза",
     "модельные характеристики выбранного дрона и погодные условия",
     "площадки, зарядка и связь из условий расчёта",
     "итог проверки рейса моделью и её причины",
