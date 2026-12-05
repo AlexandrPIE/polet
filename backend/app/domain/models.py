@@ -53,10 +53,6 @@ DRONE_ROUTE_DESCRIPTION = (
     "Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей "
     "траектории. Если обход не построен, расчёт идёт по прямому"
 )
-CHOSEN_DRONE_ROUTE_DESCRIPTION = (
-    "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); "
-    "null — выбора не было"
-)
 ProvenanceKind = Literal["verified", "synthetic", "user_input", "unknown"]
 PointRole = Literal["base", "site"]
 WeatherPresetId = Literal["favorable", "cautious", "adverse"]
@@ -1003,6 +999,15 @@ class VehicleBriefs(StrictModel):
     helicopter: VehicleBrief
 
 
+class DroneRouteRecord(StrictModel):
+    """Маршрут дрона для журнала: по какому посчитан расчёт и был ли выбор."""
+
+    route: DroneRouteChoice = Field(description="Маршрут, по которому посчитан расчёт (как ResolvedParams.drone_air_route)")
+    had_choice: bool = Field(
+        description="Был выбор: прямая линия пересекает зону без связи и обход построен. false — маршрут единственный"
+    )
+
+
 class CalculationSummary(StrictModel):
     """Сводка последнего расчёта базового сценария для списка расчётов."""
 
@@ -1011,7 +1016,9 @@ class CalculationSummary(StrictModel):
     formula_version: str
     recommended_mode: Mode | None
     vehicles: VehicleBriefs
-    drone_route: DroneRouteChoice | None = Field(default=None, description=CHOSEN_DRONE_ROUTE_DESCRIPTION)
+    drone_route: DroneRouteRecord | None = Field(
+        default=None, description="Маршрут дрона, по которому посчитан расчёт; null — нет данных (старый снимок)"
+    )
 
 
 class SimulationSummary(StrictModel):
@@ -1058,11 +1065,12 @@ class Scenario(StrictModel):
     updated_at: datetime
 
 
-def chosen_drone_route(result: "CalculationResult") -> DroneRouteChoice | None:
-    """Маршрут дрона, выбранный в расчёте, — только если был выбор (обход зоны без связи построен)."""
-    if result.resolved.air_route.detour is None:
-        return None
-    return result.resolved.scenario.drone_route
+def chosen_drone_route(result: "CalculationResult") -> DroneRouteRecord:
+    """Маршрут дрона расчёта: выбранный логистом, если был выбор; иначе единственный (прямой)."""
+    resolved = result.resolved
+    had_choice = resolved.air_route.detour is not None
+    route: DroneRouteChoice = resolved.scenario.drone_route if had_choice else "direct"
+    return DroneRouteRecord(route=route, had_choice=had_choice)
 
 
 class OrderDetail(StrictModel):
@@ -1531,8 +1539,8 @@ class PlanSummary(StrictModel):
     return_request: Request | None
     cost_total_rub: float | None
     vehicle_free_at: ScenarioDateTime | None
-    drone_route: DroneRouteChoice | None = Field(
-        default=None, description=CHOSEN_DRONE_ROUTE_DESCRIPTION + "; только у плана с дроном"
+    drone_route: DroneRouteRecord | None = Field(
+        default=None, description="Маршрут дрона, по которому посчитан план; null — план не дроном"
     )
     simulation: SimulationSummary | None
     created_at: ScenarioDateTime

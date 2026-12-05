@@ -3168,18 +3168,13 @@
           "drone_route": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "direct",
-                  "detour"
-                ]
+                "$ref": "#/components/schemas/DroneRouteRecord"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Drone Route",
-            "description": "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было"
+            "description": "Маршрут дрона, по которому посчитан расчёт; null — нет данных (старый снимок)"
           }
         },
         "additionalProperties": false,
@@ -3711,6 +3706,32 @@
         ],
         "title": "DroneAdvantage",
         "description": "Выгода дрона перед автомобилем и вертолётом. ``null`` — дрон или сравниваемый транспорт не проходит проверку."
+      },
+      "DroneRouteRecord": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "detour"
+            ],
+            "title": "Route",
+            "description": "Маршрут, по которому посчитан расчёт (как ResolvedParams.drone_air_route)"
+          },
+          "had_choice": {
+            "type": "boolean",
+            "title": "Had Choice",
+            "description": "Был выбор: прямая линия пересекает зону без связи и обход построен. false — маршрут единственный"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "route",
+          "had_choice"
+        ],
+        "title": "DroneRouteRecord",
+        "description": "Маршрут дрона для журнала: по какому посчитан расчёт и был ли выбор."
       },
       "DroneVs": {
         "properties": {
@@ -5028,18 +5049,13 @@
           "drone_route": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "direct",
-                  "detour"
-                ]
+                "$ref": "#/components/schemas/DroneRouteRecord"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Drone Route",
-            "description": "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном"
+            "description": "Маршрут дрона, по которому посчитан план; null — план не дроном"
           },
           "simulation": {
             "anyOf": [
@@ -5382,18 +5398,13 @@
           "drone_route": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "direct",
-                  "detour"
-                ]
+                "$ref": "#/components/schemas/DroneRouteRecord"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Drone Route",
-            "description": "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном"
+            "description": "Маршрут дрона, по которому посчитан план; null — план не дроном"
           },
           "simulation": {
             "anyOf": [

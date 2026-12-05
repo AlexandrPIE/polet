@@ -4,7 +4,9 @@
 """
 
 from collections.abc import Iterator
+import json
 from pathlib import Path
+import sqlite3
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -12,7 +14,7 @@ import pytest
 
 from app.config import Settings
 from app.data.reference import point_by_id
-from app.domain.models import OrderDetail, OrderSummary, PlanSummary, Reference
+from app.domain.models import DroneRouteRecord, OrderDetail, OrderSummary, PlanSummary, Reference
 from app.main import create_app
 from app.services import plans as plans_service
 from app.services import resolve
@@ -58,7 +60,8 @@ def test_calculate_does_not_confirm_and_confirm_marks_order(api: TestClient, ref
 
     row = summary(api, order["id"])
     assert row.status == "confirmed"
-    assert row.last_calculation is not None and row.last_calculation.drone_route == "detour"
+    assert row.last_calculation is not None
+    assert row.last_calculation.drone_route == DroneRouteRecord(route="detour", had_choice=True)
 
 
 def test_recalculation_keeps_confirmation_only_for_same_inputs(api: TestClient, reference: Reference) -> None:
@@ -73,7 +76,8 @@ def test_recalculation_keeps_confirmation_only_for_same_inputs(api: TestClient, 
     changed = api.post(f"/api/orders/{order['id']}/calculate", json={"inputs": body | {"drone_route": "detour"}})
     assert changed.json()["status"] == "calculated"
     row = summary(api, order["id"])
-    assert row.last_calculation is not None and row.last_calculation.drone_route == "detour"
+    assert row.last_calculation is not None
+    assert row.last_calculation.drone_route == DroneRouteRecord(route="detour", had_choice=True)
 
 
 def test_confirm_requires_fresh_result(api: TestClient, reference: Reference) -> None:
@@ -88,11 +92,19 @@ def test_confirm_requires_fresh_result(api: TestClient, reference: Reference) ->
     assert_error(api.post("/api/orders/missing/confirm"), 404, "not_found")
 
 
-def test_drone_route_is_null_without_choice(api: TestClient, reference: Reference) -> None:
-    # base → pad-west: прямая не задевает зону без связи — выбора маршрута нет.
-    order = create(api, draft(reference, destination_id="pad-west"))
+def test_direct_route_chosen_over_detour_is_recorded(api: TestClient, reference: Reference) -> None:
+    order = create(api, draft(reference, drone_route="direct"))
     row = summary(api, order["id"])
-    assert row.last_calculation is not None and row.last_calculation.drone_route is None
+    assert row.last_calculation is not None
+    assert row.last_calculation.drone_route == DroneRouteRecord(route="direct", had_choice=True)
+
+
+def test_single_route_is_recorded_without_choice(api: TestClient, reference: Reference) -> None:
+    # base → pad-west: прямая не задевает зону без связи — маршрут единственный, даже если в запросе «обход».
+    order = create(api, draft(reference, destination_id="pad-west", drone_route="detour"))
+    row = summary(api, order["id"])
+    assert row.last_calculation is not None
+    assert row.last_calculation.drone_route == DroneRouteRecord(route="direct", had_choice=False)
 
 
 def test_plan_summary_has_chosen_drone_route(api: TestClient, reference: Reference) -> None:
@@ -102,6 +114,22 @@ def test_plan_summary_has_chosen_drone_route(api: TestClient, reference: Referen
     assert sc.drone_route == "detour"
     prev = preview(api, selection(reference, scenario=sc.model_dump(mode="json")))
     plan = confirm(api, confirm_body(prev, accept_lateness=True))
-    assert plan["drone_route"] == "detour"
+    assert plan["drone_route"] == {"route": "detour", "had_choice": True}
     [row] = api.get("/api/plans").json()
-    assert PlanSummary.model_validate(row).drone_route == "detour"
+    assert PlanSummary.model_validate(row).drone_route == DroneRouteRecord(route="detour", had_choice=True)
+
+
+def test_old_snapshot_without_detour_records_direct_with_choice(
+    api: TestClient, reference: Reference, tmp_path: Path
+) -> None:
+    # Снимок, сохранённый до появления обхода: в air_route нет detour — расчёт шёл по прямой, а выбор есть.
+    order = create(api, draft(reference, drone_route="detour"))
+    with sqlite3.connect(tmp_path / "confirm.db") as conn:
+        [(raw,)] = conn.execute("SELECT result_json FROM scenarios WHERE order_id = ?", (order["id"],)).fetchall()
+        data = json.loads(raw)
+        data["resolved"]["air_route"].pop("detour", None)
+        data["resolved"]["scenario"]["drone_route"] = "direct"
+        conn.execute("UPDATE scenarios SET result_json = ? WHERE order_id = ?", (json.dumps(data), order["id"]))
+    row = summary(api, order["id"])
+    assert row.last_calculation is not None
+    assert row.last_calculation.drone_route == DroneRouteRecord(route="direct", had_choice=True)

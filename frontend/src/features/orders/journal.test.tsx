@@ -69,7 +69,7 @@ const plans = [
     return_request: request(102, 'Пробы нефти', 2, 'pad-north', 'base'),
     cost_total_rub: 6500,
     vehicle_free_at: '2026-12-07T10:05:00+09:00',
-    drone_route: 'detour',
+    drone_route: { route: 'detour', had_choice: true },
     simulation: { id: 'sim-1', scenario_id: null, plan_id: 1, status: 'running', updated_at: '2026-12-05T01:00:00Z' },
   },
 ]
@@ -92,7 +92,7 @@ const orders = [
       formula_version: '1.0.0',
       recommended_mode: null,
       vehicles: { drone: brief('fail'), car: brief('pass'), helicopter: brief('pass') },
-      drone_route: 'direct',
+      drone_route: { route: 'direct', had_choice: true },
     },
     last_simulation: null,
   },
@@ -111,6 +111,7 @@ const orders = [
       formula_version: '1.0.0',
       recommended_mode: 'drone',
       vehicles: { drone: brief('pass'), car: brief('pass'), helicopter: brief('pass') },
+      drone_route: { route: 'direct', had_choice: false },
     },
     last_simulation: { id: 'sim-d', scenario_id: 's-demo', plan_id: null, status: 'paused', updated_at: '2026-12-05T01:00:00Z' },
   },
@@ -130,7 +131,7 @@ const orders = [
       formula_version: '1.0.0',
       recommended_mode: 'drone',
       vehicles: { drone: brief('pass'), car: brief('pass'), helicopter: brief('pass') },
-      drone_route: 'detour',
+      drone_route: { route: 'detour', had_choice: true },
     },
     last_simulation: null,
   },
@@ -265,9 +266,9 @@ describe('Журнал: расчёты', () => {
 
     const mine = cardOf('Мой расчёт')
     expect(within(mine).getByRole('button', { name: 'Удалить расчёт «Мой расчёт»' })).toBeTruthy()
-    // Выбранный маршрут дрона записан в журнал; у демо выбора не было — строки нет.
+    // Выбранный логистом маршрут дрона записан в журнал; у демо маршрут был единственный.
     expect(within(mine).getByText('напрямую через зону без связи')).toBeTruthy()
-    expect(within(demo).queryByText(/Маршрут дрона/)).toBeNull()
+    expect(within(demo).getByText('единственный (напрямую)')).toBeTruthy()
     // Рассчитанный, но не подтверждённый расчёт в журнале не показывается.
     expect(screen.queryByRole('article', { name: 'Неподтверждённый расчёт' })).toBeNull()
     expect(screen.getByText('2 расчёта')).toBeTruthy()

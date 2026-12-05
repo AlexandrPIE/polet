@@ -821,11 +821,8 @@ export interface components {
             /** Recommended Mode */
             recommended_mode: ("drone" | "car" | "helicopter") | null;
             vehicles: components["schemas"]["VehicleBriefs"];
-            /**
-             * Drone Route
-             * @description Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было
-             */
-            drone_route?: ("direct" | "detour") | null;
+            /** @description Маршрут дрона, по которому посчитан расчёт; null — нет данных (старый снимок) */
+            drone_route?: components["schemas"]["DroneRouteRecord"] | null;
         };
         /** CargoPreset */
         CargoPreset: {
@@ -1035,6 +1032,23 @@ export interface components {
         DroneAdvantage: {
             car: components["schemas"]["DroneVs"] | null;
             helicopter: components["schemas"]["DroneVs"] | null;
+        };
+        /**
+         * DroneRouteRecord
+         * @description Маршрут дрона для журнала: по какому посчитан расчёт и был ли выбор.
+         */
+        DroneRouteRecord: {
+            /**
+             * Route
+             * @description Маршрут, по которому посчитан расчёт (как ResolvedParams.drone_air_route)
+             * @enum {string}
+             */
+            route: "direct" | "detour";
+            /**
+             * Had Choice
+             * @description Был выбор: прямая линия пересекает зону без связи и обход построен. false — маршрут единственный
+             */
+            had_choice: boolean;
         };
         /**
          * DroneVs
@@ -1536,11 +1550,8 @@ export interface components {
             cost_total_rub: number | null;
             /** Vehicle Free At */
             vehicle_free_at: string | null;
-            /**
-             * Drone Route
-             * @description Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном
-             */
-            drone_route?: ("direct" | "detour") | null;
+            /** @description Маршрут дрона, по которому посчитан план; null — план не дроном */
+            drone_route?: components["schemas"]["DroneRouteRecord"] | null;
             simulation: components["schemas"]["SimulationSummary"] | null;
             /**
              * Created At
@@ -1661,11 +1672,8 @@ export interface components {
             cost_total_rub: number | null;
             /** Vehicle Free At */
             vehicle_free_at: string | null;
-            /**
-             * Drone Route
-             * @description Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном
-             */
-            drone_route?: ("direct" | "detour") | null;
+            /** @description Маршрут дрона, по которому посчитан план; null — план не дроном */
+            drone_route?: components["schemas"]["DroneRouteRecord"] | null;
             simulation: components["schemas"]["SimulationSummary"] | null;
             /**
              * Created At

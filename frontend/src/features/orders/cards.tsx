@@ -12,13 +12,13 @@ import { Banner, Button, Card, MODE_NAME, ModeIcon, SimulationTag, StatusChip, t
 import type { OrderSummary, PlanSummary } from './api'
 import { InlineConfirm } from './InlineConfirm'
 import {
-  DRONE_ROUTE_TEXT,
+  droneRouteText,
   forwardLine,
   PLAN_STATUS_TEXT,
   returnLine,
   routeLine,
   vehicleName,
-  type DroneRouteChoice,
+  type DroneRouteRecord,
   type PlanStatus,
 } from './labels'
 
@@ -78,13 +78,16 @@ function CardHead({ id, title, aside }: { id: string; title: ReactNode; aside?: 
   )
 }
 
-/** Выбранный маршрут дрона — только если был выбор; «напрямую» отмечен риском (через зону без связи). */
-function DroneRouteLine({ route }: { route: DroneRouteChoice | null | undefined }) {
+/**
+ * Маршрут дрона, по которому посчитан расчёт: выбранный логистом или единственный. «Напрямую через зону без связи»
+ * отмечен цветом риска. Нет записи (старый снимок, план не дроном) — строки нет.
+ */
+function DroneRouteLine({ route }: { route: DroneRouteRecord | null | undefined }) {
   if (!route) return null
+  const risky = route.had_choice && route.route === 'direct'
   return (
     <p className="text-[13px] leading-[18px] text-ink-2">
-      Маршрут дрона:{' '}
-      <span className={cn('font-semibold', route === 'direct' ? 'text-risk' : 'text-ink')}>{DRONE_ROUTE_TEXT[route]}</span>
+      Маршрут дрона: <span className={cn('font-semibold', risky ? 'text-risk' : 'text-ink')}>{droneRouteText(route)}</span>
     </p>
   )
 }

@@ -15,12 +15,14 @@ export const PLAN_STATUS_TEXT: Record<PlanStatus, string> = {
   cancelled: 'Отменён',
 }
 
-export type DroneRouteChoice = NonNullable<PlanSummary['drone_route']>
+export type DroneRouteRecord = NonNullable<PlanSummary['drone_route']>
 
-/** Выбранный маршрут дрона (если был выбор) — как подписи веток на карте. */
-export const DRONE_ROUTE_TEXT: Record<DroneRouteChoice, string> = {
-  detour: 'в обход зоны без связи',
-  direct: 'напрямую через зону без связи',
+/**
+ * Маршрут дрона в журнале: выбранный логистом (в обход · напрямую через зону без связи) или единственный.
+ */
+export function droneRouteText(record: DroneRouteRecord): string {
+  if (!record.had_choice) return 'единственный (напрямую)'
+  return record.route === 'detour' ? 'в обход зоны без связи' : 'напрямую через зону без связи'
 }
 
 /**

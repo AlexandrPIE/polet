@@ -190,7 +190,7 @@ export function PlanningRoute() {
           const saved = detail.scenarios.find((s) => s.kind === 'base')?.result ?? null
           const summary = droneAdvantageSummary(saved)
           const next = detail.status === 'confirmed' ? 'Подтверждение сохранено.' : 'Чтобы записать в журнал, подтвердите расчёт.'
-          toast({ title: 'Расчёт выполнен', description: summary ? `${summary} ${next}` : next, duration: 6000 })
+          toast({ title: 'Расчёт выполнен', description: summary ? `${summary} ${next}` : next, duration: 2000 })
         },
         onError: onSaveError,
       },

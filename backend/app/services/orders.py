@@ -34,6 +34,7 @@ from app.domain.models import (
     CalculationResult,
     CalculationSummary,
     ErrorField,
+    DroneRouteRecord,
     chosen_drone_route,
     OrderCreate,
     OrderDetail,
@@ -258,7 +259,17 @@ def _brief(result: CalculationResult) -> VehicleBriefs:
     return VehicleBriefs(drone=one(result.vehicles.drone), car=one(result.vehicles.car), helicopter=one(result.vehicles.helicopter))
 
 
-def _summary(conn: Any, order: repo.OrderRow) -> OrderSummary:
+def _drone_route_record(reference: Reference, result: CalculationResult) -> DroneRouteRecord:
+    """Маршрут дрона для журнала. В снимке, сохранённом до появления обхода, обхода нет: расчёт шёл по прямой,
+    а был ли выбор — по текущим модельным зонам без связи из справочника."""
+    record = chosen_drone_route(result)
+    if record.had_choice:
+        return record
+    air = resolve.air_route_for(reference, result.resolved.origin, result.resolved.destination)
+    return DroneRouteRecord(route="direct", had_choice=air.detour is not None)
+
+
+def _summary(conn: Any, order: repo.OrderRow, reference: Reference) -> OrderSummary:
     base = repo.get_scenario_by_kind(conn, order.id, "base")
     inputs = (base.inputs if base else {}) or {}
     result = _result(base) if base else None
@@ -270,7 +281,7 @@ def _summary(conn: Any, order: repo.OrderRow) -> OrderSummary:
             formula_version=result.formula_version,
             recommended_mode=result.recommendation.mode,
             vehicles=_brief(result),
-            drone_route=chosen_drone_route(result),
+            drone_route=_drone_route_record(reference, result),
         )
     return OrderSummary(
         id=order.id,
@@ -319,7 +330,7 @@ def _inputs_json(inputs: CalcInputs) -> dict[str, Any]:
 def list_orders(settings: Settings, reference: Reference, transport: httpx.BaseTransport | None = None) -> list[OrderSummary]:
     ensure_demo_calculated(settings, reference, transport)
     with connection(settings.db_path) as conn:
-        return [_summary(conn, o) for o in repo.list_orders(conn)]
+        return [_summary(conn, o, reference) for o in repo.list_orders(conn)]
 
 
 def get_order(
