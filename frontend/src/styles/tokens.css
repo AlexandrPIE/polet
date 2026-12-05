@@ -182,6 +182,12 @@
   --report-chart-fail: #9f1d2a;
   --report-chart-flight: #2563eb;
   --report-card: #ffffff;
+  /* Карточки отчёта на тёмном стекле (`.report-glass .report-paper`): полупрозрачная подложка чуть светлее листа */
+  --report-glass-card: rgba(190, 210, 240, 0.05);
+  --report-glass-card-shadow: 0 6px 22px rgba(2, 5, 10, 0.28);
+  /* заливки диаграммы на тёмном: красный и синий светлее, чтобы сектор читался на стекле (≥ 3:1) */
+  --report-glass-chart-fail: #e5484d;
+  --report-glass-chart-flight: #3b82f6;
   --report-line: var(--paper-line);
   --report-sep: var(--paper-sep);
   --report-ink: var(--paper-ink);

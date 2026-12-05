@@ -670,10 +670,10 @@ function FlightsTable({ rows }: { rows: FlightRow[] }) {
                 onClick={() => update({ status: o.value })}
                 className={cn(
                   'px-3 py-1.5 text-[13px] leading-[18px] focus-visible:relative focus-visible:outline-2 focus-visible:outline-report-accent',
-                  active ? 'bg-report-accent font-semibold text-white' : 'text-report-ink-2 hover:bg-report-hover hover:text-report-ink',
+                  active ? 'bg-report-accent font-semibold text-gray-900' : 'text-report-ink-2 hover:bg-report-hover hover:text-report-ink',
                 )}
               >
-                {o.label} <span className={cn('tabular-nums', active ? 'text-white/85' : 'text-report-ink-3')}>{o.n}</span>
+                {o.label} <span className={cn('tabular-nums', active ? 'text-gray-900/75' : 'text-report-ink-3')}>{o.n}</span>
               </button>
             )
           })}

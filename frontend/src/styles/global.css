@@ -210,7 +210,7 @@
 
 /* ── Отчёт «Аналитика полётов» DESIGN §5.5 ─────────────────────────
  * Фон отчёта — то же стекло, что у шапки (`.glass`). На стекле токены `--report-*` переключаются на светлый текст
- * и синий для тёмного фона; белые карточки (`.report-paper`) возвращают тёмный текст #252B33 и акцент #2563EB. */
+ * и синий для тёмного фона. Карточки (`.report-paper`) — тоже стекло: полупрозрачная подложка, размытие, светлый край. */
 @layer components {
   .report-glass {
     --report-ink: var(--ink);
@@ -235,33 +235,22 @@
     --report-sim-bg: var(--risk-bg);
     --report-sim-line: var(--risk-line);
     --report-track: var(--track-strong);
+    --report-card: var(--report-glass-card);
+    --report-chart-fail: var(--report-glass-chart-fail);
+    --report-chart-flight: var(--report-glass-chart-flight);
     color-scheme: dark;
   }
   .report-paper {
-    --report-ink: var(--paper-ink);
-    --report-ink-2: var(--paper-ink-2);
-    --report-ink-3: var(--paper-ink-3);
-    --report-line: var(--paper-line);
-    --report-sep: var(--paper-sep);
-    --report-hover: var(--paper-hover);
-    --report-accent: var(--paper-accent);
-    --report-accent-hover: var(--paper-accent-hover);
-    --report-accent-soft: var(--paper-accent-soft);
-    --report-accent-line: var(--paper-accent-line);
-    --report-ok: var(--paper-ok);
-    --report-ok-bg: var(--paper-ok-bg);
-    --report-late: var(--paper-late);
-    --report-late-bg: var(--paper-late-bg);
-    --report-fail: var(--paper-fail);
-    --report-fail-bg: var(--paper-fail-bg);
-    --report-flight: var(--paper-flight);
-    --report-flight-bg: var(--paper-flight-bg);
-    --report-sim: var(--paper-sim);
-    --report-sim-bg: var(--paper-sim-bg);
-    --report-sim-line: var(--paper-sim-line);
-    --report-track: var(--paper-track);
-    color-scheme: light;
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: var(--glass-edge), var(--report-glass-card-shadow);
     color: var(--report-ink);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .report-paper {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
 
