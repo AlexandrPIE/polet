@@ -21,7 +21,7 @@ export function MapAttribution({ sources }: { sources: MapSources }) {
       {items.map((item, i) => (
         <span key={item.id} className="whitespace-nowrap">
           {i > 0 ? <span aria-hidden>· </span> : null}
-          <a href={item.href} target="_blank" rel="noreferrer" className="rounded-[3px] hover:text-map-label-strong hover:underline focus-ring">
+          <a href={item.href} target="_blank" rel="noreferrer" className="hover:text-map-label-strong hover:underline focus-ring">
             {item.text}
           </a>
         </span>

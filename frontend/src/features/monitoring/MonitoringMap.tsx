@@ -5,9 +5,9 @@
  *
  * Отдельный компонент: доводка перерисовывает его до ~30 раз в секунду, панели при этом не трогаются.
  */
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Slot } from '@/app/shell'
-import type { LngLat } from '@/features/map/geometry'
+import { bearingOf, headingAt, type LngLat } from '@/features/map/geometry'
 import { getCurrentMap, markCameraTouched, topOverlayRef } from '@/features/map/runtime'
 import { MapScene, type Endpoints } from '@/features/map/scene'
 import { HudBar, HudFrame } from '@/features/map/ui/MapHud'
@@ -56,6 +56,7 @@ export function MonitoringMap({
   )
   const vehicleAt = useGlide(vehicleTarget, line, { snapKey, reduced })
   const plannedAt = useGlide(plannedTarget, line, { snapKey: `${sim.id}|${runs}`, reduced })
+  const heading = useTravelHeading(line, vehicleAt)
 
   // «Камера следует за транспортом»: центр карты — на показанном положении маркера.
   useEffect(() => {
@@ -79,12 +80,16 @@ export function MonitoringMap({
         highlight={[endpoints.originId!, endpoints.destinationId!]}
         routeGeometry={sim.route_geometry as { type: 'LineString'; coordinates: LngLat[] }}
         showZones={sim.mode === 'drone'}
-        vehicle={vehicleAt ? { mode: sim.mode, position: vehicleAt, state: display.vehicleState, label: stale ? staleLabel(ageS) : undefined } : null}
+        vehicle={
+          vehicleAt
+            ? { mode: sim.mode, position: vehicleAt, state: display.vehicleState, label: stale ? staleLabel(ageS) : undefined, heading }
+            : null
+        }
         planned={plannedAt ? { position: plannedAt } : null}
         hud={<MonitoringHud sim={sim} display={display} />}
         legend={
           <>
-            <LegendRow swatch={<i className="block size-2.5 rounded-full bg-white shadow-[0_0_0_2px_var(--blue)]" />}>
+            <LegendRow swatch={<ModeIcon mode={sim.mode} size={14} className="text-blue" />}>
               {MODE_NAME[sim.mode]} · симуляция
             </LegendRow>
             {stale ? (
@@ -136,4 +141,31 @@ function MonitoringHud({ sim, display }: { sim: SimulationView; display: Monitor
       </div>
     </HudFrame>
   )
+}
+
+/** Разница двух азимутов, градусы 0…180. */
+function angleBetween(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360
+  return d > 180 ? 360 - d : d
+}
+
+/**
+ * Курс модели транспорта (только изображение, не телеметрия): азимут звена маршрута под транспортом,
+ * развёрнутый по направлению движения — на обратном рейсе модель летит носом к базе. Стоит — курс прежний.
+ */
+function useTravelHeading(line: LngLat[], at: LngLat | null): number | null {
+  const state = useRef<{ at: LngLat | null; heading: number | null }>({ at: null, heading: null })
+  return useMemo(() => {
+    const prev = state.current
+    if (!at) return prev.heading
+    const along = headingAt(line, at)
+    let heading = prev.heading ?? along
+    const moved = prev.at && (prev.at[0] !== at[0] || prev.at[1] !== at[1])
+    if (moved && along !== null) {
+      const travel = bearingOf([prev.at!, at])
+      heading = angleBetween(travel, along) <= 90 ? along : (along + 180) % 360
+    }
+    state.current = { at, heading }
+    return heading
+  }, [line, at])
 }

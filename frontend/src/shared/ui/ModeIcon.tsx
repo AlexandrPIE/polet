@@ -21,7 +21,7 @@ export function ModeIcon({ mode, chip = false, size, className }: { mode: Mode; 
   const Icon = ICON[mode]
   if (!chip) return <Icon size={size ?? 18} className={className} />
   return (
-    <span className={cn('grid size-[26px] shrink-0 place-items-center rounded-[8px]', CHIP[mode], className)}>
+    <span className={cn('grid size-[26px] shrink-0 place-items-center ', CHIP[mode], className)}>
       <Icon size={size ?? 17} />
     </span>
   )

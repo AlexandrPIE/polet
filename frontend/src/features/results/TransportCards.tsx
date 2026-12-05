@@ -149,7 +149,7 @@ function ModeCard({
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-[15px] leading-5 font-semibold text-ink">{MODE_NAME[mode]}</span>
             {recommended ? (
-              <span className="rounded-[5px] bg-blue-soft px-1.5 text-[11px] leading-[17px] font-semibold text-blue">Минимум затрат</span>
+              <span className="bg-blue-soft px-1.5 text-[11px] leading-[17px] font-semibold text-blue">Минимум затрат</span>
             ) : null}
           </span>
           {roadLoading ? (

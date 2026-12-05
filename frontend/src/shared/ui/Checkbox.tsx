@@ -30,10 +30,10 @@ export function Checkbox({ checked, onCheckedChange, label, description, disable
           aria-invalid={invalid || undefined}
           aria-describedby={description ? `${id}-d` : undefined}
           className={cn(
-            'grid size-4 shrink-0 place-items-center rounded-[5px] border border-(--ink-4) bg-white focus-ring',
+            'grid size-4 shrink-0 place-items-center border border-(--ink-4) bg-field focus-ring',
             'transition-colors duration-(--dur-fast) ease-glass hover:border-blue',
-            'data-[state=checked]:border-blue data-[state=checked]:bg-blue data-[state=indeterminate]:border-blue data-[state=indeterminate]:bg-blue',
-            'data-[state=checked]:hover:bg-blue-hover',
+            'data-[state=checked]:border-blue data-[state=checked]:bg-blue-deep data-[state=indeterminate]:border-blue data-[state=indeterminate]:bg-blue-deep',
+            'data-[state=checked]:hover:bg-blue-deep-hover',
             'disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-track disabled:data-[state=checked]:bg-gray-300',
             invalid && 'border-fail',
           )}

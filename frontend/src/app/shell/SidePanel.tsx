@@ -235,7 +235,9 @@ export function SidePanel({
         data-side={side}
         data-state={mode}
         className={cn(
-          'glass shell-panel absolute z-20 flex flex-col overflow-hidden rounded-panel',
+          // Прижата к шапке и футеру; левая — вплотную к навигации, правая — к краю экрана.
+          'glass shell-panel absolute z-20 flex flex-col overflow-hidden border-y-0',
+          side === 'left' ? 'border-l-0' : 'border-r-0',
           compact && 'z-30',
         )}
         style={{ left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
@@ -254,7 +256,7 @@ export function SidePanel({
           data-dragging={dragOffset !== 0 || undefined}
           className={cn(
             'glass shell-handle absolute z-20 grid touch-none place-items-center text-ink-2 focus-ring hover:text-blue',
-            side === 'left' ? 'rounded-l-none rounded-r-[12px] border-l-0' : 'rounded-l-[12px] rounded-r-none border-r-0',
+            side === 'left' ? 'border-l-0' : 'border-r-0',
             compact && 'z-30',
           )}
           data-density="thin"

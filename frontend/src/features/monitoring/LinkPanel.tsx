@@ -83,7 +83,7 @@ export function EventLog({ sim }: { sim: SimulationView | null }) {
       ) : (
         <ol className="grid gap-0.5">
           {events.map((e) => (
-            <li key={e.seq} className={cn('grid grid-cols-[4.25rem_minmax(0,1fr)] gap-2 rounded-[8px] px-1.5 py-1', e.late && 'bg-risk-bg')}>
+            <li key={e.seq} className={cn('grid grid-cols-[4.25rem_minmax(0,1fr)] gap-2 px-1.5 py-1', e.late && 'bg-risk-bg')}>
               <time className="type-mono text-ink-3 tabular-nums">{eventTimeText(e, sim?.start_at ?? null)}</time>
               <span className="text-[13px] leading-[18px]">
                 <span className={eventClass(e)}>{e.message}</span>

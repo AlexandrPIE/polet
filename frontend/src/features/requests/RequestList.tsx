@@ -24,7 +24,7 @@ export function RequestList({
   onSelect: (id: number) => void
 }) {
   return (
-    <ul aria-label="Заявки в порядке очереди" className="grid gap-2">
+    <ul aria-label="Заявки в порядке очереди" className="-mx-4 grid border-t border-sep">
       {items.map((r) => (
         <li key={r.id} className="relative">
           <RequestRowButton row={r} points={points} clockAt={clockAt} selected={r.id === selectedId} onSelect={onSelect} />
@@ -65,11 +65,9 @@ export function RequestRowButton({
       onClick={() => onSelect(r.id)}
       data-request-id={r.id}
       className={cn(
-        'grid w-full gap-0.5 rounded-card border px-3 py-2.5 text-left focus-ring',
-        'transition-[background,border-color,box-shadow] duration-(--dur-fast) ease-glass',
-        selected
-          ? 'border-blue bg-blue-soft shadow-[0_0_0_3px_var(--blue-ring)]'
-          : 'border-field-line bg-field hover:border-(--glass-line) hover:bg-field-strong',
+        'grid w-full gap-0.5 border-b border-sep px-4 py-3 text-left focus-ring',
+        'transition-[background,box-shadow] duration-(--dur-fast) ease-glass',
+        selected ? 'bg-blue-soft shadow-[inset_2px_0_0_var(--blue)]' : 'hover:bg-hover',
       )}
     >
       <span className="flex min-h-6 items-center gap-2.5">

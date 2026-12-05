@@ -78,8 +78,7 @@ export function QueueRoute() {
         <PanelBody>
           <PlanningTabs active="queue" />
           <PanelHeader
-            eyebrow="Планирование доставки"
-            title="Заявки"
+            title="Очередь"
             aside={
               queue.data ? (
                 <span className="rounded-pill bg-track px-2 py-[3px] text-[12px] leading-4 font-semibold text-ink-2 tabular-nums">

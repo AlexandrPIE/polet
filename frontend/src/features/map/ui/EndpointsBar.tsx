@@ -71,7 +71,7 @@ function EndpointSelect({
         aria-label={`${TITLE[which]}: ${name}. Изменить`}
         className={cn(
           cell,
-          'group w-full rounded-[inherit] outline-none focus-ring transition-[background] duration-(--dur-fast) ease-glass hover:bg-hover',
+          'group w-full outline-none focus-ring transition-[background] duration-(--dur-fast) ease-glass hover:bg-hover',
           'data-[state=open]:bg-hover',
         )}
       >

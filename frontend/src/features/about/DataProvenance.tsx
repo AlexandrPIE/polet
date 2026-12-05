@@ -81,7 +81,7 @@ function sourceColumns(): Column<Source>[] {
       cell: (s) => (
         <Lines>
           {s.url ? (
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue underline-offset-2 hover:underline focus-ring rounded-[4px]">
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue underline-offset-2 hover:underline focus-ring ">
               {s.name}
             </a>
           ) : (
@@ -91,7 +91,7 @@ function sourceColumns(): Column<Source>[] {
         </Lines>
       ),
     },
-    { key: 'used', header: 'Как используется в Polet', cell: (s) => <span className="text-ink-2">{s.used_for}</span> },
+    { key: 'used', header: 'Как используется в Тайге', cell: (s) => <span className="text-ink-2">{s.used_for}</span> },
     {
       key: 'kind',
       header: 'Дата · тип',

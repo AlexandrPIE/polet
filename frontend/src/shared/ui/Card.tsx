@@ -36,10 +36,10 @@ export function Card<T extends ElementType = 'div'>({
       data-selected={selected || undefined}
       className={cn(
         'grid gap-[7px] rounded-card border p-3 transition-[background,border-color,box-shadow,opacity] duration-(--dur-fast) ease-glass',
-        tone === 'alert' ? 'border-alert-card-line bg-alert-card-bg' : 'border-field-line bg-field',
-        interactive && 'cursor-pointer text-left focus-ring hover:border-(--glass-line) hover:bg-field-strong',
-        selected && 'border-blue bg-(image:--selected-gradient) shadow-[0_0_0_3px_var(--blue-ring)] hover:border-blue',
-        interactive && selected && 'focus-visible:shadow-[0_0_0_3px_var(--blue-ring),var(--focus-ring)]',
+        tone === 'alert' ? 'border-alert-card-line bg-alert-card-bg' : 'border-transparent bg-field',
+        interactive && 'cursor-pointer text-left focus-ring hover:bg-field-strong',
+        selected && 'border-blue bg-(image:--selected-gradient) shadow-[0_0_18px_rgba(52,104,196,0.25)] hover:border-blue',
+        interactive && selected && 'focus-visible:shadow-(--focus-ring)',
         dimmed && 'opacity-60',
         'aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
         className,

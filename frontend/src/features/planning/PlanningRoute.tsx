@@ -215,7 +215,7 @@ export function PlanningRoute() {
       <Slot name="left">
         <PanelBody>
           <PlanningTabs active="calc" />
-          <PanelHeader eyebrow="Планирование доставки" title={title} />
+          <PanelHeader title={title} />
           {notFound ? (
             <EmptyState
               icon={<FileQuestion aria-hidden className="size-5" />}

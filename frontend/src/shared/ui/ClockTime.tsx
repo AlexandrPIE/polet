@@ -24,7 +24,7 @@ export function ClockTime({ at, label, hint = true, className }: ClockTimeProps)
   const body = (
     <span
       tabIndex={hint ? 0 : undefined}
-      className={cn('inline-flex h-fit items-baseline gap-1.5 rounded-[6px] whitespace-nowrap', hint && 'focus-ring', className)}
+      className={cn('inline-flex h-fit items-baseline gap-1.5 whitespace-nowrap', hint && 'focus-ring', className)}
     >
       {missing ? (
         <span className="type-secondary text-ink-3">{NO_DATA}</span>

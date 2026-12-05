@@ -1,5 +1,5 @@
 /**
- * Обёртка над fetch для API Polet (ARCHITECTURE §12).
+ * Обёртка над fetch для API Тайги (ARCHITECTURE §12).
  *
  * - Пути и типы — из сгенерированного `schema.d.ts` (`npm run gen:api`).
  * - Ошибки приводятся к `ApiError` с полями единого формата

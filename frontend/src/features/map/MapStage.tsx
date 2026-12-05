@@ -2,9 +2,9 @@
  * Слой карты оболочки (AppShell рендерит его во весь экран под панелями и не размонтирует при переходах).
  *
  * Состав: 3D-карта MapLibre (MapCanvas) или, без WebGL, таблица точек; элементы свободной области
- * через слоты оболочки — блок А/Б и метка «Симуляция · точки условные» (`mapTop`), плашка отказа
- * подложки (`banner`), управление (`mapControls`), легенда (`mapLegend`), HUD (`mapHud`),
- * атрибуция (`mapAttribution`).
+ * через слоты оболочки — блок А/Б (`mapTop`), плашка отказа подложки (`banner`), управление (`mapControls`),
+ * легенда (`mapLegend`), HUD (`mapHud`), атрибуция (`mapAttribution`, в футере). Пометка «данные модельные,
+ * точки условные» — постоянно в футере оболочки.
  *
  * Что показывает карта — сцена (scene.tsx): по умолчанию из адреса и стора рабочего пространства,
  * панели уточняют её компонентом `<MapScene … />`.
@@ -26,7 +26,7 @@ import { MapAttribution } from './ui/MapAttribution'
 import { MapControls } from './ui/MapControls'
 import { RouteHud } from './ui/MapHud'
 import { MapLegend } from './ui/MapLegend'
-import { BasemapBanner, RouteNotices, SimulationLabel } from './ui/MapNotices'
+import { BasemapBanner, RouteNotices } from './ui/MapNotices'
 import { PointsTable } from './ui/PointsTable'
 
 export { MapStub } from './MapStub'
@@ -69,7 +69,6 @@ export function MapStage() {
 
       <Slot name="mapTop">
         <EndpointsBar scene={scene} points={points} />
-        <SimulationLabel />
         <RouteNotices route={route} showRoute={showRoute} />
       </Slot>
 

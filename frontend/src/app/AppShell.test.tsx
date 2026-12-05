@@ -89,9 +89,9 @@ describe('AppShell: панели и слоты', () => {
     renderShell()
     await screen.findByRole('button', { name: 'Кнопка слева' })
     const free = document.querySelector<HTMLElement>('[data-shell-free-area]')!
-    expect(free.style.left).toBe('444px')
+    expect(free.style.left).toBe('436px')
     expect(free.style.right).toBe('412px')
     act(() => panelsActions.collapse('left'))
-    expect(free.style.left).toBe('96px')
+    expect(free.style.left).toBe('92px')
   })
 })

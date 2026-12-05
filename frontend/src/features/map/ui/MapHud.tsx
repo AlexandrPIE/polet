@@ -22,7 +22,7 @@ export function HudFrame({ children, label = 'Состояние маршрут�
 export function HudBar({ value, muted = false }: { value: number | null; muted?: boolean }) {
   if (value === null) return null
   return (
-    <div className="h-1 overflow-hidden rounded-[2px] bg-track-strong" aria-hidden>
+    <div className="h-1 overflow-hidden bg-track-strong" aria-hidden>
       <i className={muted ? 'block h-full bg-ink-4' : 'block h-full bg-blue'} style={{ width: `${Math.round(value * 100)}%` }} />
     </div>
   )

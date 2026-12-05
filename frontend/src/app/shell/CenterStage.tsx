@@ -23,8 +23,8 @@ export function CenterStage({ present, geometry }: { present: boolean; geometry:
         hidden={!present}
         className="absolute z-20 flex justify-center *:max-h-full"
         style={{
-          top: geometry.contentTop,
-          bottom: geometry.contentBottom,
+          top: geometry.contentTop + 12,
+          bottom: geometry.contentBottom + 12,
           left: compact ? 12 : geometry.left.handleCollapsed.left + 12,
           right: 12,
         }}

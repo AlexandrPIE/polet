@@ -1,4 +1,4 @@
-"""Контракт API: все Pydantic-модели Polet (ARCHITECTURE §6, §9, §10, §12, §15).
+"""Контракт API: все Pydantic-модели Тайги (ARCHITECTURE §6, §9, §10, §12, §15).
 
 Соглашения, общие для всех моделей:
 
@@ -396,7 +396,7 @@ class Source(StrictModel):
     url: str | None
     license: str | None
     as_of: date | None
-    used_for: str = Field(description="Для чего используется в Polet, по-русски")
+    used_for: str = Field(description="Для чего используется в Тайге, по-русски")
 
 
 class UnitInfo(StrictModel):

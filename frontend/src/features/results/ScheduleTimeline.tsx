@@ -152,7 +152,7 @@ export function ScheduleTimeline({ rows, deadlineS, startAt, selectedKey, classN
                               role="img"
                               aria-label={text}
                               className={cn(
-                                'absolute top-1.5 bottom-1.5 min-w-[2px] rounded-[3px] focus-ring',
+                                'absolute top-1.5 bottom-1.5 min-w-[2px] focus-ring',
                                 PHASE_CLASS[p.kind],
                                 movement && row.key === selectedKey && 'bg-blue',
                               )}
@@ -166,7 +166,7 @@ export function ScheduleTimeline({ rows, deadlineS, startAt, selectedKey, classN
                   {/* границы циклов */}
                   {row.cycles.length > 1
                     ? row.cycles.slice(0, -1).map((c) => (
-                        <li key={`b-${c.index}`} aria-hidden className="absolute -top-0.5 -bottom-0.5 w-0.5 rounded bg-ink" style={{ left: pct(c.end_s) }} />
+                        <li key={`b-${c.index}`} aria-hidden className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-ink" style={{ left: pct(c.end_s) }} />
                       ))
                     : null}
                 </ul>
@@ -184,12 +184,12 @@ export function ScheduleTimeline({ rows, deadlineS, startAt, selectedKey, classN
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pl-[144px] text-[12px] leading-4 text-ink-2">
         {LEGEND.map((l) => (
           <span key={l.label} className="inline-flex items-center gap-1.5">
-            <span aria-hidden className={cn('inline-block h-2.5 w-4 rounded-[3px]', l.className)} />
+            <span aria-hidden className={cn('inline-block h-2.5 w-4 ', l.className)} />
             {l.label}
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="inline-block h-3 w-0.5 rounded bg-ink" />
+          <span aria-hidden className="inline-block h-3 w-0.5 bg-ink" />
           граница цикла
         </span>
         {isPresent(deadlineS) && deadlineS > 0 ? (

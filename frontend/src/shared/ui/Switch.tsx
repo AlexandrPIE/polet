@@ -34,8 +34,8 @@ export function Switch({ checked, onCheckedChange, label, description, disabled,
       className={cn(
         'relative inline-flex h-[22px] w-[38px] shrink-0 cursor-pointer items-center rounded-pill p-0.5 focus-ring',
         'bg-gray-300 transition-colors duration-(--dur-fast) ease-glass',
-        'hover:bg-(--ink-4) data-[state=checked]:bg-blue data-[state=checked]:hover:bg-blue-hover',
-        'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gray-300 disabled:data-[state=checked]:hover:bg-blue',
+        'hover:bg-(--ink-4) data-[state=checked]:bg-blue-deep data-[state=checked]:hover:bg-blue-deep-hover',
+        'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-gray-300 disabled:data-[state=checked]:hover:bg-blue-deep',
         invalid && 'ring-2 ring-fail',
       )}
     >

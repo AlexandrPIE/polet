@@ -48,7 +48,7 @@ export function QueueSummaryPanel({ points }: { points: readonly Point[] | undef
               <span className="type-label">Ближайший срок</span>
               <Link
                 to={`/requests/${nearest.id}`}
-                className="rounded-[6px] text-[13px] leading-[18px] font-semibold text-ink underline-offset-2 focus-ring hover:text-blue hover:underline"
+                className="text-[13px] leading-[18px] font-semibold text-ink underline-offset-2 focus-ring hover:text-blue hover:underline"
               >
                 № {nearest.id} · {nearest.cargo.name}
               </Link>

@@ -130,28 +130,28 @@ describe('отступы камеры', () => {
 
   it('обе закреплены при 1366×768 — свободная область макета (кадр 1)', () => {
     const p = selectCameraPadding({ ...base, left: 'pinned', right: 'pinned' })
-    expect(p).toEqual({ mode: 'wide', top: 76, bottom: 12, left: 444, right: 412 })
-    // ширина свободной области между панелями: 1366 − 420 − 412 = 534 px (DESIGN §2)
-    expect(1366 - (p.left - 24) - (p.right - 24) - 24).toBe(534)
+    expect(p).toEqual({ mode: 'wide', top: 48, bottom: 28, left: 436, right: 412 })
+    // ширина свободной области между панелями: 1366 − 436 − 412 = 518 px — блок А/Б (500) помещается
+    expect(1366 - p.left - p.right).toBe(518)
   })
 
   it('peek отступы не меняет', () => {
     const collapsed = selectCameraPadding({ ...base, left: 'collapsed', right: 'collapsed' })
     const peek = selectCameraPadding({ ...base, left: 'peek', right: 'peek' })
     expect(peek).toEqual(collapsed)
-    expect(collapsed.left).toBe(96)
-    expect(collapsed.right).toBe(24)
+    expect(collapsed.left).toBe(92)
+    expect(collapsed.right).toBe(28)
   })
 
   it('отсутствующая в режиме панель не учитывается', () => {
     const p = selectCameraPadding({ ...base, present: { ...base.present, right: false }, left: 'pinned', right: 'pinned' })
-    expect(p.right).toBe(24)
+    expect(p.right).toBe(28)
   })
 
   it('узкий экран < 900: панели — листы, камера их не учитывает', () => {
     const p = selectCameraPadding({ ...base, viewport: { width: 800, height: 700 }, left: 'pinned', right: 'collapsed' })
     expect(p.mode).toBe('compact')
-    expect(p.left).toBe(24)
+    expect(p.left).toBe(28)
   })
 })
 
@@ -172,7 +172,7 @@ describe('стор и подписка карты', () => {
 
     dispatch({ type: 'calculated' })
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(listener.mock.calls[0]?.[0]).toMatchObject({ left: 96, right: 24 })
+    expect(listener.mock.calls[0]?.[0]).toMatchObject({ left: 92, right: 28 })
 
     dispatch({ type: 'peek', side: 'left' })
     expect(usePanels.getState().left).toBe('peek')
@@ -180,7 +180,7 @@ describe('стор и подписка карты', () => {
 
     dispatch({ type: 'toggle', side: 'left' })
     expect(listener).toHaveBeenCalledTimes(2)
-    expect(listener.mock.calls[1]?.[0]).toMatchObject({ left: 444 })
+    expect(listener.mock.calls[1]?.[0]).toMatchObject({ left: 436 })
 
     usePanels.getState().setViewport({ width: 1100, height: 700 })
     expect(listener).toHaveBeenCalledTimes(3)

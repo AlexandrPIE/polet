@@ -12,15 +12,15 @@ const base =
   'focus-ring disabled:cursor-not-allowed aria-disabled:cursor-not-allowed'
 
 const variants: Record<ButtonVariant, string> = {
-  // Градиент #2F6BFF → #1D4ED8, белый текст, свечение --blue-glow (DESIGN §6)
+  // Холодный тёмно-синий, белый текст, синее свечение --blue-glow (DESIGN §6, версия 3)
   primary:
     'border-0 text-white bg-linear-to-b from-(--primary-from) to-(--primary-to) ' +
     'shadow-[var(--blue-glow),var(--primary-highlight)] ' +
-    'hover:from-(--blue-hover) hover:to-(--blue-hover) ' +
+    'hover:from-(--blue-deep-hover) hover:to-(--blue-deep-hover) ' +
     'active:shadow-(--primary-highlight) ' +
     'disabled:from-(--track-strong) disabled:to-(--track-strong) disabled:text-ink-3 disabled:shadow-none',
   secondary:
-    'border border-field-line bg-field text-ink hover:bg-white hover:border-(--glass-line) ' +
+    'border border-field-line bg-field text-ink hover:bg-field-strong hover:border-(--glass-line) ' +
     'disabled:bg-field disabled:text-ink-4 disabled:opacity-70',
   ghost: 'border border-transparent bg-transparent text-ink-2 hover:bg-hover hover:text-ink disabled:text-ink-4 disabled:bg-transparent',
   danger:
@@ -115,7 +115,7 @@ export function IconButton({
         base,
         variants[variant],
         size === 'm' ? 'size-9 rounded-field' : 'size-[46px] rounded-card',
-        pressed && 'bg-white text-blue shadow-lift',
+        pressed && 'bg-raised text-blue shadow-lift',
         className,
       )}
     >

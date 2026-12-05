@@ -1,21 +1,11 @@
 /**
- * Сообщения под блоком А/Б (DESIGN §4.2, §7): метка «Симуляция · точки условные» (всегда),
- * одинаковые пункты, загрузка и отсутствие дорожного маршрута с «Повторить», короткие подсказки.
+ * Сообщения под блоком А/Б (DESIGN §4.2, §7): одинаковые пункты, загрузка и отсутствие дорожного маршрута с «Повторить», короткие подсказки.
  * И плашка сверху: подложка недоступна.
  */
 import { RotateCcw } from 'lucide-react'
 import { Banner, Button } from '@/shared/ui'
 import { useMapRuntime } from '../runtime'
 import type { SceneRoute } from '../route'
-
-/** Метка «Симуляция · точки условные» — всегда на карте, янтарная (DESIGN §4.2). */
-export function SimulationLabel() {
-  return (
-    <span className="rounded-pill border border-sim-tag-line bg-sim-tag-bg px-2.5 py-1 text-[11px] leading-[15px] font-semibold whitespace-nowrap text-sim-tag-ink backdrop-blur-[10px]">
-      Симуляция · точки условные
-    </span>
-  )
-}
 
 export function RouteNotices({ route, showRoute }: { route: SceneRoute; showRoute: boolean }) {
   const notice = useMapRuntime((s) => s.notice)

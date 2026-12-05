@@ -163,7 +163,7 @@ export function buildMapStyle({ sources, palette: p, basemap, dem, satellite }: 
 
   return {
     version: 8,
-    name: 'Polet · Сумерки',
+    name: 'Тайга · Сумерки',
     ...(basemap ? { glyphs: sources.glyphs } : {}),
     sky: {
       'sky-color': p.skyTop,

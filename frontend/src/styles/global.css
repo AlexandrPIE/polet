@@ -24,6 +24,7 @@
   --color-field-strong: var(--field-strong);
   --color-field-line: var(--field-line);
   --color-sep: var(--sep);
+  --color-raised: var(--raised);
 
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -43,6 +44,8 @@
 
   --color-blue: var(--blue);
   --color-blue-hover: var(--blue-hover);
+  --color-blue-deep: var(--blue-deep);
+  --color-blue-deep-hover: var(--blue-deep-hover);
   --color-blue-bright: var(--blue-bright);
   --color-blue-soft: var(--blue-soft);
   --color-blue-ring: var(--blue-ring);
@@ -135,17 +138,17 @@
 
 /* ── Типографика DESIGN §5.4 ───────────────────────────────────── */
 @utility type-brand {
-  font: 800 19px/22px var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 18px/22px var(--font-display);
+  letter-spacing: -0.01em;
   color: var(--blue);
 }
 @utility type-panel-title {
-  font: 650 20px/26px var(--font-display);
-  letter-spacing: -0.015em;
+  font: 600 18px/24px var(--font-display);
+  letter-spacing: -0.01em;
 }
 @utility type-big {
-  font: 650 30px/34px var(--font-display);
-  letter-spacing: -0.025em;
+  font: 600 28px/32px var(--font-display);
+  letter-spacing: -0.02em;
 }
 @utility type-section {
   font: 600 15px/20px var(--font-sans);
@@ -165,7 +168,7 @@
   color: var(--ink-3);
 }
 @utility type-card-number {
-  font: 650 17px/22px var(--font-sans);
+  font: 600 17px/22px var(--font-sans);
 }
 @utility type-mono {
   font: 500 12px/18px var(--font-mono);
@@ -238,6 +241,9 @@
   body,
   #root {
     height: 100%;
+  }
+  :root {
+    color-scheme: dark;
   }
   body {
     margin: 0;
@@ -328,8 +334,8 @@
     transform: translateX(var(--panel-shift));
   }
   .shell-handle {
-    width: 20px;
-    height: 72px;
+    width: 16px;
+    height: 56px;
     cursor: pointer;
     transition:
       left var(--dur) var(--ease),

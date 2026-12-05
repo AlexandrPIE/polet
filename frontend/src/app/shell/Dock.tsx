@@ -24,13 +24,15 @@ interface Item {
 }
 
 const itemClass =
-  'grid w-[54px] justify-items-center gap-[3px] whitespace-nowrap tracking-[-0.01em] rounded-[13px] pt-2 pb-1.5 text-[10px] leading-3 font-[550] text-ink-2 focus-ring ' +
+  'relative grid w-16 justify-items-center gap-1 whitespace-nowrap pt-2.5 pb-2 text-[10.5px] leading-3 font-medium text-ink-3 focus-ring ' +
   'transition-[background,color,box-shadow] duration-(--dur-fast) ease-glass hover:bg-hover hover:text-ink'
-// Активный пункт получает aria-current="page" и оформляется по нему. className-функцию NavLink
-// не используем: Radix Slot (Tooltip asChild) склеивает className как строки. Активность считаем
-// сами — один режим занимает несколько адресов (ARCHITECTURE §13.1).
-const activeClass = 'aria-[current=page]:bg-white aria-[current=page]:text-blue aria-[current=page]:shadow-lift aria-[current=page]:hover:bg-white aria-[current=page]:hover:text-blue'
-const disabledClass = 'cursor-not-allowed text-ink-4 hover:bg-transparent hover:text-ink-4'
+// Активный пункт получает aria-current="page" и оформляется по нему: подложка холодного графита и синяя
+// черта у левого края. className-функцию NavLink не используем: Radix Slot (Tooltip asChild) склеивает
+// className как строки. Активность считаем сами — один режим занимает несколько адресов (ARCHITECTURE §13.1).
+const activeClass =
+  'aria-[current=page]:bg-raised aria-[current=page]:text-blue aria-[current=page]:shadow-[inset_2px_0_0_var(--blue)] ' +
+  'aria-[current=page]:hover:bg-raised aria-[current=page]:hover:text-blue'
+const disabledClass = 'cursor-not-allowed text-ink-4 opacity-70 hover:bg-transparent hover:text-ink-4'
 
 function DockItem({ item }: { item: Item }) {
   const content = (
@@ -69,7 +71,7 @@ const NO_FLIGHT = 'Мониторинг открывается для сохра
 const PLANNING_PATHS = ['/', '/requests/:id', '/requests/:id/plan', '/calc', '/orders/:id', '/plans/:id']
 
 /**
- * Навигация по режимам (DESIGN §2): Планирование · Журнал · Сценарии · Мониторинг; отдельно — О проекте.
+ * Навигация по режимам (DESIGN §2): Планирование · Журнал · Сценарии · Мониторинг; внизу колонки — О проекте.
  * «Сценарии» недоступны без сохранённого расчёта, «Мониторинг» — без расчёта или подтверждённого плана.
  * Id расчёта — из адреса, иначе последний сохранённый/открытый в рабочем пространстве (`useWorkspace().orderId`);
  * id подтверждённого плана — из адреса.
@@ -117,8 +119,9 @@ export function Dock({ compact }: { compact: boolean }) {
       <GlassPanel
         as="nav"
         aria-label="Режимы"
-        radius="bar"
-        className="absolute right-3 bottom-3 left-3 z-30 flex h-[60px] items-center justify-around px-1.5"
+        radius="none"
+        density="strong"
+        className="absolute inset-x-0 bottom-7 z-30 flex h-14 items-stretch justify-around border-x-0 border-b-0"
       >
         {[...items, about].map((i) => (
           <DockItem key={i.key} item={i} />
@@ -126,26 +129,21 @@ export function Dock({ compact }: { compact: boolean }) {
       </GlassPanel>
     )
   }
+  // Навигация — левый край сайдбара: от шапки до футера, вплотную к левой панели.
   return (
-    <>
-      <GlassPanel
-        as="nav"
-        aria-label="Режимы"
-        radius="bar"
-        className="absolute top-[76px] left-3 z-30 flex w-[60px] flex-col items-center gap-0.5 py-1.5"
-      >
+    <GlassPanel
+      radius="none"
+      density="strong"
+      className="absolute top-12 bottom-7 left-0 z-30 flex w-16 flex-col border-y-0 border-l-0 py-1"
+    >
+      <nav aria-label="Режимы" className="flex flex-col">
         {items.map((i) => (
           <DockItem key={i.key} item={i} />
         ))}
-      </GlassPanel>
-      <GlassPanel
-        as="nav"
-        aria-label="Справка"
-        radius="bar"
-        className="absolute bottom-3 left-3 z-30 flex w-[60px] flex-col items-center py-1.5"
-      >
+      </nav>
+      <nav aria-label="Справка" className="mt-auto flex flex-col border-t border-sep pt-1">
         <DockItem item={about} />
-      </GlassPanel>
-    </>
+      </nav>
+    </GlassPanel>
   )
 }

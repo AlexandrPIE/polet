@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bearingOf, boundsOf, cumulativeLengths, pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
+import { bearingOf, boundsOf, cumulativeLengths, headingAt, headingAtFraction, pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
 
 // На экваторе cos(широты) = 1: длины звеньев равны разнице координат.
 const L: LngLat[] = [
@@ -109,5 +109,30 @@ describe('камера', () => {
         [0, 0],
       ]),
     ).toBeCloseTo(180, 6)
+  })
+})
+
+describe('курс модели транспорта', () => {
+  // Г-образная линия: на север, затем на восток (у экватора, чтобы азимуты были ровными).
+  const L: LngLat[] = [
+    [0, 0],
+    [0, 0.01],
+    [0.01, 0.01],
+  ]
+
+  it('headingAt — азимут ближайшего звена', () => {
+    expect(headingAt(L, [0, 0.004])).toBeCloseTo(0, 3)
+    expect(headingAt(L, [0.006, 0.0101])).toBeCloseTo(90, 1)
+  })
+
+  it('headingAtFraction — по доле пути, повтор вершины пропускается', () => {
+    expect(headingAtFraction(L, 0.25)).toBeCloseTo(0, 3)
+    expect(headingAtFraction(L, 0.75)).toBeCloseTo(90, 1)
+    expect(headingAtFraction([[0, 0], [0, 0], [0.01, 0]], 0)).toBeCloseTo(90, 1)
+  })
+
+  it('вырожденная линия — нет курса', () => {
+    expect(headingAt([[1, 1]], [1, 1])).toBeNull()
+    expect(headingAtFraction([[1, 1], [1, 1]], 0.5)).toBeNull()
   })
 })

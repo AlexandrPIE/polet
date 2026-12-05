@@ -68,7 +68,7 @@ export function MapLegend({
             )
           ) : null}
           {showZones ? (
-            <Row swatch={<i className="block size-2.5 rounded-[3px] border border-dashed border-(--map-zone-line) bg-(--map-zone-hatch)" />}>
+            <Row swatch={<i className="block size-2.5 border border-dashed border-(--map-zone-line) bg-(--map-zone-hatch)" />}>
               Зона без связи · модель
             </Row>
           ) : null}

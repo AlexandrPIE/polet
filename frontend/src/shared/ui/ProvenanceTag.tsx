@@ -40,7 +40,7 @@ export function ProvenanceTag({ kind, source, asOf, note, className }: Provenanc
       tabIndex={hasTooltip ? 0 : undefined}
       aria-label={`${k.title}${kind === 'verified' && source ? `: ${source}` : ''}`}
       className={cn(
-        'inline-flex h-fit w-fit shrink-0 items-center rounded-[5px] border px-1.5 text-[11px] leading-[15px] font-[550] whitespace-nowrap focus-ring',
+        'inline-flex h-fit w-fit shrink-0 items-center border px-1.5 text-[11px] leading-[15px] font-[550] whitespace-nowrap focus-ring',
         k.className,
         className,
       )}
@@ -69,7 +69,7 @@ export function SimulationTag({ children = 'симуляция', className }: { 
   return (
     <span
       className={cn(
-        'inline-flex h-fit w-fit shrink-0 items-center rounded-[5px] border border-risk-line bg-risk-bg px-1.5 text-[11px] leading-[15px] font-[550] whitespace-nowrap text-risk',
+        'inline-flex h-fit w-fit shrink-0 items-center border border-risk-line bg-risk-bg px-1.5 text-[11px] leading-[15px] font-[550] whitespace-nowrap text-risk',
         className,
       )}
     >

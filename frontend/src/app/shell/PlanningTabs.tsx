@@ -35,9 +35,9 @@ export function PlanningTabs({ active, className }: { active: PlanningTab; class
             to={current ? pathname + search : lastUrl[t.key]}
             aria-current={current ? 'page' : undefined}
             className={cn(
-              'grid flex-1 place-items-center rounded-[7px] text-[13px] leading-[18px] font-[550] text-ink-2 focus-ring',
+              'grid flex-1 place-items-center text-[13px] leading-[18px] font-[550] text-ink-2 focus-ring',
               'transition-[background,color,box-shadow] duration-(--dur-fast) ease-glass hover:text-ink',
-              'aria-[current=page]:bg-white aria-[current=page]:text-ink aria-[current=page]:shadow-lift',
+              'aria-[current=page]:bg-raised aria-[current=page]:text-ink aria-[current=page]:shadow-lift',
             )}
           >
             {t.label}

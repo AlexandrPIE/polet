@@ -139,7 +139,7 @@ export function FlightPanel({ title, sim, display, speedup, onSpeedup, follow, o
                 key={step.status}
                 aria-current={step.state === 'current' ? 'step' : undefined}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-[8px] px-2 py-[3px] text-[13px] leading-[18px]',
+                  'flex items-center gap-2.5 px-2 py-[3px] text-[13px] leading-[18px]',
                   step.state === 'current' && 'bg-blue-soft font-semibold text-ink',
                   step.state === 'done' && 'text-ink-2',
                   step.state === 'todo' && 'text-ink-3',
@@ -149,8 +149,8 @@ export function FlightPanel({ title, sim, display, speedup, onSpeedup, follow, o
                   aria-hidden
                   className={cn(
                     'grid size-3.5 shrink-0 place-items-center rounded-full',
-                    step.state === 'done' && 'bg-blue text-white',
-                    step.state === 'current' && (step.status === 'stopped' ? 'bg-fail' : 'bg-blue') + ' shadow-[0_0_0_3px_var(--blue-ring)]',
+                    step.state === 'done' && 'bg-blue-deep text-white',
+                    step.state === 'current' && (step.status === 'stopped' ? 'bg-fail' : 'bg-blue-deep') + ' shadow-[0_0_0_3px_var(--blue-ring)]',
                     step.state === 'todo' && 'border border-gray-300 bg-field',
                   )}
                 >
@@ -181,7 +181,7 @@ export function FlightPanel({ title, sim, display, speedup, onSpeedup, follow, o
             <SectionTitle hint="По полученным событиям рейса">Заявки</SectionTitle>
             <ul className="grid gap-1">
               {requests.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2 rounded-[10px] border border-field-line bg-field px-2.5 py-1.5">
+                <li key={r.id} className="flex items-center justify-between gap-2 border border-field-line bg-field px-2.5 py-1.5">
                   <span className="min-w-0 truncate text-[13px] leading-[18px] text-ink">
                     <b className="font-semibold">№ {r.id}</b>
                     <span className="text-ink-2">

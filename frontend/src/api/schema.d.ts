@@ -2660,7 +2660,7 @@ export interface components {
             as_of: string | null;
             /**
              * Used For
-             * @description Для чего используется в Polet, по-русски
+             * @description Для чего используется в Тайге, по-русски
              */
             used_for: string;
         };
