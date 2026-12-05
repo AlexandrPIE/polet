@@ -6,14 +6,9 @@ import { Zap } from 'lucide-react'
 import type { Ref } from 'react'
 import type { Point } from '@/api/queries'
 import { cn } from '@/shared/lib/cn'
-import { MODE_NAME, type Mode } from '@/shared/ui'
+import { MODE_NAME, ModeIcon, type Mode } from '@/shared/ui'
 import type { LabelSide } from './labels'
 import type { PlannedMarkerSpec, PointClickMode, VehicleMarkerSpec } from './scene'
-import { VehicleModel } from './vehicles'
-
-/** Сторона модели транспорта на карте, px: в мониторинге и при прорисовке маршрута. */
-export const VEHICLE_MODEL_PX = 56
-export const ROUTE_MODEL_PX = 46
 
 /** Короткая подпись точки на карте: «Северная», «База снабжения». */
 export function shortPointName(p: Pick<Point, 'name' | 'role'>): string {
@@ -109,23 +104,18 @@ export function PointMarker({
   )
 }
 
-/** Маркер прорисовки маршрута: модель транспорта, повёрнутая по курсу (поворачивает маркер карты). */
+/** Маркер прорисовки маршрута: значок транспорта в белом круге с синим кольцом. */
 export function RouteVehicleMarker({ mode }: { mode: Mode }) {
   return (
-    <span role="img" aria-label={`${MODE_NAME[mode]} на маршруте`} className="block">
-      <VehicleModel mode={mode} size={ROUTE_MODEL_PX} />
+    <span role="img" aria-label={`${MODE_NAME[mode]} на маршруте`} className="polet-vehicle" data-size="s">
+      <ModeIcon mode={mode} size={16} />
     </span>
   )
 }
 
-/** Модель транспорта в мониторинге. Поворот по курсу (относительно севера карты) задаёт маркер; имя — у якоря подписи. */
-export function VehicleModelMarker({ spec }: { spec: VehicleMarkerSpec }) {
-  return <VehicleModel mode={spec.mode} size={VEHICLE_MODEL_PX} state={spec.state} />
-}
-
 /**
- * Якорь транспорта в мониторинге: имя для диктора и подпись («устарело · 38 с»), сама модель — в соседнем
- * маркере (`VehicleModelMarker`), выровненном по карте. Подпись — слева от маркера; у края свободной области или над легендой карта переносит её направо (`labelSide`).
+ * Маркер транспорта в мониторинге: актуальный или устаревший (связь потеряна).
+ * Подпись — слева от маркера; у края свободной области или над легендой карта переносит её направо (`labelSide`).
  */
 export function VehicleMarker({
   spec,
@@ -143,6 +133,7 @@ export function VehicleMarker({
       className="polet-vehicle"
       data-state={spec.state}
     >
+      <ModeIcon mode={spec.mode} size={18} />
       {spec.label ? (
         <span ref={labelRef} className="polet-marker-label glass-dark" data-side={labelSide}>
           {spec.label}

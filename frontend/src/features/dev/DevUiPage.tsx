@@ -7,7 +7,6 @@ import { Crosshair, Layers, Minus, Plus, RotateCcw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { MapStub } from '@/features/map/MapStage'
-import { VehicleModel } from '@/features/map/vehicles'
 import { cn } from '@/shared/lib/cn'
 import {
   formatCoords,
@@ -21,7 +20,6 @@ import {
 import {
   Banner,
   BottomSheet,
-  MODE_NAME,
   Button,
   Card,
   Checkbox,
@@ -143,7 +141,7 @@ export function DevUiPage() {
         <div className="mx-auto grid max-w-[1320px] gap-4 p-4 pb-16">
           {/* Управление витриной */}
           <GlassPanel as="header" radius="bar" className="sticky top-0 z-30 flex flex-wrap items-center gap-4 px-4 py-2.5">
-            <span className="type-brand">Тайга</span>
+            <span className="type-brand">Polet</span>
             <span className="type-section">Витрина дизайн-системы · /dev/ui</span>
             <div className="ml-auto flex flex-wrap items-center gap-4">
               <SegmentedControl
@@ -186,24 +184,6 @@ export function DevUiPage() {
               </span>
             </div>
           </div>
-
-          <Section title="Модели транспорта в симуляции" density="strong">
-            <div className="flex flex-wrap items-end gap-10 bg-map-land p-6">
-              {(['drone', 'car', 'helicopter'] as const).map((m) => (
-                <div key={m} className="grid justify-items-center gap-2 type-hint">
-                  <VehicleModel mode={m} size={140} />
-                  {MODE_NAME[m]}
-                </div>
-              ))}
-              {(['drone', 'car', 'helicopter'] as const).map((m) => (
-                <div key={`${m}-s`} className="grid justify-items-center gap-2 type-hint">
-                  <VehicleModel mode={m} size={56} />
-                  <VehicleModel mode={m} size={56} state="stale" />
-                  56 px · связь потеряна
-                </div>
-              ))}
-            </div>
-          </Section>
 
           <div className="grid grid-cols-[2fr_1fr] gap-4">
             <Section title="Кнопки">

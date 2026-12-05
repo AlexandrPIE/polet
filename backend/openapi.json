@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Тайга API",
+    "title": "Polet API",
     "description": "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт.",
     "version": "0.1.0"
   },
@@ -8000,7 +8000,7 @@
           "used_for": {
             "type": "string",
             "title": "Used For",
-            "description": "Для чего используется в Тайге, по-русски"
+            "description": "Для чего используется в Polet, по-русски"
           }
         },
         "additionalProperties": false,

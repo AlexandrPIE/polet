@@ -35,11 +35,11 @@ import {
   SOURCE,
   TERRAIN_EXAGGERATION,
 } from './config'
-import { headingAtFraction, pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
+import { pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
 import { useLabelSide } from './labels'
 import { addHatchImage, EMPTY_FC, HATCH_IMAGE, OVERLAY, setOverlayData, type OverlaySourceId } from './layers'
 import { maplibregl } from './maplibre'
-import { PlannedMarker, PointMarker, RouteVehicleMarker, VehicleMarker, VehicleModelMarker, ZoneLabel } from './markers'
+import { PlannedMarker, PointMarker, RouteVehicleMarker, VehicleMarker, ZoneLabel } from './markers'
 import { readMapPalette } from './palette'
 import type { SceneRoute } from './route'
 import {
@@ -316,7 +316,6 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
           drawLine(sliceLineByFraction(line, f))
           const at = pointAtFraction(line, f)
           if (at) routeVehicle.current?.setLngLat(at)
-          routeVehicle.current?.setRotation(headingAtFraction(line, f) ?? 0)
           useMapRuntime.setState({ progress: f })
         },
         () => {
@@ -447,20 +446,7 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
         </Marker>
       ))}
       {scene.vehicle ? (
-        <Marker
-          longitude={scene.vehicle.position[0]}
-          latitude={scene.vehicle.position[1]}
-          anchor="center"
-          rotation={scene.vehicle.heading ?? 0}
-          rotationAlignment="map"
-          pitchAlignment="viewport"
-          style={{ zIndex: 5 }}
-        >
-          <VehicleModelMarker spec={scene.vehicle} />
-        </Marker>
-      ) : null}
-      {scene.vehicle ? (
-        <Marker longitude={scene.vehicle.position[0]} latitude={scene.vehicle.position[1]} anchor="center" style={{ zIndex: 6 }}>
+        <Marker longitude={scene.vehicle.position[0]} latitude={scene.vehicle.position[1]} anchor="center" style={{ zIndex: 5 }}>
           <VehicleMarker spec={scene.vehicle} labelSide={vehicleSide} labelRef={vehicleLabel} />
         </Marker>
       ) : null}
@@ -470,7 +456,7 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
         </Marker>
       ) : null}
       {map && routeMarkerAt && !scene.vehicle && !override ? (
-        <ImperativeMarker map={map} at={routeMarkerAt} markerRef={routeVehicle} alignToMap>
+        <ImperativeMarker map={map} at={routeMarkerAt} markerRef={routeVehicle}>
           <RouteVehicleMarker mode={scene.mode} />
         </ImperativeMarker>
       ) : null}
@@ -486,21 +472,16 @@ function ImperativeMarker({
   map,
   at,
   markerRef,
-  alignToMap = false,
   children,
 }: {
   map: MaplibreMap
   at: LngLat
   markerRef: React.RefObject<MaplibreMarker | null>
-  /** Поворачиваться вместе с картой (модель транспорта, курс — `setRotation`). */
-  alignToMap?: boolean
   children: React.ReactNode
 }) {
   const element = useMemo(() => document.createElement('div'), [])
   useEffect(() => {
-    // Курс — относительно севера карты; модель не наклоняется с камерой, чтобы не сплющиваться в 3D.
-    const align = alignToMap ? ({ rotationAlignment: 'map', pitchAlignment: 'viewport' } as const) : {}
-    const mk = new maplibregl.Marker({ element, anchor: 'center', ...align }).setLngLat(at).addTo(map)
+    const mk = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat(at).addTo(map)
     mk.getElement().style.zIndex = '5'
     markerRef.current = mk
     return () => {

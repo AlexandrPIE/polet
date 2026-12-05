@@ -155,61 +155,32 @@ button.polet-pt[data-active] .polet-pt-label {
   left: 44px;
 }
 
-/*
- * Транспорт в симуляции: векторная модель (vehicles.tsx) в маркере, выровненном по карте и повёрнутом по курсу,
- * и отдельный якорь подписи `.polet-vehicle` (подпись остаётся горизонтальной). Воздушный транспорт отбрасывает
- * тень со смещением — он в воздухе; автомобиль — тень вплотную.
- */
-.polet-model {
-  display: block;
-  pointer-events: none;
-  filter: drop-shadow(0 0 6px var(--model-glow)) drop-shadow(6px 10px 3px var(--model-shadow));
-}
-.polet-model > svg {
-  display: block;
-  overflow: visible;
-}
-.polet-model[data-mode='car'] {
-  filter: drop-shadow(0 0 5px var(--model-glow)) drop-shadow(0 2px 2px var(--model-shadow));
-}
-.polet-model[data-state='stale'] {
-  filter: grayscale(1) brightness(0.75) drop-shadow(0 2px 2px var(--model-shadow));
-  opacity: 0.75;
-}
-.polet-spin {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: polet-spin 160ms linear infinite;
-}
-.polet-spin-rev {
-  animation-direction: reverse;
-}
-.polet-spin-slow {
-  animation-duration: 260ms;
-}
-.polet-model[data-state='stale'] .polet-spin {
-  animation-play-state: paused;
-}
-@keyframes polet-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Якорь подписи и имени для диктора: прозрачный квадрат размером с модель */
+/* Маркер транспорта: белый круг со значком и синим кольцом */
 .polet-vehicle {
   position: relative;
-  display: block;
-  width: 56px;
-  height: 56px;
-  pointer-events: none;
-}
-.polet-vehicle[data-state='stale']::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
+  background: var(--white);
+  color: var(--blue);
+  box-shadow:
+    0 0 0 3px var(--blue),
+    0 6px 16px var(--map-ground-shadow);
+}
+.polet-vehicle[data-size='s'] {
+  width: 30px;
+  height: 30px;
+}
+.polet-vehicle[data-state='stale'] {
+  background: var(--map-stale-fill);
+  color: var(--ink-4);
+  box-shadow:
+    0 0 0 3px var(--map-stale-ring),
+    0 6px 16px var(--map-ground-shadow);
   outline: 1.6px dashed var(--map-label);
+  outline-offset: 6px;
 }
 
 .polet-marker-label {

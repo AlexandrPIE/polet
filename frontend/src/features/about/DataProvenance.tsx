@@ -91,7 +91,7 @@ function sourceColumns(): Column<Source>[] {
         </Lines>
       ),
     },
-    { key: 'used', header: 'Как используется в Тайге', cell: (s) => <span className="text-ink-2">{s.used_for}</span> },
+    { key: 'used', header: 'Как используется в Polet', cell: (s) => <span className="text-ink-2">{s.used_for}</span> },
     {
       key: 'kind',
       header: 'Дата · тип',
