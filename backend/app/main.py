@@ -23,6 +23,7 @@ from app.data.reference import load_reference, load_request_seeds
 from app.services import orders as orders_service
 from app.services import requests as requests_service
 from app.services import routing
+from app.services import simulations as simulations_service
 from app.storage.db import init_db
 
 API_PREFIX = "/api"
@@ -43,6 +44,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Другая версия схемы БД — SchemaVersionError с просьбой удалить файл; сервер не стартует.
         init_db(settings.db_path)
+        # Симуляции, шедшие или стоявшие на паузе до перезапуска, → «Остановлена» с событием в журнале (§10).
+        simulations_service.stop_interrupted(settings)
         # Часы сценария (записываются при первом создании БД) и синтетические заявки 101–104, идемпотентно.
         requests_service.seed_demo(settings, request_seeds)
         # Снимок дорожных маршрутов (INSERT OR IGNORE) — демо работает без сети.

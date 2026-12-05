@@ -151,40 +151,11 @@ def test_unknown_route_is_not_found(client: TestClient) -> None:
     assert_error(client.get("/api/nope"), 404, "not_found")
 
 
-def test_stubs_answer_501_in_error_format(client: TestClient, reference: Reference) -> None:
-    inputs = demo_inputs(reference)
-    scenario = CalcInputs.model_validate(inputs).scenario_params().model_dump(mode="json")
-    selection = {
-        "forward": {"id": 101, "version": 1},
-        "return_choice": {"kind": "request", "id": 102, "version": 1},
-        "mode": "drone",
-        "start_at": None,
-        "scenario": scenario,
-    }
-    confirm = selection | {"accept_lateness": False, "idempotency_key": "key-12345678", "fingerprint": "abc"}
+def test_stubs_answer_501_in_error_format(client: TestClient) -> None:
     # Маршруты /routes/road, /calculate и /orders реализованы (T1B) — см. test_api.py, test_routing.py.
     calls = [
-        client.post("/api/orders/o1/simulation", json={"scenario_id": "s1", "speedup": 60}),
-        client.get("/api/simulations/m1"),
-        client.post("/api/simulations/m1/start"),
-        client.post("/api/simulations/m1/start", json={"speedup": 120}),
-        client.post("/api/simulations/m1/pause"),
-        client.post("/api/simulations/m1/resume"),
-        client.post("/api/simulations/m1/restart"),
-        client.post("/api/simulations/m1/connection", json={"state": "lost"}),
-        client.post("/api/requests/101/return-candidates", json={"mode": "drone", "start_at": None, "scenario": scenario}),
-        client.get("/api/requests/101/return-candidates", params={"mode": "drone"}),
-        client.get(
-            "/api/requests/101/return-candidates",
-            params={"mode": "car", "drone_id": "drone-5", "start_at": "2026-12-05T09:00:00+09:00", "weather_preset": "cautious"},
-        ),
-        client.post("/api/plans/preview", json=selection),
-        client.post("/api/plans/preview", json=selection | {"return_choice": {"kind": "empty"}}),
-        client.post("/api/plans", json=confirm),
-        client.get("/api/plans"),
-        client.get("/api/plans", params=[("status", "confirmed"), ("status", "in_progress")]),
-        client.get("/api/plans/1"),
-        client.post("/api/plans/1/cancel"),
+        # Симуляция расчёта и управление симуляциями реализованы (T2B) — см. test_simulation.py.
+        # Кандидаты, предпросмотр, подтверждение, список, чтение и отмена планов реализованы (T2D) — см. test_plans_api.py.
         client.post("/api/plans/1/simulation", json={"speedup": 60}),
         client.post("/api/orders/o1/requests"),
         client.post("/api/demo/reset"),

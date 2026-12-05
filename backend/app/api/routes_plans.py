@@ -1,13 +1,15 @@
 """Обратный груз, планы рейсов, сброс демо (ARCHITECTURE §15.5–15.7, §15.11, §12).
 
-Объявлены с моделями запроса и ответа; реализация — следующие задачи (сервис планов, симуляция плана).
+Логика — ``services/plans.py``. Симуляция плана и сброс демо пока отвечают 501 (следующие задачи).
 """
 
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, Path, Query, Response, status
 
+from app.api.deps import ReferenceDep, SettingsDep
 from app.api.errors import error_responses, not_implemented
+from app.api.routes_routes import OsrmTransportDep
 from app.domain.models import (
     Mode,
     PlanConfirm,
@@ -24,25 +26,33 @@ from app.domain.models import (
     SimulationView,
     WeatherPresetId,
 )
+from app.services import plans as plans_service
 
 router = APIRouter(tags=["plans"])
 
 RequestIdPath = Annotated[int, Path(ge=1, description="Номер прямой заявки")]
 PlanIdPath = Annotated[int, Path(ge=1, description="Номер плана")]
 
-PLANS_TASK = "«План рейса»"
-
 
 @router.post("/requests/{request_id}/return-candidates", responses=error_responses(404, 409, 422, 501))
-def find_return_candidates(request_id: RequestIdPath, body: ReturnCandidatesRequest) -> ReturnCandidates:
+def find_return_candidates(
+    request_id: RequestIdPath,
+    body: ReturnCandidatesRequest,
+    settings: SettingsDep,
+    reference: ReferenceDep,
+    transport: OsrmTransportDep,
+) -> ReturnCandidates:
     """Встречные открытые заявки Б → А для прямой заявки А → Б с вердиктом варианта «с грузом» для заданных
     транспорта, старта и условий. Порядок: on_time, late, restricted; внутри — порядок очереди."""
-    raise not_implemented(PLANS_TASK)
+    return plans_service.return_candidates(settings, reference, request_id, body, transport)
 
 
 @router.get("/requests/{request_id}/return-candidates", responses=error_responses(404, 409, 422, 501))
 def find_return_candidates_default(
     request_id: RequestIdPath,
+    settings: SettingsDep,
+    reference: ReferenceDep,
+    transport: OsrmTransportDep,
     mode: Annotated[Mode, Query()],
     drone_id: Annotated[
         str | None, Query(min_length=1, max_length=64, description="По умолчанию — defaults.plan_drone_id")
@@ -56,14 +66,19 @@ def find_return_candidates_default(
     ] = None,
 ) -> ReturnCandidates:
     """То же, что ``POST``, с условиями по умолчанию из справочника (инфраструктура — из точек)."""
-    raise not_implemented(PLANS_TASK)
+    return plans_service.return_candidates_default(
+        settings, reference, request_id, mode=mode, drone_id=drone_id, start_at=start_at,
+        weather_preset=weather_preset, transport=transport,
+    )
 
 
 @router.post("/plans/preview", responses=error_responses(404, 409, 422, 501))
-def preview_plan(body: PlanSelection) -> PlanPreview:
+def preview_plan(
+    body: PlanSelection, settings: SettingsDep, reference: ReferenceDep, transport: OsrmTransportDep
+) -> PlanPreview:
     """Два варианта плана (порожний и с обратным грузом), разница, кандидаты, условия подтверждения.
     Ничего не резервирует. Устаревшая версия заявки — 409 ``version_conflict``."""
-    raise not_implemented(PLANS_TASK)
+    return plans_service.preview_plan(settings, reference, body, transport)
 
 
 @router.post(
@@ -74,36 +89,46 @@ def preview_plan(body: PlanSelection) -> PlanPreview:
         200: {"model": PlanDetail, "description": "Повтор с тем же ключом и содержимым: тот же план"},
     },
 )
-def confirm_plan(body: PlanConfirm) -> PlanDetail:
+def confirm_plan(
+    body: PlanConfirm,
+    response: Response,
+    settings: SettingsDep,
+    reference: ReferenceDep,
+    transport: OsrmTransportDep,
+) -> PlanDetail:
     """Подтвердить план: в одной транзакции зарезервировать заявки и сохранить план со снимком расчёта.
 
     409: ``idempotency_conflict``, ``stale_preview``, ``plan_not_confirmable``, ``lateness_not_accepted``,
     ``request_unavailable`` (путь поля — ``forward`` или ``return_choice``), ``version_conflict``.
     """
-    raise not_implemented(PLANS_TASK)
+    detail, created = plans_service.confirm_plan(settings, reference, body, transport)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return detail
 
 
 @router.get("/plans", responses=error_responses(422, 501))
 def list_plans(
+    settings: SettingsDep,
     status_filter: Annotated[
         list[PlanStatus] | None, Query(alias="status", description="Повторяемый; по умолчанию — все")
     ] = None,
 ) -> list[PlanSummary]:
     """Список планов, новые первыми."""
-    raise not_implemented(PLANS_TASK)
+    return plans_service.list_plans(settings, status_filter)
 
 
 @router.get("/plans/{plan_id}", responses=error_responses(404, 422, 501))
-def get_plan(plan_id: PlanIdPath) -> PlanDetail:
+def get_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
     """Сохранённый план со снимком предпросмотра на момент подтверждения."""
-    raise not_implemented(PLANS_TASK)
+    return plans_service.get_plan(settings, plan_id)
 
 
 @router.post("/plans/{plan_id}/cancel", responses=error_responses(404, 409, 422, 501))
-def cancel_plan(plan_id: PlanIdPath) -> PlanDetail:
+def cancel_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
     """Отменить план до начала исполнения: заявки возвращаются в «Открыта». Начатый или завершённый план —
     409 ``plan_already_started``."""
-    raise not_implemented(PLANS_TASK)
+    return plans_service.cancel_plan(settings, plan_id)
 
 
 @router.post(
