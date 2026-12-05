@@ -11,7 +11,7 @@ from app.services import orders as orders_service
 router = APIRouter(tags=["calculation"])
 
 
-@router.post("/calculate", responses=error_responses(422, 501))
+@router.post("/calculate", responses=error_responses(422))
 def calculate(
     inputs: CalcInputs, reference: ReferenceDep, settings: SettingsDep, transport: OsrmTransportDep
 ) -> CalculationResult:

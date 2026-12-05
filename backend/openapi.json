@@ -199,16 +199,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "502": {
             "description": "Внешний сервис недоступен (`upstream_unavailable`)",
             "content": {
@@ -271,16 +261,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -300,7 +280,7 @@
           "orders"
         ],
         "summary": "List Orders",
-        "description": "Список заявок, новые изменения первыми: название, пункты, статус, время изменения,\nсводка последнего расчёта, последняя симуляция.",
+        "description": "Список расчётов, новые изменения первыми: название, пункты, статус, время изменения,\nсводка последнего расчёта, последняя симуляция.",
         "operationId": "list_orders",
         "responses": {
           "200": {
@@ -313,16 +293,6 @@
                   },
                   "type": "array",
                   "title": "Response List Orders"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -344,7 +314,7 @@
           "orders"
         ],
         "summary": "Create Order",
-        "description": "Создать заявку с базовым сценарием. ``calculate = true`` — проверить, рассчитать и сохранить.",
+        "description": "Создать расчёт с базовым сценарием. ``calculate = true`` — проверить, рассчитать и сохранить.",
         "operationId": "create_order",
         "requestBody": {
           "content": {
@@ -377,16 +347,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -406,7 +366,7 @@
           "orders"
         ],
         "summary": "Get Order",
-        "description": "Заявка со сценариями и результатами.",
+        "description": "Расчёт со сценариями и результатами.",
         "operationId": "get_order",
         "parameters": [
           {
@@ -444,16 +404,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -535,16 +485,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -562,7 +502,7 @@
           "orders"
         ],
         "summary": "Delete Order",
-        "description": "Удалить заявку со сценариями и симуляциями. Демо-заявку удалить нельзя — 409.",
+        "description": "Удалить расчёт со сценариями и симуляциями. Демо-расчёт удалить нельзя — 409.",
         "operationId": "delete_order",
         "parameters": [
           {
@@ -603,16 +543,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -696,16 +626,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -781,16 +701,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -810,7 +720,7 @@
           "orders"
         ],
         "summary": "Diff Scenarios",
-        "description": "Различающиеся входы двух сценариев (пути относительно ``CalcInputs``).",
+        "description": "Различающиеся входы двух сценариев (пути относительно ``CalcInputs``) и разности итогов дрона ``B − A``\n(``results``): время, стоимость, простой, итог с простоем, статусы проверки. ``null`` — нет данных хотя бы\nв одном сценарии.",
         "operationId": "diff_scenarios",
         "parameters": [
           {
@@ -874,16 +784,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -978,16 +878,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -1073,16 +963,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -1140,16 +1020,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1250,16 +1120,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -1327,16 +1187,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1437,16 +1287,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -1539,16 +1379,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -1626,16 +1456,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2116,7 +1936,7 @@
         ],
         "responses": {
           "201": {
-            "description": "Successful Response",
+            "description": "Заявки созданы из грузов расчёта",
             "content": {
               "application/json": {
                 "schema": {
@@ -2151,16 +1971,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2261,16 +2071,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2429,16 +2229,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -2511,16 +2301,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -2554,7 +2334,7 @@
         },
         "responses": {
           "201": {
-            "description": "Successful Response",
+            "description": "План подтверждён: заявки зарезервированы",
             "content": {
               "application/json": {
                 "schema": {
@@ -2585,16 +2365,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2686,16 +2456,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -2754,16 +2514,6 @@
           },
           "422": {
             "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2848,16 +2598,6 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "500": {
             "description": "Внутренняя ошибка (`internal`)",
             "content": {
@@ -2877,7 +2617,7 @@
           "plans"
         ],
         "summary": "Create Plan Simulation",
-        "description": "Создать симуляцию плана из снимка (одна на план; статус ``created``). Состояния заявок меняются по\nвидимым событиям симуляции (§15.7).",
+        "description": "Создать симуляцию плана из снимка (одна на план; статус ``created``) — 201. Повтор возвращает уже\nсозданную симуляцию — 200. Состояния заявок меняются по видимым событиям симуляции (§15.7).\n\n409 — план отменён или уже не «Подтверждён» без симуляции, транспорт плана не проходит проверку модели.",
         "operationId": "create_plan_simulation",
         "parameters": [
           {
@@ -2905,7 +2645,7 @@
         },
         "responses": {
           "201": {
-            "description": "Successful Response",
+            "description": "Симуляция плана создана (статус `created`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2944,8 +2684,8 @@
               }
             }
           },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2954,12 +2694,12 @@
               }
             }
           },
-          "500": {
-            "description": "Внутренняя ошибка (`internal`)",
+          "200": {
+            "description": "Симуляция плана уже есть: она же, ускорение из тела не применяется",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/SimulationView"
                 }
               }
             }
@@ -2982,16 +2722,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequestQueue"
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "Ещё не реализовано (`not_implemented`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4748,6 +4478,12 @@
             "type": "number",
             "minimum": 0.0,
             "title": "End S"
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Duration S",
+            "description": "Длительность фазы: end_s − start_s"
           }
         },
         "additionalProperties": false,
@@ -4755,9 +4491,11 @@
         "required": [
           "kind",
           "start_s",
-          "end_s"
+          "end_s",
+          "duration_s"
         ],
-        "title": "Phase"
+        "title": "Phase",
+        "description": "Фаза расписания. ``duration_s = end_s − start_s`` всегда выводится из границ: переданное значение\nпересчитывается, а снимки, сохранённые до появления поля, читаются без него."
       },
       "PlanComparison": {
         "properties": {
@@ -7335,6 +7073,52 @@
         "title": "RoadRoute",
         "description": "Дорожный маршрут или причина его отсутствия. При ``status != ok`` расстояние и геометрия — ``null``."
       },
+      "RubDelta": {
+        "properties": {
+          "a_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Rub"
+          },
+          "b_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Rub"
+          },
+          "delta_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Rub"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "a_rub",
+          "b_rub",
+          "delta_rub"
+        ],
+        "title": "RubDelta",
+        "description": "Денежный показатель дрона в сценариях A и B. ``delta_rub = b_rub − a_rub`` — только при обоих\nзначениях, иначе ``null``; одинаковые значения дают ``0``."
+      },
       "Scenario": {
         "properties": {
           "id": {
@@ -7442,6 +7226,9 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Count"
+          },
+          "results": {
+            "$ref": "#/components/schemas/ScenarioResultsDiff"
           }
         },
         "additionalProperties": false,
@@ -7450,10 +7237,11 @@
           "a_id",
           "b_id",
           "differences",
-          "count"
+          "count",
+          "results"
         ],
         "title": "ScenarioDiff",
-        "description": "Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``."
+        "description": "Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``: различия текущих входов и разности итогов дрона."
       },
       "ScenarioParams": {
         "properties": {
@@ -7484,6 +7272,98 @@
         "title": "ScenarioParams",
         "description": "Условия расчёта, общие для свободного расчёта и плана рейса: дрон, погода, инфраструктура,\nпереопределения транспорта. Автомобиль и вертолёт — единственные в справочнике."
       },
+      "ScenarioResultsDiff": {
+        "properties": {
+          "a_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "insufficient_data"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Status",
+            "description": "Статус проверки дрона в A; null — сценарий не рассчитан"
+          },
+          "b_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "insufficient_data"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Status",
+            "description": "Статус проверки дрона в B; null — сценарий не рассчитан"
+          },
+          "status_differs": {
+            "type": "boolean",
+            "title": "Status Differs",
+            "description": "Статусы дрона в A и B различаются (в т. ч. рассчитан только один)"
+          },
+          "a_result_matches_inputs": {
+            "type": "boolean",
+            "title": "A Result Matches Inputs"
+          },
+          "b_result_matches_inputs": {
+            "type": "boolean",
+            "title": "B Result Matches Inputs"
+          },
+          "last_forward_delivery": {
+            "$ref": "#/components/schemas/SecondsDelta",
+            "description": "Передача последнего места прямого груза"
+          },
+          "return_delivered": {
+            "$ref": "#/components/schemas/SecondsDelta",
+            "description": "Передача последнего места обратного груза"
+          },
+          "returned_to_base": {
+            "$ref": "#/components/schemas/SecondsDelta",
+            "description": "Возвращение на базу после последнего цикла"
+          },
+          "cost_total": {
+            "$ref": "#/components/schemas/RubDelta",
+            "description": "Стоимость перевозки"
+          },
+          "downtime_loss": {
+            "$ref": "#/components/schemas/RubDelta",
+            "description": "Потери от простоя"
+          },
+          "total_with_downtime": {
+            "$ref": "#/components/schemas/RubDelta",
+            "description": "Итог с простоем"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "a_status",
+          "b_status",
+          "status_differs",
+          "a_result_matches_inputs",
+          "b_result_matches_inputs",
+          "last_forward_delivery",
+          "return_delivered",
+          "returned_to_base",
+          "cost_total",
+          "downtime_loss",
+          "total_with_downtime"
+        ],
+        "title": "ScenarioResultsDiff",
+        "description": "Итоги дрона в двух сценариях и их разности ``B − A`` (положительная — в B дольше / позже / дороже).\n\nБерутся из сохранённых результатов сценариев так же, как их отдаёт ``OrderDetail``: результат, устаревший\nотносительно текущих входов, тоже участвует, признак — ``*_result_matches_inputs = false``.\nСценарий без результата — ``*_status = null`` и ``null`` во всех его значениях. Показатели — только при\nстатусе дрона «проходит» (D12), поэтому при другом статусе значения и разности — ``null``."
+      },
       "ScenarioUpdate": {
         "properties": {
           "inputs": {
@@ -7509,6 +7389,52 @@
         ],
         "title": "ScenarioUpdate",
         "description": "``PUT /api/orders/{id}/scenarios/{sid}``: новые входы сценария → пересчёт и сохранение."
+      },
+      "SecondsDelta": {
+        "properties": {
+          "a_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A S"
+          },
+          "b_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B S"
+          },
+          "delta_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "a_s",
+          "b_s",
+          "delta_s"
+        ],
+        "title": "SecondsDelta",
+        "description": "Показатель времени дрона в сценариях A и B. ``delta_s = b_s − a_s`` — только при обоих значениях,\nиначе ``null``; одинаковые значения дают ``0``."
       },
       "SimEvent": {
         "properties": {
@@ -9030,16 +8956,29 @@
               }
             ],
             "title": "Time Diff S"
+          },
+          "total_diff_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Diff Rub",
+            "description": "Итог с простоем минус итог автомобиля"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "cost_diff_rub",
-          "time_diff_s"
+          "time_diff_s",
+          "total_diff_rub"
         ],
         "title": "VsCar",
-        "description": "Разность с автомобилем: положительная — дороже / медленнее автомобиля.\n\n``time_diff_s`` — по ``last_forward_delivery_s``. Каждое поле — только при обоих значениях."
+        "description": "Разность с автомобилем: положительная — дороже / медленнее автомобиля.\n\n``time_diff_s`` — по ``last_forward_delivery_s``; ``total_diff_rub`` — по ``total_with_downtime_rub``\n(итог с простоем). Каждое поле — только при обоих значениях."
       },
       "Weather": {
         "properties": {

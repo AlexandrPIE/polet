@@ -305,7 +305,7 @@ RoadRoute      { status: "ok"|"not_found"|"snap_too_far"|"unavailable", distance
 
 Finding        { code, severity: "fail"|"insufficient"|"risk"|"info", message, data: {} }
 Phase          { kind: "prep"|"wait_forward"|"outbound"|"unload"|"site_charge"|"wait_return"|"load"|"inbound"|
-                       "handover"|"service", start_s, end_s }
+                       "handover"|"service", start_s, end_s, duration_s }   # duration_s = end_s − start_s, выводит сервер
 Cycle          { index, forward_units, forward_kg, return_units, return_kg, phases: [Phase], forward_delivered_s?,
                  site_departure_s, landed_s, return_delivered_s?, end_s, distance_m, cost_rub? }
 VehicleResult  { mode, vehicle_id, status: "pass"|"fail"|"insufficient_data", findings: [Finding],
@@ -315,11 +315,16 @@ VehicleResult  { mode, vehicle_id, status: "pass"|"fail"|"insufficient_data", fi
                  cost_total_rub?, cost_per_unit_rub?, load_factor_forward?, load_factor_return?,
                  deadline_met?, forward_late_s?, return_deadline_met?, return_late_s?,
                  downtime?: { applies, duration_min, rate_rub_per_min?, loss_rub? }, total_with_downtime_rub?,
-                 vs_car?: { cost_diff_rub?, time_diff_s? } }
+                 vs_car?: { cost_diff_rub?, time_diff_s?, total_diff_rub? } }
 CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
                     vehicles: { drone, car, helicopter }: VehicleResult,
                     recommendation: { mode?, reason }, break_even: { rate_rub_per_min?, note },
                     assumptions: [string] }
+ScenarioDiff   { differences: [{ path, a, b }], count, results: ScenarioResultsDiff }
+ScenarioResultsDiff { a_status?, b_status?, status_differs, a_result_matches_inputs, b_result_matches_inputs,
+                      last_forward_delivery, return_delivered, returned_to_base: SecondsDelta,
+                      cost_total, downtime_loss, total_with_downtime: RubDelta }      # итоги дрона
+SecondsDelta   { a_s?, b_s?, delta_s? }     RubDelta { a_rub?, b_rub?, delta_rub? }   # delta = B − A, только при обоих значениях
 ```
 
 `null` в любом результирующем поле означает «Нет данных» и никогда не заменяется нулём. `vs_car` и разности считаются только когда оба значения не `null`.
@@ -421,9 +426,9 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 
 ### 7.7. Сравнение, рекомендация, порог
 
-- `vs_car` — разность с автомобилем (положительная = дороже / медленнее автомобиля); только при обоих значениях.
+- `vs_car` — разность с автомобилем (положительная = дороже / медленнее автомобиля); только при обоих значениях. `vs_car.total_diff_rub` — разность итогов с простоем (`total_with_downtime_rub`), по тому же правилу знака.
 - `recommendation.mode` — вид транспорта с минимальным `total_with_downtime_rub` среди имеющих статус «проходит» и известный итог. Автомобиль может быть рекомендован, даже если дрон проходит проверку. Если кандидатов нет — `null` с причиной.
-- `break_even.rate_rub_per_min = (C_дрон − C_авто) / (T_авто − T_дрон)` в ₽/мин, где `T` — `last_forward_delivery_s / 60`. Считается, только если оба варианта проходят, дрон быстрее и дороже. Иначе `null` и пояснение («дрон и быстрее, и дешевле», «дрон медленнее» и т. п.).
+- `break_even.rate_rub_per_min = (C_дрон − C_авто) / (T_авто − T_дрон)` в ₽/мин, где `T` — `last_forward_delivery_s / 60`. Считается, только если оба варианта проходят, дрон быстрее и дороже. Иначе `null` и пояснение («дрон и быстрее, и дешевле», «дрон медленнее» и т. п.). Если порог не считается из-за статуса, причина называется по статусу: «не проходит проверку модели» (`fail`) или «не хватает данных» (`insufficient_data`).
 
 ### 7.8. Контрольный пример
 
@@ -476,6 +481,8 @@ CalculationResult { formula_version, calculated_at, resolved: ResolvedParams,
 - Расчёт: название, статус (`draft` | `calculated`), сценарии.
 - Сценарий `base` создаётся вместе с расчётом. `cautious` создаётся из `base`: копия входов + погода `cautious`. Дальше каждый сценарий редактируется независимо; при каждом изменении — пересчёт и сохранение.
 - `scenarios.diff_inputs(a, b)` возвращает список различающихся путей с обоими значениями — интерфейс подсветки не вычисляет.
+- `scenarios.diff_results(a, b)` — итоги дрона в обоих сценариях и разности `B − A` (`ScenarioDiff.results`): время доставки прямого и обратного груза, возвращение на базу, стоимость, потери от простоя, итог с простоем, статусы проверки. `null` у разности — нет значения хотя бы в одном сценарии. Устаревший результат участвует, как в `OrderDetail`, с флагом `*_result_matches_inputs = false`. Интерфейс разности не вычисляет.
+- При пересчёте сохранённого сценария и при создании осторожного из базового значения грузов и `downtime_applies`, равные значениям прошлого расчёта, сохраняют его метку происхождения (у демо — `synthetic`); изменённые получают `user_input`. У живого предпросмотра (`POST /calculate`) прошлого расчёта нет — грузы помечаются `user_input`.
 - Редактируемые в сравнении параметры (SPEC §9.5): погода, зарядка на площадке, вес прямого груза, вес и готовность обратного, скорости, тарифы.
 - Демо-расчёт создаётся при первом запуске с `seed_key = "demo-1"`; `ON CONFLICT(seed_key) DO NOTHING`. Пользовательские данные сиды не трогают.
 - Расчёт можно отправить в очередь (15.10): из его грузов создаются заявки.
@@ -576,7 +583,7 @@ CREATE UNIQUE INDEX plan_requests_one_active ON plan_requests(request_id) WHERE 
 | `POST /orders/{id}/calculate` | рассчитать и сохранить базовый сценарий |
 | `POST /orders/{id}/scenarios` | создать `cautious` из `base` |
 | `PUT /orders/{id}/scenarios/{sid}` | изменить входы сценария, пересчитать, сохранить |
-| `GET /orders/{id}/scenarios/diff?a&b` | различия входов двух сценариев |
+| `GET /orders/{id}/scenarios/diff?a&b` | различия входов и разности итогов дрона двух сценариев |
 | `POST /orders/{id}/simulation` | создать симуляцию: `{ scenario_id, speedup }` |
 | `GET /simulations/{id}` | текущее отображаемое состояние и журнал |
 | `POST /simulations/{id}/start` · `/pause` · `/resume` · `/restart` | управление |
@@ -913,7 +920,7 @@ PlanDetail    = PlanSummary + { preview: PlanPreview (снимок на моме
 
 Повторный запуск симуляции плана возвращает его заявки в «Назначена» и проигрывает рейс заново; в журнал пишется событие об этом. Остановка при перезапуске сервера состояния не откатывает.
 
-Уточнения реализации: повторный `POST /plans/{id}/simulation` возвращает уже созданную симуляцию (200); чтение очереди и планов само продвигает идущие симуляции планов, поэтому состояния заявок обновляются и без открытого мониторинга; план в `confirmed` с созданной, но не запущенной симуляцией отменяется вместе с ней; при повторном запуске с потерянной связью связь возвращается в «онлайн», скрытые события прежнего прохода отбрасываются.
+Уточнения реализации: повторный `POST /plans/{id}/simulation` возвращает уже созданную симуляцию (200; в OpenAPI объявлены 201 и 200 с `SimulationView`); чтение очереди и планов само продвигает идущие симуляции планов, поэтому состояния заявок обновляются и без открытого мониторинга; план в `confirmed` с созданной, но не запущенной симуляцией отменяется вместе с ней; при повторном запуске с потерянной связью связь возвращается в «онлайн», скрытые события прежнего прохода отбрасываются.
 
 ### 15.8. Контрольный сценарий
 

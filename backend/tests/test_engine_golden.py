@@ -137,7 +137,14 @@ def test_control_example_7_8_recommendation_and_break_even(demo: CalculationResu
     d = demo.vehicles.drone
     assert d.vs_car is not None and d.vs_car.cost_diff_rub == pytest.approx(8_115.35 - 5_186.60, abs=RUB)
     assert d.vs_car.time_diff_s == pytest.approx((27.20 - 43.28) * 60, abs=0.5)
-    assert demo.vehicles.car.vs_car is None
+    car = demo.vehicles.car
+    assert d.total_with_downtime_rub is not None and car.total_with_downtime_rub is not None
+    assert d.vs_car.total_diff_rub == pytest.approx(d.total_with_downtime_rub - car.total_with_downtime_rub, abs=RUB)
+    assert d.vs_car.total_diff_rub < 0  # с простоем дрон дешевле автомобиля
+    assert car.vs_car is None
+    for cycle in d.cycles or []:
+        for phase in cycle.phases:
+            assert phase.duration_s == pytest.approx(phase.end_s - phase.start_s)
     assert phase_kinds(d) == ["prep", "outbound", "unload", "wait_return", "load", "inbound", "handover", "service"]
     assert "return_wait" in codes(d)
     assert demo.formula_version == "1.0.0"

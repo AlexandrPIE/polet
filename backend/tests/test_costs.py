@@ -107,7 +107,11 @@ def test_vs_car() -> None:
     v2 = costs.vs_car(result(cost=None, t=300), result("car", cost=1000, t=900))
     assert (v2.cost_diff_rub, v2.time_diff_s) == (None, -600)
     v3 = costs.vs_car(result(), result("car", status="insufficient_data"))
-    assert (v3.cost_diff_rub, v3.time_diff_s) == (None, None)
+    assert (v3.cost_diff_rub, v3.time_diff_s, v3.total_diff_rub) == (None, None, None)
+    v4 = costs.vs_car(result(cost=1200, total=50_000), result("car", cost=1000, total=207_000))
+    assert v4.total_diff_rub == -157_000  # итог с простоем: дрон дешевле автомобиля
+    v5 = costs.vs_car(result(cost=None), result("car", total=207_000))
+    assert v5.total_diff_rub is None  # итог дрона неизвестен — не ноль
 
 
 def test_break_even_computed() -> None:
@@ -120,7 +124,7 @@ def test_break_even_computed() -> None:
     ("drone", "car", "fragment"),
     [
         (result(status="fail"), result("car"), "дрон не проходит"),
-        (result(), result("car", status="insufficient_data"), "автомобиль не проходит"),
+        (result(), result("car", status="insufficient_data"), "для автомобиля не хватает данных"),
         (result(status="fail"), result("car", status="fail"), "дрон и автомобиль"),
         (result(cost=None), result("car"), "стоимость перевозки неизвестна"),
         (result(cost=2000, t=900), result("car", cost=1000, t=600), "дрон не быстрее"),
@@ -132,6 +136,25 @@ def test_break_even_not_computed(drone: VehicleResult, car: VehicleResult, fragm
     be = costs.break_even(drone, car)
     assert be.rate_rub_per_min is None
     assert fragment in be.note
+
+
+@pytest.mark.parametrize(
+    ("drone_status", "car_status", "note"),
+    [
+        ("fail", "pass", "Порог не считается: дрон не проходит проверку модели"),
+        ("insufficient_data", "pass", "Порог не считается: для дрона не хватает данных"),
+        ("pass", "fail", "Порог не считается: автомобиль не проходит проверку модели"),
+        ("pass", "insufficient_data", "Порог не считается: для автомобиля не хватает данных"),
+        ("fail", "fail", "Порог не считается: дрон и автомобиль не проходят проверку модели"),
+        ("insufficient_data", "insufficient_data", "Порог не считается: для дрона и автомобиля не хватает данных"),
+        ("fail", "insufficient_data", "Порог не считается: дрон не проходит проверку модели, для автомобиля не хватает данных"),
+        ("insufficient_data", "fail", "Порог не считается: автомобиль не проходит проверку модели, для дрона не хватает данных"),
+    ],
+)
+def test_break_even_note_by_status(drone_status: str, car_status: str, note: str) -> None:
+    """«Мало данных» — не «не проходит проверку»: формулировка порога зависит от статуса."""
+    be = costs.break_even(result(status=drone_status), result("car", status=car_status))
+    assert (be.rate_rub_per_min, be.note) == (None, note)
 
 
 def test_recommendation_min_total() -> None:

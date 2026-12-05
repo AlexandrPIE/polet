@@ -38,7 +38,7 @@ RequestIdPath = Annotated[int, Path(ge=1, description="Номер прямой �
 PlanIdPath = Annotated[int, Path(ge=1, description="Номер плана")]
 
 
-@router.post("/requests/{request_id}/return-candidates", responses=error_responses(404, 409, 422, 501))
+@router.post("/requests/{request_id}/return-candidates", responses=error_responses(404, 409, 422))
 def find_return_candidates(
     request_id: RequestIdPath,
     body: ReturnCandidatesRequest,
@@ -51,7 +51,7 @@ def find_return_candidates(
     return plans_service.return_candidates(settings, reference, request_id, body, transport)
 
 
-@router.get("/requests/{request_id}/return-candidates", responses=error_responses(404, 409, 422, 501))
+@router.get("/requests/{request_id}/return-candidates", responses=error_responses(404, 409, 422))
 def find_return_candidates_default(
     request_id: RequestIdPath,
     settings: SettingsDep,
@@ -76,7 +76,7 @@ def find_return_candidates_default(
     )
 
 
-@router.post("/plans/preview", responses=error_responses(404, 409, 422, 501))
+@router.post("/plans/preview", responses=error_responses(404, 409, 422))
 def preview_plan(
     body: PlanSelection, settings: SettingsDep, reference: ReferenceDep, transport: OsrmTransportDep
 ) -> PlanPreview:
@@ -89,7 +89,8 @@ def preview_plan(
     "/plans",
     status_code=status.HTTP_201_CREATED,
     responses={
-        **error_responses(404, 409, 422, 501),
+        **error_responses(404, 409, 422),
+        201: {"description": "План подтверждён: заявки зарезервированы"},
         200: {"model": PlanDetail, "description": "Повтор с тем же ключом и содержимым: тот же план"},
     },
 )
@@ -111,7 +112,7 @@ def confirm_plan(
     return detail
 
 
-@router.get("/plans", responses=error_responses(422, 501))
+@router.get("/plans", responses=error_responses(422))
 def list_plans(
     settings: SettingsDep,
     status_filter: Annotated[
@@ -123,14 +124,14 @@ def list_plans(
     return plans_service.list_plans(settings, status_filter)
 
 
-@router.get("/plans/{plan_id}", responses=error_responses(404, 422, 501))
+@router.get("/plans/{plan_id}", responses=error_responses(404, 422))
 def get_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
     """Сохранённый план со снимком предпросмотра на момент подтверждения."""
     plan_simulation.advance_active_plans(settings)
     return plans_service.get_plan(settings, plan_id)
 
 
-@router.post("/plans/{plan_id}/cancel", responses=error_responses(404, 409, 422, 501))
+@router.post("/plans/{plan_id}/cancel", responses=error_responses(404, 409, 422))
 def cancel_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
     """Отменить план до начала исполнения: заявки возвращаются в «Открыта». Начатый или завершённый план —
     409 ``plan_already_started``."""
@@ -140,23 +141,27 @@ def cancel_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
 @router.post(
     "/plans/{plan_id}/simulation",
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(404, 409, 422, 501),
+    responses={
+        **error_responses(404, 409, 422),
+        201: {"description": "Симуляция плана создана (статус `created`)"},
+        200: {"model": SimulationView, "description": "Симуляция плана уже есть: она же, ускорение из тела не применяется"},
+    },
 )
 def create_plan_simulation(
     plan_id: PlanIdPath, body: PlanSimulationCreate, response: Response, settings: SettingsDep, reference: ReferenceDep
 ) -> SimulationView:
-    """Создать симуляцию плана из снимка (одна на план; статус ``created``). Состояния заявок меняются по
-    видимым событиям симуляции (§15.7)."""
-    # Симуляция плана уже есть — 200 и она же (ускорение из тела не применяется). 409 — план отменён или уже
-    # не «Подтверждён» без симуляции, транспорт плана не проходит проверку модели. (Описание в OpenAPI —
-    # контракт, поэтому подробности здесь, а не в docstring.)
+    """Создать симуляцию плана из снимка (одна на план; статус ``created``) — 201. Повтор возвращает уже
+    созданную симуляцию — 200. Состояния заявок меняются по видимым событиям симуляции (§15.7).
+
+    409 — план отменён или уже не «Подтверждён» без симуляции, транспорт плана не проходит проверку модели.
+    """
     view, created = plan_simulation.create_plan_simulation(settings, reference, plan_id, body.speedup)
     if not created:
         response.status_code = status.HTTP_200_OK
     return view
 
 
-@router.post("/demo/reset", responses=error_responses(501))
+@router.post("/demo/reset", responses=error_responses())
 def reset_demo(settings: SettingsDep, reference: ReferenceDep) -> RequestQueue:
     """Вернуть очередь и планы к исходному демо-состоянию (P1, §15.11). Ответ — очередь по умолчанию."""
     return demo_service.reset_demo(settings, reference)

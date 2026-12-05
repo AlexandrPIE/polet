@@ -2,9 +2,9 @@
 
 import pytest
 
-from app.domain import scenarios
-from app.domain.models import CalcInputs, OrderDraft, Reference
-from tests.engine_factories import weather_preset
+from app.domain import engine, scenarios
+from app.domain.models import CalcInputs, CalculationResult, OrderDraft, Reference
+from tests.engine_factories import make_resolved, weather_preset
 
 
 def demo_inputs(reference: Reference) -> CalcInputs:
@@ -111,3 +111,73 @@ def test_diff_numbers_by_value_and_drafts(reference: Reference) -> None:
     draft = OrderDraft(origin_id="base", destination_id="pad-east")
     diff = scenarios.diff_inputs(OrderDraft(origin_id="base"), draft)
     assert [(d.path, d.a, d.b) for d in diff] == [("destination_id", None, "pad-east")]
+
+
+# ---------------------------------------------------------------------------
+# Разности итогов дрона (diff_results)
+# ---------------------------------------------------------------------------
+
+
+def _calc(reference: Reference, weather: str) -> CalculationResult:
+    return engine.calculate(make_resolved(reference, weather=weather))
+
+
+def test_diff_results_demo_base_vs_cautious(reference: Reference) -> None:
+    base, cautious = _calc(reference, "favorable"), _calc(reference, "cautious")
+    diff = scenarios.diff_results(base, cautious, a_matches_inputs=True, b_matches_inputs=True)
+    a, b = base.vehicles.drone, cautious.vehicles.drone
+    assert (diff.a_status, diff.b_status, diff.status_differs) == ("pass", "pass", False)
+    assert diff.a_result_matches_inputs and diff.b_result_matches_inputs
+    pairs = [
+        (diff.last_forward_delivery.a_s, diff.last_forward_delivery.b_s, diff.last_forward_delivery.delta_s,
+         a.last_forward_delivery_s, b.last_forward_delivery_s),
+        (diff.returned_to_base.a_s, diff.returned_to_base.b_s, diff.returned_to_base.delta_s,
+         a.returned_to_base_s, b.returned_to_base_s),
+        (diff.return_delivered.a_s, diff.return_delivered.b_s, diff.return_delivered.delta_s,
+         a.return_delivered_s, b.return_delivered_s),
+        (diff.cost_total.a_rub, diff.cost_total.b_rub, diff.cost_total.delta_rub, a.cost_total_rub, b.cost_total_rub),
+        (diff.total_with_downtime.a_rub, diff.total_with_downtime.b_rub, diff.total_with_downtime.delta_rub,
+         a.total_with_downtime_rub, b.total_with_downtime_rub),
+    ]
+    for got_a, got_b, delta, want_a, want_b in pairs:
+        assert want_a is not None and want_b is not None
+        assert (got_a, got_b) == (want_a, want_b)
+        assert delta == pytest.approx(want_b - want_a)
+    assert a.downtime is not None and b.downtime is not None
+    assert diff.downtime_loss.delta_rub == b.downtime.loss_rub - a.downtime.loss_rub  # type: ignore[operator]
+    # Осторожная погода: дрон медленнее и дороже — разности положительные.
+    assert diff.cost_total.delta_rub is not None and diff.cost_total.delta_rub > 0
+    assert diff.last_forward_delivery.delta_s is not None and diff.last_forward_delivery.delta_s > 0
+
+
+def test_diff_results_scenario_without_result(reference: Reference) -> None:
+    base = _calc(reference, "favorable")
+    diff = scenarios.diff_results(base, None, a_matches_inputs=True, b_matches_inputs=True)
+    assert (diff.a_status, diff.b_status, diff.status_differs) == ("pass", None, True)
+    assert diff.b_result_matches_inputs is False  # результата нет — соответствовать нечему
+    assert diff.cost_total.a_rub == base.vehicles.drone.cost_total_rub
+    for metric in (diff.cost_total, diff.downtime_loss, diff.total_with_downtime):
+        assert (metric.b_rub, metric.delta_rub) == (None, None)
+    for seconds in (diff.last_forward_delivery, diff.returned_to_base, diff.return_delivered):
+        assert (seconds.b_s, seconds.delta_s) == (None, None)
+
+
+def test_diff_results_drone_fails_in_one_scenario(reference: Reference) -> None:
+    base, adverse = _calc(reference, "favorable"), _calc(reference, "adverse")
+    assert adverse.vehicles.drone.status == "fail"
+    diff = scenarios.diff_results(base, adverse, a_matches_inputs=True, b_matches_inputs=False)
+    assert (diff.a_status, diff.b_status, diff.status_differs) == ("pass", "fail", True)
+    assert (diff.a_result_matches_inputs, diff.b_result_matches_inputs) == (True, False)
+    assert diff.total_with_downtime.a_rub is not None
+    assert (diff.total_with_downtime.b_rub, diff.total_with_downtime.delta_rub) == (None, None)  # D12: не ноль
+    assert (diff.last_forward_delivery.b_s, diff.last_forward_delivery.delta_s) == (None, None)
+
+
+def test_diff_results_identical_scenarios_are_zero_not_null(reference: Reference) -> None:
+    base = _calc(reference, "favorable")
+    diff = scenarios.diff_results(base, base, a_matches_inputs=True, b_matches_inputs=True)
+    assert diff.status_differs is False
+    deltas = [diff.last_forward_delivery.delta_s, diff.returned_to_base.delta_s, diff.return_delivered.delta_s,
+              diff.cost_total.delta_rub, diff.downtime_loss.delta_rub, diff.total_with_downtime.delta_rub]
+    assert deltas == [0, 0, 0, 0, 0, 0]
+    assert all(d is not None for d in deltas)

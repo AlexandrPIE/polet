@@ -70,7 +70,7 @@ def _vehicle_result(mode: str, vehicle: Vehicle, distance_m: float | None, r: Re
             "completed_s": delivered + leg_s, "cost_total_rub": cost,
             "downtime": Downtime(applies=r.downtime_applies, duration_min=minutes, rate_rub_per_min=rate, loss_rub=loss),
             "total_with_downtime_rub": None if loss is None else cost + loss,
-            "vs_car": None if mode == "car" else VsCar(cost_diff_rub=None, time_diff_s=None),
+            "vs_car": None if mode == "car" else VsCar(cost_diff_rub=None, time_diff_s=None, total_diff_rub=None),
         },
     )
 
@@ -464,7 +464,14 @@ def test_diff_same_scenario_is_empty(api: TestClient, inputs: dict[str, Any]) ->
     detail = create(api, inputs)
     sid = detail["scenarios"][0]["id"]
     diff = api.get(f"/api/orders/{detail['id']}/scenarios/diff", params={"a": sid, "b": sid}).json()
-    assert diff == {"a_id": sid, "b_id": sid, "differences": [], "count": 0}
+    assert {k: diff[k] for k in ("a_id", "b_id", "differences", "count")} == {
+        "a_id": sid, "b_id": sid, "differences": [], "count": 0,
+    }
+    results = diff["results"]
+    assert (results["a_status"], results["b_status"], results["status_differs"]) == ("pass", "pass", False)
+    assert results["cost_total"]["delta_rub"] == 0 and results["last_forward_delivery"]["delta_s"] == 0
+    # У подменённого ядра нет времени возвращения на базу: null в обоих — и разность null, а не 0.
+    assert results["returned_to_base"] == {"a_s": None, "b_s": None, "delta_s": None}
 
 
 def test_null_vs_object_is_one_difference(api: TestClient, inputs: dict[str, Any]) -> None:
@@ -475,3 +482,112 @@ def test_null_vs_object_is_one_difference(api: TestClient, inputs: dict[str, Any
     diff = api.get(f"/api/orders/{oid}/scenarios/diff", params={"a": detail["scenarios"][0]["id"], "b": cautious["id"]}).json()
     rc = [d for d in diff["differences"] if d["path"].startswith("return_cargo")]
     assert rc == [{"path": "return_cargo", "a": inputs["return_cargo"], "b": None}]
+
+
+# ---------------------------------------------------------------------------
+# Настоящее ядро: разности итогов и происхождение грузов демо-расчёта
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def real_api(cache_settings: Settings) -> Iterator[TestClient]:
+    with TestClient(create_app(cache_settings)) as c:
+        yield c
+
+
+def _demo_with_cautious(client: TestClient) -> tuple[str, dict[str, Any], dict[str, Any]]:
+    demo = next(o for o in client.get("/api/orders").json() if o["is_demo"])
+    resp = client.post(f"/api/orders/{demo['id']}/scenarios")
+    assert resp.status_code == 201, resp.text
+    base, cautious = resp.json()["scenarios"]
+    return demo["id"], base, cautious
+
+
+def test_diff_results_demo_cautious(real_api: TestClient) -> None:
+    oid, base, cautious = _demo_with_cautious(real_api)
+    diff = real_api.get(f"/api/orders/{oid}/scenarios/diff", params={"a": base["id"], "b": cautious["id"]})
+    assert diff.status_code == 200, diff.text
+    results = diff.json()["results"]
+    a, b = base["result"]["vehicles"]["drone"], cautious["result"]["vehicles"]["drone"]
+    assert (results["a_status"], results["b_status"], results["status_differs"]) == ("pass", "pass", False)
+    assert results["a_result_matches_inputs"] and results["b_result_matches_inputs"]
+    assert results["cost_total"]["a_rub"] == a["cost_total_rub"] and results["cost_total"]["b_rub"] == b["cost_total_rub"]
+    assert results["cost_total"]["delta_rub"] == pytest.approx(b["cost_total_rub"] - a["cost_total_rub"])
+    assert results["cost_total"]["delta_rub"] > 0  # осторожная погода — дороже
+    assert results["total_with_downtime"]["delta_rub"] == pytest.approx(
+        b["total_with_downtime_rub"] - a["total_with_downtime_rub"]
+    )
+    assert results["downtime_loss"]["delta_rub"] == pytest.approx(b["downtime"]["loss_rub"] - a["downtime"]["loss_rub"])
+    assert results["returned_to_base"]["delta_s"] == pytest.approx(b["returned_to_base_s"] - a["returned_to_base_s"])
+    # Итог с простоем дрона против автомобиля — для фразы «на … ₽ дешевле автомобиля».
+    car = base["result"]["vehicles"]["car"]
+    assert a["vs_car"]["total_diff_rub"] == pytest.approx(a["total_with_downtime_rub"] - car["total_with_downtime_rub"])
+
+
+def test_diff_results_use_stale_result_like_order_detail(real_api: TestClient) -> None:
+    """Входы базового изменены без пересчёта: результат отдаётся, как в OrderDetail, с флагом несоответствия."""
+    oid, base, cautious = _demo_with_cautious(real_api)
+    changed = copy.deepcopy(base["inputs"])
+    changed["forward"]["weight_kg"] = 7
+    detail = real_api.put(f"/api/orders/{oid}", json={"draft": changed}).json()
+    assert detail["scenarios"][0]["result_matches_inputs"] is False
+    results = real_api.get(f"/api/orders/{oid}/scenarios/diff", params={"a": base["id"], "b": cautious["id"]}).json()["results"]
+    assert results["a_result_matches_inputs"] is False and results["b_result_matches_inputs"] is True
+    assert results["cost_total"]["a_rub"] == detail["scenarios"][0]["result"]["vehicles"]["drone"]["cost_total_rub"]
+
+
+def _provenance(scenario: dict[str, Any]) -> dict[str, str]:
+    return {path: p["kind"] for path, p in scenario["result"]["resolved"]["provenance_map"].items()}
+
+
+def test_saving_scenario_keeps_provenance_of_unchanged_cargo(real_api: TestClient) -> None:
+    oid, base, cautious = _demo_with_cautious(real_api)
+    cargo_paths = ["forward.weight_kg", "forward.units", "forward.ready_s", "forward.deadline_s",
+                   "return_cargo.weight_kg", "return_cargo.ready_s", "downtime_applies"]
+    assert {p: _provenance(base)[p] for p in cargo_paths} == dict.fromkeys(cargo_paths, "synthetic")
+    # Осторожный создан копией базового — метки грузов те же.
+    assert {p: _provenance(cautious)[p] for p in cargo_paths} == dict.fromkeys(cargo_paths, "synthetic")
+
+    # Изменили только ветер: грузы остаются synthetic, ветер — user_input.
+    windy = copy.deepcopy(cautious["inputs"])
+    windy["weather"]["wind_ms"] = 10
+    resp = real_api.put(f"/api/orders/{oid}/scenarios/{cautious['id']}", json={"inputs": windy})
+    assert resp.status_code == 200, resp.text
+    saved = _provenance(resp.json()["scenarios"][1])
+    assert {p: saved[p] for p in cargo_paths} == dict.fromkeys(cargo_paths, "synthetic")
+    assert saved["weather.wind_ms"] == "user_input"
+
+    # Изменили вес прямого груза и готовность обратного: только они становятся user_input.
+    heavier = copy.deepcopy(windy)
+    heavier["forward"]["weight_kg"] = 4.5
+    heavier["return_cargo"]["ready_after_min"] = 55
+    resp = real_api.put(f"/api/orders/{oid}/scenarios/{cautious['id']}", json={"inputs": heavier})
+    saved = _provenance(resp.json()["scenarios"][1])
+    assert saved["forward.weight_kg"] == "user_input" and saved["return_cargo.ready_s"] == "user_input"
+    assert saved["forward.units"] == "synthetic" and saved["return_cargo.weight_kg"] == "synthetic"
+
+    # Повторное сохранение тех же входов не меняет метки.
+    resp = real_api.put(f"/api/orders/{oid}/scenarios/{cautious['id']}", json={"inputs": heavier})
+    assert _provenance(resp.json()["scenarios"][1]) == saved
+    # Базовый сценарий не затронут.
+    assert real_api.get(f"/api/orders/{oid}").json()["scenarios"][0]["result"] == base["result"]
+
+
+def test_recalculating_base_keeps_provenance_of_unchanged_cargo(real_api: TestClient) -> None:
+    demo = next(o for o in real_api.get("/api/orders").json() if o["is_demo"])
+    base = real_api.get(f"/api/orders/{demo['id']}").json()["scenarios"][0]
+    inputs = copy.deepcopy(base["inputs"])
+    inputs["forward"]["units"] = 3
+    resp = real_api.post(f"/api/orders/{demo['id']}/calculate", json={"inputs": inputs})
+    assert resp.status_code == 200, resp.text
+    saved = _provenance(resp.json()["scenarios"][0])
+    assert saved["forward.units"] == "user_input"
+    assert saved["forward.weight_kg"] == "synthetic" and saved["return_cargo.weight_kg"] == "synthetic"
+
+
+def test_user_order_cargo_stays_user_input(real_api: TestClient, inputs: dict[str, Any]) -> None:
+    detail = create(real_api, inputs)
+    base = detail["scenarios"][0]
+    assert _provenance(base)["forward.weight_kg"] == "user_input"
+    cautious = real_api.post(f"/api/orders/{detail['id']}/scenarios").json()["scenarios"][1]
+    assert _provenance(cautious)["forward.weight_kg"] == "user_input"

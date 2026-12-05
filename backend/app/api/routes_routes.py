@@ -46,7 +46,7 @@ def get_air_route(reference: ReferenceDep, origin_id: PointIdQuery, destination_
     return build_air_route(origin, destination, reference.comm_zones, waypoints)
 
 
-@router.get("/road", responses=error_responses(422, 501, 502))
+@router.get("/road", responses=error_responses(422, 502))
 def get_road_route(
     reference: ReferenceDep,
     settings: SettingsDep,

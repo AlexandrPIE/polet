@@ -28,7 +28,7 @@ def _speedup(body: SimulationControlRequest | None) -> int | None:
 @router.post(
     "/orders/{order_id}/simulation",
     status_code=status.HTTP_201_CREATED,
-    responses=error_responses(404, 409, 422, 501),
+    responses=error_responses(404, 409, 422),
 )
 def create_simulation(
     order_id: OrderId, body: SimulationCreate, settings: SettingsDep, reference: ReferenceDep
@@ -40,37 +40,37 @@ def create_simulation(
     return service.create_order_simulation(settings, reference, order_id, body)
 
 
-@router.get("/simulations/{simulation_id}", responses=error_responses(404, 422, 501))
+@router.get("/simulations/{simulation_id}", responses=error_responses(404, 422))
 def get_simulation(simulation_id: SimulationId, settings: SettingsDep) -> SimulationView:
     """Текущее отображаемое состояние и видимый журнал. Перед ответом состояние продвигается ``advance``."""
     return service.get_simulation(settings, simulation_id)
 
 
-@router.post("/simulations/{simulation_id}/start", responses=error_responses(404, 409, 422, 501))
+@router.post("/simulations/{simulation_id}/start", responses=error_responses(404, 409, 422))
 def start_simulation(simulation_id: SimulationId, settings: SettingsDep, body: OptionalControl = None) -> SimulationView:
     """Запустить созданную симуляцию. Необязательное тело — ускорение."""
     return service.start_simulation(settings, simulation_id, _speedup(body))
 
 
-@router.post("/simulations/{simulation_id}/pause", responses=error_responses(404, 409, 422, 501))
+@router.post("/simulations/{simulation_id}/pause", responses=error_responses(404, 409, 422))
 def pause_simulation(simulation_id: SimulationId, settings: SettingsDep) -> SimulationView:
     """Пауза: модельное время останавливается."""
     return service.pause_simulation(settings, simulation_id)
 
 
-@router.post("/simulations/{simulation_id}/resume", responses=error_responses(404, 409, 422, 501))
+@router.post("/simulations/{simulation_id}/resume", responses=error_responses(404, 409, 422))
 def resume_simulation(simulation_id: SimulationId, settings: SettingsDep, body: OptionalControl = None) -> SimulationView:
     """Продолжить после паузы. Необязательное тело — новое ускорение."""
     return service.resume_simulation(settings, simulation_id, _speedup(body))
 
 
-@router.post("/simulations/{simulation_id}/restart", responses=error_responses(404, 409, 422, 501))
+@router.post("/simulations/{simulation_id}/restart", responses=error_responses(404, 409, 422))
 def restart_simulation(simulation_id: SimulationId, settings: SettingsDep, body: OptionalControl = None) -> SimulationView:
     """Начать заново с модельного времени 0 (в т. ч. после остановки при перезапуске сервера)."""
     return service.restart_simulation(settings, simulation_id, _speedup(body))
 
 
-@router.post("/simulations/{simulation_id}/connection", responses=error_responses(404, 409, 422, 501))
+@router.post("/simulations/{simulation_id}/connection", responses=error_responses(404, 409, 422))
 def set_simulation_connection(
     simulation_id: SimulationId, body: SimulationConnectionRequest, settings: SettingsDep
 ) -> SimulationView:

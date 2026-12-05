@@ -1,4 +1,4 @@
-"""Контракт API этапа 0: работающие маршруты, объявленные заглушки 501, единый формат ошибок, OpenAPI."""
+"""Контракт API: работающие маршруты, объявленные ответы, единый формат ошибок, OpenAPI."""
 
 import json
 from pathlib import Path
@@ -65,6 +65,7 @@ CONTRACT_SCHEMAS = {
     "PlanVariants", "PlanComparison", "PlanLateness", "PlanConfirmability", "ReturnCandidate", "ReturnCandidatesRequest",
     "ReturnCandidates", "PlanPreview", "PlanConfirm", "PlanSummary", "PlanDetail", "PlanSimulationCreate",
     "SimulationView", "SimulationSummary", "SimulationRequestState", "ErrorResponse",
+    "ScenarioDiff", "ScenarioResultsDiff", "SecondsDelta", "RubDelta", "VsCar", "Phase",
 }
 
 
@@ -196,6 +197,25 @@ def test_openapi_declares_all_contract_routes(client: TestClient) -> None:
     assert "HTTPValidationError" not in schema["components"]["schemas"]
     missing = CONTRACT_SCHEMAS - set(schema["components"]["schemas"])
     assert not missing, f"нет схем в OpenAPI: {sorted(missing)}"
+
+
+def test_openapi_responses_match_behaviour(client: TestClient) -> None:
+    """Объявленные ответы совпадают с фактическими: 501 нигде нет, повторы с 200 объявлены с моделью,
+    у свободного расчёта (``/orders``) слово «заявка» не используется (D17)."""
+    schema = client.app.openapi()  # type: ignore[attr-defined]
+    for path, methods in schema["paths"].items():
+        for method, op in methods.items():
+            assert "501" not in op["responses"], f"{method} {path}: объявлен 501, но маршрут реализован"
+            if path.startswith("/api/orders") and not path.endswith("/requests"):
+                assert "аявк" not in op.get("description", ""), f"{method} {path}: «заявка» вместо «расчёт»"
+    for path in ("/api/plans/{plan_id}/simulation", "/api/plans", "/api/orders/{order_id}/requests"):
+        responses = schema["paths"][path]["post"]["responses"]
+        assert {"200", "201"} <= set(responses), path
+        assert "$ref" in json.dumps(responses["200"]) and "$ref" in json.dumps(responses["201"]), path
+    diff = schema["components"]["schemas"]["ScenarioDiff"]
+    assert "results" in diff["required"]
+    assert set(schema["components"]["schemas"]["Phase"]["required"]) >= {"duration_s"}
+    assert set(schema["components"]["schemas"]["VsCar"]["required"]) >= {"total_diff_rub"}
 
 
 def test_openapi_file_is_up_to_date(tmp_path: Path) -> None:

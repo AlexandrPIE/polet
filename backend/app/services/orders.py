@@ -5,6 +5,10 @@
   различия входов — ``domain.scenarios.diff_inputs``.
 - Сценарий хранит текущие входы (черновик ``OrderDraft``), результат и входы, по которым получен результат
   (``result_inputs_json``): ``result_matches_inputs`` — совпадают ли они с текущими.
+- Происхождение грузов при пересчёте наследуется от прошлого результата того же сценария (у осторожного при
+  создании — от базового): неизменённое значение сохраняет метку (``synthetic`` у демо), изменённое —
+  ``user_input`` (``resolve.inherit_cargo_provenance``). Отдельного хранения не нужно: карта происхождения уже
+  лежит в сохранённом результате (``resolved.provenance_map``).
 - Расчёт выполняет то же ядро, что ``POST /calculate``: ``CalcInputs`` → ``resolve.from_calc_inputs`` →
   ``engine.calculate``. Ядро вызывается через модуль (``engine.calculate``), чтобы тесты могли его подменить.
 - Демо-расчёт (``seed_key = demo-1``, ``seed/demo_order.json``) создаётся при старте идемпотентно; если ядро
@@ -82,10 +86,21 @@ def calculate_inputs(
     transport: httpx.BaseTransport | None = None,
     prefix: str = "",
     cargo_provenance: Provenance = resolve.USER_INPUT,
+    previous: CalculationResult | None = None,
 ) -> CalculationResult:
-    """``CalcInputs`` → ``CalculationResult`` без сохранения (``POST /calculate`` и все операции расчётов)."""
+    """``CalcInputs`` → ``CalculationResult`` без сохранения (``POST /calculate`` и все операции расчётов).
+
+    ``previous`` — прошлый результат пересчитываемого сценария: грузы, которые не изменились, сохраняют его
+    метки происхождения (например, ``synthetic`` у демо-расчёта), изменённые получают ``user_input``.
+    """
     resolved = resolve.from_calc_inputs(
-        settings, reference, inputs, transport=transport, prefix=prefix, cargo_provenance=cargo_provenance
+        settings,
+        reference,
+        inputs,
+        transport=transport,
+        prefix=prefix,
+        cargo_provenance=cargo_provenance,
+        previous=previous.resolved if previous is not None else None,
     )
     return run_engine(resolved)
 
@@ -391,7 +406,7 @@ def calculate_order(
     if inputs is None:
         inputs = inputs_from_draft(base.inputs, "draft")
         prefix = "draft"
-    result = calculate_inputs(settings, reference, inputs, transport=transport, prefix=prefix)
+    result = calculate_inputs(settings, reference, inputs, transport=transport, prefix=prefix, previous=_result(base))
     return _save_result(settings, order_id, base.id, inputs, result, is_base=True)
 
 
@@ -437,7 +452,7 @@ def create_cautious_scenario(
     inputs = scenarios.make_cautious(
         CalcInputs.model_validate(base_row.result_inputs), scenarios.cautious_weather(reference.weather_presets)
     )
-    result = calculate_inputs(settings, reference, inputs, transport=transport, prefix="inputs")
+    result = calculate_inputs(settings, reference, inputs, transport=transport, prefix="inputs", previous=base.result)
     scenario_id = str(uuid.uuid4())
     now = repo.utc_now()
     data = _inputs_json(inputs)
@@ -469,7 +484,9 @@ def update_scenario(
     with connection(settings.db_path) as conn:
         _require_order(conn, order_id)
         scenario = _require_scenario(conn, order_id, scenario_id)
-    result = calculate_inputs(settings, reference, body.inputs, transport=transport, prefix="inputs")
+    result = calculate_inputs(
+        settings, reference, body.inputs, transport=transport, prefix="inputs", previous=_result(scenario)
+    )
     return _save_result(
         settings,
         order_id,
@@ -482,15 +499,20 @@ def update_scenario(
 
 
 def diff_scenarios(settings: Settings, order_id: str, a_id: str, b_id: str) -> ScenarioDiff:
-    """Различия текущих входов двух сценариев (пути относительно ``CalcInputs``)."""
+    """Различия текущих входов двух сценариев (пути относительно ``CalcInputs``) и разности итогов дрона.
+
+    Результаты берутся так же, как в ``OrderDetail``: сохранённый результат отдаётся и тогда, когда входы
+    изменены после расчёта (``result_matches_inputs = false``, флаг передаётся в ``results``).
+    """
     with connection(settings.db_path) as conn:
         _require_order(conn, order_id)
-        a = _require_scenario(conn, order_id, a_id)
-        b = _require_scenario(conn, order_id, b_id)
-    differences = scenarios.diff_inputs(
-        OrderDraft.model_validate(_normalized(a.inputs) or {}), OrderDraft.model_validate(_normalized(b.inputs) or {})
+        a = _scenario_model(_require_scenario(conn, order_id, a_id))
+        b = _scenario_model(_require_scenario(conn, order_id, b_id))
+    differences = scenarios.diff_inputs(a.inputs, b.inputs)
+    results = scenarios.diff_results(
+        a.result, b.result, a_matches_inputs=a.result_matches_inputs, b_matches_inputs=b.result_matches_inputs
     )
-    return ScenarioDiff(a_id=a.id, b_id=b.id, differences=differences, count=len(differences))
+    return ScenarioDiff(a_id=a.id, b_id=b.id, differences=differences, count=len(differences), results=results)
 
 
 # ---------------------------------------------------------------------------

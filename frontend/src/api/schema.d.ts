@@ -119,14 +119,14 @@ export interface paths {
         };
         /**
          * List Orders
-         * @description Список заявок, новые изменения первыми: название, пункты, статус, время изменения,
+         * @description Список расчётов, новые изменения первыми: название, пункты, статус, время изменения,
          *     сводка последнего расчёта, последняя симуляция.
          */
         get: operations["list_orders"];
         put?: never;
         /**
          * Create Order
-         * @description Создать заявку с базовым сценарием. ``calculate = true`` — проверить, рассчитать и сохранить.
+         * @description Создать расчёт с базовым сценарием. ``calculate = true`` — проверить, рассчитать и сохранить.
          */
         post: operations["create_order"];
         delete?: never;
@@ -144,7 +144,7 @@ export interface paths {
         };
         /**
          * Get Order
-         * @description Заявка со сценариями и результатами.
+         * @description Расчёт со сценариями и результатами.
          */
         get: operations["get_order"];
         /**
@@ -155,7 +155,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Order
-         * @description Удалить заявку со сценариями и симуляциями. Демо-заявку удалить нельзя — 409.
+         * @description Удалить расчёт со сценариями и симуляциями. Демо-расчёт удалить нельзя — 409.
          */
         delete: operations["delete_order"];
         options?: never;
@@ -214,7 +214,9 @@ export interface paths {
         };
         /**
          * Diff Scenarios
-         * @description Различающиеся входы двух сценариев (пути относительно ``CalcInputs``).
+         * @description Различающиеся входы двух сценариев (пути относительно ``CalcInputs``) и разности итогов дрона ``B − A``
+         *     (``results``): время, стоимость, простой, итог с простоем, статусы проверки. ``null`` — нет данных хотя бы
+         *     в одном сценарии.
          */
         get: operations["diff_scenarios"];
         put?: never;
@@ -624,8 +626,10 @@ export interface paths {
         put?: never;
         /**
          * Create Plan Simulation
-         * @description Создать симуляцию плана из снимка (одна на план; статус ``created``). Состояния заявок меняются по
-         *     видимым событиям симуляции (§15.7).
+         * @description Создать симуляцию плана из снимка (одна на план; статус ``created``) — 201. Повтор возвращает уже
+         *     созданную симуляцию — 200. Состояния заявок меняются по видимым событиям симуляции (§15.7).
+         *
+         *     409 — план отменён или уже не «Подтверждён» без симуляции, транспорт плана не проходит проверку модели.
          */
         post: operations["create_plan_simulation"];
         delete?: never;
@@ -1321,7 +1325,11 @@ export interface components {
             title?: string | null;
             draft?: components["schemas"]["OrderDraft"] | null;
         };
-        /** Phase */
+        /**
+         * Phase
+         * @description Фаза расписания. ``duration_s = end_s − start_s`` всегда выводится из границ: переданное значение
+         *     пересчитывается, а снимки, сохранённые до появления поля, читаются без него.
+         */
         Phase: {
             /**
              * Kind
@@ -1332,6 +1340,11 @@ export interface components {
             start_s: number;
             /** End S */
             end_s: number;
+            /**
+             * Duration S
+             * @description Длительность фазы: end_s − start_s
+             */
+            duration_s: number;
         };
         /**
          * PlanComparison
@@ -2284,6 +2297,19 @@ export interface components {
             provenance: components["schemas"]["Provenance"];
         };
         /**
+         * RubDelta
+         * @description Денежный показатель дрона в сценариях A и B. ``delta_rub = b_rub − a_rub`` — только при обоих
+         *     значениях, иначе ``null``; одинаковые значения дают ``0``.
+         */
+        RubDelta: {
+            /** A Rub */
+            a_rub: number | null;
+            /** B Rub */
+            b_rub: number | null;
+            /** Delta Rub */
+            delta_rub: number | null;
+        };
+        /**
          * Scenario
          * @description Сценарий расчёта: входы + результат.
          *
@@ -2317,7 +2343,7 @@ export interface components {
         };
         /**
          * ScenarioDiff
-         * @description Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``.
+         * @description Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``: различия текущих входов и разности итогов дрона.
          */
         ScenarioDiff: {
             /** A Id */
@@ -2328,6 +2354,7 @@ export interface components {
             differences: components["schemas"]["InputDifference"][];
             /** Count */
             count: number;
+            results: components["schemas"]["ScenarioResultsDiff"];
         };
         /**
          * ScenarioParams
@@ -2342,6 +2369,48 @@ export interface components {
             vehicle_overrides: components["schemas"]["VehicleOverrides"];
         };
         /**
+         * ScenarioResultsDiff
+         * @description Итоги дрона в двух сценариях и их разности ``B − A`` (положительная — в B дольше / позже / дороже).
+         *
+         *     Берутся из сохранённых результатов сценариев так же, как их отдаёт ``OrderDetail``: результат, устаревший
+         *     относительно текущих входов, тоже участвует, признак — ``*_result_matches_inputs = false``.
+         *     Сценарий без результата — ``*_status = null`` и ``null`` во всех его значениях. Показатели — только при
+         *     статусе дрона «проходит» (D12), поэтому при другом статусе значения и разности — ``null``.
+         */
+        ScenarioResultsDiff: {
+            /**
+             * A Status
+             * @description Статус проверки дрона в A; null — сценарий не рассчитан
+             */
+            a_status: ("pass" | "fail" | "insufficient_data") | null;
+            /**
+             * B Status
+             * @description Статус проверки дрона в B; null — сценарий не рассчитан
+             */
+            b_status: ("pass" | "fail" | "insufficient_data") | null;
+            /**
+             * Status Differs
+             * @description Статусы дрона в A и B различаются (в т. ч. рассчитан только один)
+             */
+            status_differs: boolean;
+            /** A Result Matches Inputs */
+            a_result_matches_inputs: boolean;
+            /** B Result Matches Inputs */
+            b_result_matches_inputs: boolean;
+            /** @description Передача последнего места прямого груза */
+            last_forward_delivery: components["schemas"]["SecondsDelta"];
+            /** @description Передача последнего места обратного груза */
+            return_delivered: components["schemas"]["SecondsDelta"];
+            /** @description Возвращение на базу после последнего цикла */
+            returned_to_base: components["schemas"]["SecondsDelta"];
+            /** @description Стоимость перевозки */
+            cost_total: components["schemas"]["RubDelta"];
+            /** @description Потери от простоя */
+            downtime_loss: components["schemas"]["RubDelta"];
+            /** @description Итог с простоем */
+            total_with_downtime: components["schemas"]["RubDelta"];
+        };
+        /**
          * ScenarioUpdate
          * @description ``PUT /api/orders/{id}/scenarios/{sid}``: новые входы сценария → пересчёт и сохранение.
          */
@@ -2349,6 +2418,19 @@ export interface components {
             inputs: components["schemas"]["CalcInputs"];
             /** Name */
             name?: string | null;
+        };
+        /**
+         * SecondsDelta
+         * @description Показатель времени дрона в сценариях A и B. ``delta_s = b_s − a_s`` — только при обоих значениях,
+         *     иначе ``null``; одинаковые значения дают ``0``.
+         */
+        SecondsDelta: {
+            /** A S */
+            a_s: number | null;
+            /** B S */
+            b_s: number | null;
+            /** Delta S */
+            delta_s: number | null;
         };
         /**
          * SimEvent
@@ -2878,13 +2960,19 @@ export interface components {
          * VsCar
          * @description Разность с автомобилем: положительная — дороже / медленнее автомобиля.
          *
-         *     ``time_diff_s`` — по ``last_forward_delivery_s``. Каждое поле — только при обоих значениях.
+         *     ``time_diff_s`` — по ``last_forward_delivery_s``; ``total_diff_rub`` — по ``total_with_downtime_rub``
+         *     (итог с простоем). Каждое поле — только при обоих значениях.
          */
         VsCar: {
             /** Cost Diff Rub */
             cost_diff_rub: number | null;
             /** Time Diff S */
             time_diff_s: number | null;
+            /**
+             * Total Diff Rub
+             * @description Итог с простоем минус итог автомобиля
+             */
+            total_diff_rub: number | null;
         };
         /**
          * Weather
@@ -3100,15 +3188,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
             /** @description Внешний сервис недоступен (`upstream_unavailable`) */
             502: {
                 headers: {
@@ -3160,15 +3239,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     list_orders: {
@@ -3191,15 +3261,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3242,15 +3303,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3307,15 +3359,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     update_order: {
@@ -3362,15 +3405,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3434,15 +3468,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     calculate_order: {
@@ -3489,15 +3514,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3563,15 +3579,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     diff_scenarios: {
@@ -3626,15 +3633,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     update_scenario: {
@@ -3682,15 +3680,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3760,15 +3749,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     get_simulation: {
@@ -3811,15 +3791,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3889,15 +3860,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     pause_simulation: {
@@ -3949,15 +3911,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4027,15 +3980,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     restart_simulation: {
@@ -4098,15 +4042,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     set_simulation_connection: {
@@ -4162,15 +4097,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4492,7 +4418,7 @@ export interface operations {
                     "application/json": components["schemas"]["RequestRow"][];
                 };
             };
-            /** @description Successful Response */
+            /** @description Заявки созданы из грузов расчёта */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4530,15 +4456,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4613,15 +4530,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     find_return_candidates: {
@@ -4678,15 +4586,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4754,15 +4653,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     list_plans: {
@@ -4804,15 +4694,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     confirm_plan: {
@@ -4837,7 +4718,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlanDetail"];
                 };
             };
-            /** @description Successful Response */
+            /** @description План подтверждён: заявки зарезервированы */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4875,15 +4756,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4934,15 +4806,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5009,15 +4872,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     create_plan_simulation: {
@@ -5036,7 +4890,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Симуляция плана уже есть: она же, ускорение из тела не применяется */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationView"];
+                };
+            };
+            /** @description Симуляция плана создана (статус `created`) */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5081,15 +4944,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     reset_demo: {
@@ -5112,15 +4966,6 @@ export interface operations {
             };
             /** @description Внутренняя ошибка (`internal`) */
             500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Ещё не реализовано (`not_implemented`) */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };

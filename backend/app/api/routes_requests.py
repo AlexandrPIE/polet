@@ -88,7 +88,8 @@ def cancel_request(settings: SettingsDep, request_id: RequestIdPath, body: Reque
     "/orders/{order_id}/requests",
     status_code=status.HTTP_201_CREATED,
     responses={
-        **error_responses(404, 409, 422, 501),
+        **error_responses(404, 409, 422),
+        201: {"description": "Заявки созданы из грузов расчёта"},
         200: {"model": list[RequestRow], "description": "Повторная отправка: уже созданные заявки"},
     },
 )

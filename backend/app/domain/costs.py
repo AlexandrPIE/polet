@@ -8,7 +8,16 @@ import math
 
 from app import units
 from app.domain.checks import MODE_NAMES, fmt_min, fmt_rub
-from app.domain.models import BreakEven, Downtime, Mode, Recommendation, Tariffs, VehicleResult, VsCar
+from app.domain.models import (
+    BreakEven,
+    Downtime,
+    Mode,
+    Recommendation,
+    Tariffs,
+    VehicleResult,
+    VehicleStatus,
+    VsCar,
+)
 
 DOWNTIME_MINUTES_DIGITS = 6
 """Минуты простоя округляются вверх после округления до 6 знаков: 1 800,000008 с — это 30 мин, а не 31
@@ -73,6 +82,7 @@ def vs_car(result: VehicleResult, car: VehicleResult) -> VsCar:
     return VsCar(
         cost_diff_rub=_diff(result.cost_total_rub, car.cost_total_rub),
         time_diff_s=_diff(result.last_forward_delivery_s, car.last_forward_delivery_s),
+        total_diff_rub=_diff(result.total_with_downtime_rub, car.total_with_downtime_rub),
     )
 
 
@@ -116,17 +126,28 @@ def recommend(results: Mapping[Mode, VehicleResult]) -> Recommendation:
     return Recommendation(mode=mode, reason=f"{MODE_NAMES[mode]}: наименьшие совокупные затраты — {parts}{tail}")
 
 
+def _not_passing_note(drone: VehicleStatus, car: VehicleStatus) -> str:
+    """Почему порог не считается, по статусам: «не проходит проверку модели» (``fail``) и «не хватает данных»
+    (``insufficient_data``) — разные причины, и текст их не смешивает."""
+    failed = [name for name, status in (("дрон", drone), ("автомобиль", car)) if status == "fail"]
+    no_data = [name for name, status in (("дрона", drone), ("автомобиля", car)) if status == "insufficient_data"]
+    parts: list[str] = []
+    if len(failed) == 2:
+        parts.append("дрон и автомобиль не проходят проверку модели")
+    elif failed:
+        parts.append(f"{failed[0]} не проходит проверку модели")
+    if no_data:
+        parts.append(f"для {' и '.join(no_data)} не хватает данных")
+    return "Порог не считается: " + ", ".join(parts)
+
+
 def break_even(drone: VehicleResult, car: VehicleResult) -> BreakEven:
     """Порог ставки простоя ``(C_дрон − C_авто) / (T_авто − T_дрон)``, ₽/мин; ``T`` — по последней доставке.
 
     Считается, только если оба проходят проверку, стоимости известны, дрон быстрее и дороже.
     """
-    if drone.status != "pass" and car.status != "pass":
-        return BreakEven(rate_rub_per_min=None, note="Порог не считается: дрон и автомобиль не проходят проверку модели")
-    if drone.status != "pass":
-        return BreakEven(rate_rub_per_min=None, note="Порог не считается: дрон не проходит проверку модели")
-    if car.status != "pass":
-        return BreakEven(rate_rub_per_min=None, note="Порог не считается: автомобиль не проходит проверку модели")
+    if drone.status != "pass" or car.status != "pass":
+        return BreakEven(rate_rub_per_min=None, note=_not_passing_note(drone.status, car.status))
     c_d, c_a = drone.cost_total_rub, car.cost_total_rub
     t_d, t_a = drone.last_forward_delivery_s, car.last_forward_delivery_s
     if c_d is None or c_a is None:

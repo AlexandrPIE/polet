@@ -1,5 +1,6 @@
 """Контракт моделей: проверки входов и разбор ошибок."""
 
+import copy
 from typing import Any
 
 from pydantic import ValidationError
@@ -156,3 +157,27 @@ def test_return_choice_discriminated(reference: Reference) -> None:
             "ready_at": "2026-12-05T09:40:00+09:00", "deadline_at": "2026-12-05T09:30:00+09:00",
             "priority": "routine", "causes_downtime": False, "downtime_rate_rub_per_min": None}}})
     assert _paths(exc.value) == {"return_choice.manual.request.deadline_at": "Срок должен быть позже готовности"}
+
+
+def test_snapshots_saved_before_new_fields_still_read(reference: Reference) -> None:
+    """Снимки расчётов и планов, записанные до ``Phase.duration_s`` и ``VsCar.total_diff_rub``, читаются,
+    а поля восстанавливаются из того, что в снимке уже есть."""
+    from app.domain import engine
+    from app.domain.models import CalculationResult, Phase
+    from tests.engine_factories import make_resolved
+
+    fresh = engine.calculate(make_resolved(reference)).model_dump(mode="json")
+    old = copy.deepcopy(fresh)
+    for mode in ("drone", "car", "helicopter"):
+        v = old["vehicles"][mode]
+        for cycle in v["cycles"] or []:
+            for phase in cycle["phases"]:
+                del phase["duration_s"]
+        if v["vs_car"] is not None:
+            del v["vs_car"]["total_diff_rub"]
+    restored = CalculationResult.model_validate(old)
+    assert restored.model_dump(mode="json") == fresh
+    assert CalculationResult.model_validate(fresh).model_dump(mode="json") == fresh  # новое поле — не «лишнее»
+    # Длительность всегда выводится из границ, переданное значение не принимается на веру.
+    assert Phase.model_validate({"kind": "prep", "start_s": 60, "end_s": 360, "duration_s": 5}).duration_s == 300
+    assert Phase(kind="unload", start_s=0, end_s=120).duration_s == 120

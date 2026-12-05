@@ -194,6 +194,10 @@ def _blank_to_none(value: str | None) -> str | None:
     return value or None
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
 OptionalText = Annotated[Annotated[str, Field(max_length=200)] | None, AfterValidator(_blank_to_none)]
 """Необязательный текст: пустая строка (после обрезки пробелов) равна ``null``."""
 
@@ -684,9 +688,20 @@ class Finding(StrictModel):
 
 
 class Phase(StrictModel):
+    """Фаза расписания. ``duration_s = end_s − start_s`` всегда выводится из границ: переданное значение
+    пересчитывается, а снимки, сохранённые до появления поля, читаются без него."""
+
     kind: PhaseKind
     start_s: NonNegative
     end_s: NonNegative
+    duration_s: NonNegative = Field(description="Длительность фазы: end_s − start_s")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _derive_duration(cls, data: Any) -> Any:
+        if isinstance(data, dict) and _is_number(data.get("start_s")) and _is_number(data.get("end_s")):
+            data = {**data, "duration_s": data["end_s"] - data["start_s"]}
+        return data
 
 
 class Cycle(StrictModel):
@@ -732,11 +747,13 @@ class Downtime(StrictModel):
 class VsCar(StrictModel):
     """Разность с автомобилем: положительная — дороже / медленнее автомобиля.
 
-    ``time_diff_s`` — по ``last_forward_delivery_s``. Каждое поле — только при обоих значениях.
+    ``time_diff_s`` — по ``last_forward_delivery_s``; ``total_diff_rub`` — по ``total_with_downtime_rub``
+    (итог с простоем). Каждое поле — только при обоих значениях.
     """
 
     cost_diff_rub: float | None
     time_diff_s: float | None
+    total_diff_rub: float | None = Field(description="Итог с простоем минус итог автомобиля")
 
 
 class VehicleResult(StrictModel):
@@ -779,6 +796,26 @@ class VehicleResults(StrictModel):
     drone: VehicleResult
     car: VehicleResult
     helicopter: VehicleResult
+
+    @model_validator(mode="before")
+    @classmethod
+    def _backfill_total_diff(cls, data: Any) -> Any:
+        """Снимки, сохранённые до появления ``vs_car.total_diff_rub``: поле восстанавливается из итогов с простоем
+        (то же правило, что ``costs.vs_car``), чтобы старые расчёты и планы читались без пересчёта."""
+        if not isinstance(data, dict) or not isinstance(data.get("car"), dict):
+            return data
+        car_total = data["car"].get("total_with_downtime_rub")
+        out = dict(data)
+        for mode in ("drone", "helicopter"):
+            result = data.get(mode)
+            if not isinstance(result, dict) or not isinstance(result.get("vs_car"), dict):
+                continue
+            if "total_diff_rub" in result["vs_car"]:
+                continue
+            own = result.get("total_with_downtime_rub")
+            diff = None if own is None or car_total is None else own - car_total
+            out[mode] = {**result, "vs_car": {**result["vs_car"], "total_diff_rub": diff}}
+        return out
 
 
 class Recommendation(StrictModel):
@@ -926,13 +963,54 @@ class InputDifference(StrictModel):
     b: Any
 
 
+class SecondsDelta(StrictModel):
+    """Показатель времени дрона в сценариях A и B. ``delta_s = b_s − a_s`` — только при обоих значениях,
+    иначе ``null``; одинаковые значения дают ``0``."""
+
+    a_s: float | None
+    b_s: float | None
+    delta_s: float | None
+
+
+class RubDelta(StrictModel):
+    """Денежный показатель дрона в сценариях A и B. ``delta_rub = b_rub − a_rub`` — только при обоих
+    значениях, иначе ``null``; одинаковые значения дают ``0``."""
+
+    a_rub: float | None
+    b_rub: float | None
+    delta_rub: float | None
+
+
+class ScenarioResultsDiff(StrictModel):
+    """Итоги дрона в двух сценариях и их разности ``B − A`` (положительная — в B дольше / позже / дороже).
+
+    Берутся из сохранённых результатов сценариев так же, как их отдаёт ``OrderDetail``: результат, устаревший
+    относительно текущих входов, тоже участвует, признак — ``*_result_matches_inputs = false``.
+    Сценарий без результата — ``*_status = null`` и ``null`` во всех его значениях. Показатели — только при
+    статусе дрона «проходит» (D12), поэтому при другом статусе значения и разности — ``null``.
+    """
+
+    a_status: VehicleStatus | None = Field(description="Статус проверки дрона в A; null — сценарий не рассчитан")
+    b_status: VehicleStatus | None = Field(description="Статус проверки дрона в B; null — сценарий не рассчитан")
+    status_differs: bool = Field(description="Статусы дрона в A и B различаются (в т. ч. рассчитан только один)")
+    a_result_matches_inputs: bool
+    b_result_matches_inputs: bool
+    last_forward_delivery: SecondsDelta = Field(description="Передача последнего места прямого груза")
+    return_delivered: SecondsDelta = Field(description="Передача последнего места обратного груза")
+    returned_to_base: SecondsDelta = Field(description="Возвращение на базу после последнего цикла")
+    cost_total: RubDelta = Field(description="Стоимость перевозки")
+    downtime_loss: RubDelta = Field(description="Потери от простоя")
+    total_with_downtime: RubDelta = Field(description="Итог с простоем")
+
+
 class ScenarioDiff(StrictModel):
-    """Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``."""
+    """Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``: различия текущих входов и разности итогов дрона."""
 
     a_id: Id
     b_id: Id
     differences: list[InputDifference]
     count: int = Field(ge=0)
+    results: ScenarioResultsDiff
 
 
 # ---------------------------------------------------------------------------

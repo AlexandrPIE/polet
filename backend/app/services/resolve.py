@@ -348,6 +348,54 @@ def legs_from_calc_inputs(inputs: CalcInputs) -> tuple[LegCargo, LegCargo | None
     return forward, back
 
 
+_MISSING = object()
+
+
+def _is_cargo_path(path: str) -> bool:
+    """Пути, происхождение которых задаёт ``forward_provenance`` (а не сравнение со справочником)."""
+    return path.startswith(("forward.", "return_cargo.")) or path == "downtime_applies"
+
+
+def _value_at(resolved: ResolvedParams, path: str) -> Any:
+    node: Any = resolved
+    for part in path.split("."):
+        if node is None or not hasattr(node, part):
+            return _MISSING
+        node = getattr(node, part)
+    return node
+
+
+def inherit_cargo_provenance(resolved: ResolvedParams, previous: ResolvedParams | None) -> ResolvedParams:
+    """Происхождение грузов и признака простоя при пересчёте сохранённого сценария.
+
+    Значение, равное значению прошлого расчёта (``previous``), сохраняет его метку (например, ``synthetic`` у
+    демо-расчёта); изменённое или новое остаётся с меткой, которую дала сборка (``user_input``). Остальные пути
+    (погода, инфраструктура, транспорт, ставка простоя) и так вычисляются сравнением со справочником.
+    """
+    if previous is None:
+        return resolved
+    updated = dict(resolved.provenance_map)
+    for path in resolved.provenance_map:
+        if not _is_cargo_path(path) or path not in previous.provenance_map:
+            continue
+        if _same_value(_value_at(resolved, path), _value_at(previous, path)):
+            updated[path] = previous.provenance_map[path]
+    return resolved.model_copy(update={"provenance_map": updated})
+
+
+def _same_value(a: Any, b: Any) -> bool:
+    """Равенство значений входа: числа — по значению (``6`` и ``6.0`` равны), остальное — тип и значение."""
+    if a is _MISSING or b is _MISSING:
+        return False
+
+    def number(x: Any) -> bool:
+        return isinstance(x, int | float) and not isinstance(x, bool)
+
+    if number(a) and number(b):
+        return bool(a == b)
+    return type(a) is type(b) and bool(a == b)
+
+
 def from_calc_inputs(
     settings: Settings,
     reference: Reference,
@@ -356,8 +404,13 @@ def from_calc_inputs(
     transport: httpx.BaseTransport | None = None,
     prefix: str = "",
     cargo_provenance: Provenance = USER_INPUT,
+    previous: ResolvedParams | None = None,
 ) -> ResolvedParams:
-    """``CalcInputs`` → ``ResolvedParams``: проверка ссылок (422 с путями ``<prefix>.<поле>``), маршруты, сборка."""
+    """``CalcInputs`` → ``ResolvedParams``: проверка ссылок (422 с путями ``<prefix>.<поле>``), маршруты, сборка.
+
+    ``previous`` — вход прошлого расчёта того же сценария: неизменённые грузы сохраняют его происхождение
+    (``inherit_cargo_provenance``).
+    """
     check_refs(
         reference,
         origin_id=inputs.origin_id,
@@ -368,7 +421,7 @@ def from_calc_inputs(
     origin, destination = resolve_points(reference, inputs.origin_id, inputs.destination_id, prefix)
     air, road = routes_for(settings, reference, origin, destination, transport)
     forward, back = legs_from_calc_inputs(inputs)
-    return build_resolved(
+    resolved = build_resolved(
         reference,
         origin=origin,
         destination=destination,
@@ -382,3 +435,4 @@ def from_calc_inputs(
         forward_provenance=cargo_provenance,
         prefix=prefix,
     )
+    return inherit_cargo_provenance(resolved, previous)
