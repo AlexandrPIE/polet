@@ -9,7 +9,7 @@
  *   к плану рейса. Неполное происшествие в план не попадает: заявки ещё нет.
  */
 import { Send, Siren, X } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useIsMutating, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { isApiError } from '@/api/client'
@@ -17,7 +17,7 @@ import type { Point } from '@/api/queries'
 import { useAiStatus } from '@/features/ai/api'
 import { CARGO_KIND_TEXT } from '@/features/requests/display'
 import { cn } from '@/shared/lib/cn'
-import { formatAt, formatAtDate } from '@/shared/lib/format'
+import { formatAt } from '@/shared/lib/format'
 import {
   Banner,
   Button,
@@ -48,14 +48,17 @@ import {
   useUpdateIncidentFields,
   type IncidentDetail,
 } from './api'
+import { ClarifyComposer } from './ClarifyComposer'
 import {
   buildPatch,
+  clarifyQuestions,
   FIELD_LABEL,
   FIELD_ORDER,
   fieldValueText,
   formFromFields,
   SOURCE_HINT,
   SOURCE_TEXT,
+  type ClarifyContext,
   type IncidentForm,
 } from './display'
 
@@ -93,7 +96,26 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
   const op = useOperation()
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(false)
+  /** Строка ввода: вопрос по недостающему сведению (по умолчанию) или свободное сообщение. */
+  const [freeText, setFreeText] = useState(false)
+  const [skipped, setSkipped] = useState<readonly string[]>([])
+  const [focusClarify, setFocusClarify] = useState(false)
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const detail = incidentId === null ? null : (query.data ?? null)
+
+  // Другое происшествие — уточнение с начала.
+  useEffect(() => {
+    setFreeText(false)
+    setSkipped([])
+    setFocusClarify(false)
+  }, [incidentId])
+
+  const clarifyCtx = useMemo<ClarifyContext | null>(
+    () => (detail ? { fields: detail.fields, points, clockAt: detail.clock.now_at, offsetMin: detail.clock.utc_offset_min } : null),
+    [detail, points],
+  )
+  const questions = useMemo(() => (detail && clarifyCtx ? clarifyQuestions(detail.missing, clarifyCtx) : []), [detail, clarifyCtx])
+  const pending = questions.filter((q) => !skipped.includes(q.field))
 
   // Сообщение сохранено, но ещё не разобрано (перезагрузка во время разбора) — разбираем.
   const autoProcessed = useRef<number | null>(null)
@@ -112,6 +134,8 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
     const onSaved = (saved: IncidentDetail) => {
       op.done()
       setText('')
+      setFreeText(false)
+      setSkipped([])
       autoProcessed.current = saved.id
       if (incidentId !== saved.id) navigate(`/incidents/${saved.id}`, { replace: incidentId === null })
       process.mutate(saved.id, {
@@ -136,6 +160,11 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
   const sendError = create.error ?? append.error
   const sending = create.isPending || append.isPending
   const provider = ai.data
+  // Уточнять можно, пока заявки нет, модель не разбирает сообщение и не открыта полная правка сведений.
+  const canClarify =
+    detail !== null && !detail.request && detail.status === 'needs_clarification' && detail.processing !== 'pending' && !processing && !editing
+  const question = canClarify && !freeText ? (pending[0] ?? null) : null
+  const backToQuestions = canClarify && (freeText ? pending.length > 0 : skipped.length > 0)
 
   if (incidentId !== null && !detail) {
     const notFound = isApiError(query.error) && query.error.code === 'not_found'
@@ -203,31 +232,66 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
       </PanelBody>
 
       <PanelFooter className="border-t border-sep">
-        <form onSubmit={send} className="grid gap-2">
-          <label className="grid gap-1">
-            <span className="type-label">
-              {detail ? (detail.status === 'converted' ? 'Дополнить (заявка уже создана и не изменится)' : 'Ответ или уточнение') : 'Что случилось'}
-            </span>
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={onKeyDown}
-              rows={3}
-              maxLength={2000}
-              placeholder={detail ? 'Например: 18 кг, можно частями, с базы' : 'Например: на Северной встал насос, нужна муфта к 14:00'}
-              className="min-h-[72px] w-full resize-y rounded-field border border-field-line bg-field px-[11px] py-2 text-[14px] leading-5 text-ink outline-none placeholder:text-ink-4 focus:border-blue focus:shadow-[0_0_0_3px_var(--blue-ring)]"
-            />
-          </label>
-          {sendError ? (
-            <p role="alert" className="text-[12px] leading-4 font-[550] text-fail">
-              {isApiError(sendError) ? sendError.message : 'Не удалось отправить'}. Текст остался в поле — отправьте ещё раз.
-            </p>
-          ) : null}
-          <Button type="submit" variant="primary" block loading={sending} disabled={!text.trim()} icon={<Send aria-hidden className="size-4" />}>
-            Отправить
-          </Button>
-          <p className="text-center text-[11px] leading-4 text-ink-3">Ctrl + Enter — отправить</p>
-        </form>
+        {question && detail && clarifyCtx ? (
+          <ClarifyComposer
+            key={`${question.field}-${detail.version}`}
+            detail={detail}
+            question={question}
+            remaining={pending.length}
+            ctx={clarifyCtx}
+            autoFocus={focusClarify}
+            onAnswered={() => setFocusClarify(true)}
+            onSkip={() => {
+              setFocusClarify(true)
+              setSkipped((list) => [...list, question.field])
+            }}
+            onFreeText={() => {
+              setFreeText(true)
+              requestAnimationFrame(() => textRef.current?.focus())
+            }}
+          />
+        ) : (
+          <form onSubmit={send} className="grid gap-2">
+            {backToQuestions ? (
+              <div className="flex items-center justify-between gap-2 text-[12px] leading-4 text-ink-3">
+                <span>{freeText ? `Осталось уточнить: ${pending.length}` : `Пропущено: ${skipped.length} — заявка появится, когда сведений хватит`}</span>
+                <TextButton
+                  onClick={() => {
+                    setFreeText(false)
+                    setSkipped([])
+                    setFocusClarify(true)
+                  }}
+                >
+                  К вопросам
+                </TextButton>
+              </div>
+            ) : null}
+            <label className="grid gap-1">
+              <span className="type-label">
+                {detail ? (detail.status === 'converted' ? 'Дополнить (заявка уже создана и не изменится)' : 'Ответ или уточнение') : 'Что случилось'}
+              </span>
+              <textarea
+                ref={textRef}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={onKeyDown}
+                rows={3}
+                maxLength={2000}
+                placeholder={detail ? 'Например: 18 кг, можно частями, с базы' : 'Например: на Северной встал насос, нужна муфта к 14:00'}
+                className="min-h-[72px] w-full resize-y rounded-field border border-field-line bg-field px-[11px] py-2 text-[14px] leading-5 text-ink outline-none placeholder:text-ink-4 focus:border-blue focus:shadow-[0_0_0_3px_var(--blue-ring)]"
+              />
+            </label>
+            {sendError ? (
+              <p role="alert" className="text-[12px] leading-4 font-[550] text-fail">
+                {isApiError(sendError) ? sendError.message : 'Не удалось отправить'}. Текст остался в поле — отправьте ещё раз.
+              </p>
+            ) : null}
+            <Button type="submit" variant="primary" block loading={sending} disabled={!text.trim()} icon={<Send aria-hidden className="size-4" />}>
+              Отправить
+            </Button>
+            <p className="text-center text-[11px] leading-4 text-ink-3">Ctrl + Enter — отправить</p>
+          </form>
+        )}
       </PanelFooter>
     </>
   )
@@ -360,65 +424,57 @@ const SOURCE_TONE: Record<string, string> = {
 }
 
 function FieldsView({ detail, points, onEdit }: { detail: IncidentDetail; points: readonly Point[] | undefined; onEdit: () => void }) {
-  const assumed = (['ready_at', 'deadline_at'] as const).filter((k) => detail.fields[k].assumed_date && detail.fields[k].value)
-  const missing = new Set(detail.missing.map((m) => m.field))
+  // Только распознанные поля; о недостающих спрашивает строка ввода.
+  const known = FIELD_ORDER.filter((k) => {
+    const v = detail.fields[k].value
+    return v !== null && v !== undefined && v !== ''
+  })
   return (
-    <Card as="section" aria-label="Извлечённые сведения" className="gap-2">
+    <Card as="section" aria-label="Распознанные сведения" className="gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="type-section text-ink">Сведения</h3>
+        <h3 className="type-section text-ink">
+          Распознано{known.length ? <span className="font-normal text-ink-3"> · {known.length}</span> : null}
+        </h3>
         {detail.status === 'needs_clarification' ? (
-          <TextButton onClick={onEdit}>Исправить</TextButton>
+          <TextButton onClick={onEdit} className="-my-2">
+            Исправить
+          </TextButton>
         ) : null}
       </div>
-      {assumed.map((k) => (
-        <Banner key={k} tone="risk" role="status" title={`${FIELD_LABEL[k]}: дата принята по часам сценария`}>
-          {detail.fields[k].note ?? `Дата не названа — принята ${formatAtDate(detail.fields[k].value)}. Проверьте её.`} Исправить —
-          кнопкой «Исправить».
-        </Banner>
-      ))}
-      <dl className="grid gap-1">
-        {FIELD_ORDER.map((key) => {
-          const f = detail.fields[key]
-          const value = fieldValueText(detail.fields, key, points)
-          return (
-            <div key={key} className="grid grid-cols-[minmax(0,40%)_1fr] items-start gap-2 border-t border-sep pt-1 first:border-t-0 first:pt-0">
-              <dt className={cn('text-[12px] leading-4 text-ink-3', missing.has(key) && 'font-semibold text-fail')}>{FIELD_LABEL[key]}</dt>
-              <dd className="grid justify-items-start gap-0.5">
-                <span className={cn('text-[13px] leading-[18px]', f.value === null ? 'text-ink-3' : 'text-ink')}>{value}</span>
-                {f.source ? (
-                  <Tooltip content={SOURCE_HINT[f.source]}>
-                    <span className={cn('rounded-pill border px-1.5 text-[11px] leading-4', SOURCE_TONE[f.source])} tabIndex={0}>
-                      {SOURCE_TEXT[f.source]}
-                    </span>
-                  </Tooltip>
-                ) : null}
-                {f.evidence ? <span className="text-[11px] leading-4 text-ink-3">«{f.evidence}»</span> : null}
-              </dd>
-            </div>
-          )
-        })}
-      </dl>
-      {detail.missing.length ? (
-        <div className="grid gap-1 border-t border-sep pt-2">
-          <h4 className="type-label">Не хватает для заявки</h4>
-          <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-4 text-ink-2">
-            {detail.missing.map((m) => (
-              <li key={m.field}>
-                <b className="font-semibold">{m.label}</b> — {m.reason}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {known.length ? (
+        <dl className="grid gap-1">
+          {known.map((key) => {
+            const f = detail.fields[key]
+            const assumed = (key === 'ready_at' || key === 'deadline_at') && detail.fields[key].assumed_date
+            const hint = [f.source ? SOURCE_HINT[f.source] : null, f.evidence ? `«${f.evidence}»` : null, f.note].filter(Boolean).join(' · ')
+            return (
+              <div key={key} className="grid grid-cols-[minmax(0,38%)_1fr] items-baseline gap-2">
+                <dt className="text-[12px] leading-4 text-ink-3">{FIELD_LABEL[key]}</dt>
+                <dd className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                  <span className="text-[13px] leading-[18px] text-ink">{fieldValueText(detail.fields, key, points)}</span>
+                  {f.source ? (
+                    <Tooltip content={hint}>
+                      <span
+                        tabIndex={0}
+                        className={cn('rounded-pill border px-1 text-[10.5px] leading-[14px] whitespace-nowrap', SOURCE_TONE[f.source])}
+                      >
+                        {SOURCE_TEXT[f.source]}
+                      </span>
+                    </Tooltip>
+                  ) : null}
+                  {assumed ? <span className="w-full text-[11px] leading-4 text-risk">дата принята по часам сценария — проверьте</span> : null}
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
+      ) : (
+        <p className="text-[12px] leading-4 text-ink-3">Пока ничего не распознано.</p>
+      )}
       {detail.part_suggestions.length ? (
-        <div className="grid gap-1 border-t border-sep pt-2">
-          <h4 className="type-label">Возможные детали — предположение DeepSeek, не подтверждено</h4>
-          <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-4 text-ink-2">
-            {detail.part_suggestions.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </div>
+        <p className="border-t border-sep pt-1.5 text-[11px] leading-4 text-ink-3">
+          Возможные детали (предположение DeepSeek, не подтверждено): {detail.part_suggestions.join(', ')}
+        </p>
       ) : null}
     </Card>
   )
