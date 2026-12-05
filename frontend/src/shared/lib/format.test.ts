@@ -22,6 +22,7 @@ import {
   formatNumber,
   formatPercent,
   formatRub,
+  formatRubDelta,
   formatRubPerMin,
   formatSpeed,
   formatTariff,
@@ -208,5 +209,14 @@ describe('время сценария — по смещению из строк�
     expect(formatDeadlineDelta(45 * 60)).toBe(`осталось 45${NBSP}мин`)
     expect(formatDeadlineDelta(-12 * 60)).toBe(`Просрочена на 12${NBSP}мин`)
     expect(formatDeadlineDelta(null)).toBe(NO_DATA)
+  })
+})
+
+describe('formatRubDelta', () => {
+  it('знак через пробел: «+ n ₽», «− n ₽», нет данных — не ноль', () => {
+    expect(formatRubDelta(160_000)).toBe(`+${NBSP}160${NBSP}000${NBSP}₽`)
+    expect(formatRubDelta(-50_000)).toBe(`${MINUS}${NBSP}50${NBSP}000${NBSP}₽`)
+    expect(formatRubDelta(-0.3)).toBe(`+${NBSP}0${NBSP}₽`)
+    expect(formatRubDelta(null)).toBe(NO_DATA)
   })
 })

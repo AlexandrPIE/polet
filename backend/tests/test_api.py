@@ -70,7 +70,7 @@ def _vehicle_result(mode: str, vehicle: Vehicle, distance_m: float | None, r: Re
             "completed_s": delivered + leg_s, "cost_total_rub": cost,
             "downtime": Downtime(applies=r.downtime_applies, duration_min=minutes, rate_rub_per_min=rate, loss_rub=loss),
             "total_with_downtime_rub": None if loss is None else cost + loss,
-            "vs_car": None if mode == "car" else VsCar(cost_diff_rub=None, time_diff_s=None, total_diff_rub=None),
+            "vs_car": None if mode == "car" else VsCar(cost_diff_rub=None, time_diff_s=None, total_diff_rub=None, downtime_diff_rub=None),
         },
     )
 

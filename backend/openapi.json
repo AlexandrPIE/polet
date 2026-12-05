@@ -3027,6 +3027,10 @@
             "$ref": "#/components/schemas/DroneAdvantage",
             "description": "Выгода дрона перед автомобилем и вертолётом с учётом простоя"
           },
+          "downtime_vs_best": {
+            "$ref": "#/components/schemas/DowntimeVsBest",
+            "description": "Потери от простоя сверх лучшего варианта (рекомендации)"
+          },
           "assumptions": {
             "items": {
               "type": "string"
@@ -3045,6 +3049,7 @@
           "recommendation",
           "break_even",
           "drone_advantage",
+          "downtime_vs_best",
           "assumptions"
         ],
         "title": "CalculationResult"
@@ -3538,6 +3543,52 @@
         "title": "Downtime",
         "description": "Потери от простоя (§7.6).\n\n``duration_min = ceil(last_forward_delivery_s / 60)`` — единственное округление ядра.\n``applies = false`` — простоя нет: ``rate_rub_per_min = null``, ``loss_rub = 0`` (заявленное отсутствие,\nне «Нет данных»). ``applies = true`` и ставка ``null`` — ставка неизвестна, ``loss_rub = null``."
       },
+      "DowntimeVsBest": {
+        "properties": {
+          "drone": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone"
+          },
+          "car": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Car"
+          },
+          "helicopter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helicopter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drone",
+          "car",
+          "helicopter"
+        ],
+        "title": "DowntimeVsBest",
+        "description": "Потери от простоя сверх лучшего варианта: потери транспорта минус потери рекомендованного (``recommendation``).\n\n``null`` — у самого рекомендованного, без рекомендации, транспорт не проходит проверку или потери неизвестны."
+      },
       "DroneAdvantage": {
         "properties": {
           "car": {
@@ -3607,6 +3658,18 @@
             ],
             "title": "Cost Saving Rub",
             "description": "Перевозка другим транспортом минус перевозка дроном"
+          },
+          "downtime_saving_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Saving Rub",
+            "description": "Потери от простоя другого транспорта минус потери дрона"
           }
         },
         "additionalProperties": false,
@@ -3614,10 +3677,11 @@
         "required": [
           "total_saving_rub",
           "time_saving_s",
-          "cost_saving_rub"
+          "cost_saving_rub",
+          "downtime_saving_rub"
         ],
         "title": "DroneVs",
-        "description": "Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.\n\n``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по\n``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки. Каждое поле — только при обоих значениях."
+        "description": "Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.\n\n``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по\n``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки, ``downtime_saving_rub`` — по потерям\nот простоя. Каждое поле — только при обоих значениях."
       },
       "ErrorBody": {
         "properties": {
@@ -9100,6 +9164,18 @@
             ],
             "title": "Total Diff Rub",
             "description": "Итог с простоем минус итог автомобиля"
+          },
+          "downtime_diff_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Diff Rub",
+            "description": "Потери от простоя минус потери автомобиля"
           }
         },
         "additionalProperties": false,
@@ -9107,7 +9183,8 @@
         "required": [
           "cost_diff_rub",
           "time_diff_s",
-          "total_diff_rub"
+          "total_diff_rub",
+          "downtime_diff_rub"
         ],
         "title": "VsCar",
         "description": "Разность с автомобилем: положительная — дороже / медленнее автомобиля.\n\n``time_diff_s`` — по ``last_forward_delivery_s``; ``total_diff_rub`` — по ``total_with_downtime_rub``\n(итог с простоем). Каждое поле — только при обоих значениях."

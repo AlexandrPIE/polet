@@ -2,14 +2,15 @@
  * Три карточки транспорта — радиогруппа (DESIGN §3.1 п. 1, §6, §8). Выбранная определяет маршрут на карте
  * и карточку простоя. Данные — только свойствами: карточки переиспользует план рейса (T3E).
  *
- * В карточке: значок, название, метка «Минимум затрат», статус; причина, если не проходит; время доставки
- * последней части прямого груза и стоимость перевозки; итог с простоем и сравнение с автомобилем из `vs_car`.
- * Все числа — из результата; `null` — «Нет данных».
+ * В карточке: значок, название, метка «Лучший вариант» (вся карточка зелёная), статус; причина, если не проходит; время доставки
+ * последней части прямого груза; стоимость доставки (перевозка, без простоя) и рядом — отдельно потери
+ * от простоя: у лучшего варианта их нет, у остальных — «+ n ₽» сверх лучшего (`downtime_vs_best`);
+ * сравнение с автомобилем из `vs_car`. Все числа — из результата; `null` — «Нет данных».
  */
-import { RotateCw } from 'lucide-react'
+import { Check, RotateCw } from 'lucide-react'
 import { useRef, type KeyboardEvent } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { formatDistance, formatDuration, formatRub, isPresent, NO_DATA } from '@/shared/lib/format'
+import { formatDistance, formatDuration, formatRub, formatRubDelta, formatRubPerMin, isPresent, NO_DATA } from '@/shared/lib/format'
 import { Button, Card, ModeIcon, MODE_NAME, Skeleton, StatusChip, TextButton, type Mode } from '@/shared/ui'
 import { isNonZeroDiff, MODES, primaryReason, roadFinding, type CalculationResult, type Source, type VehicleResult } from './labels'
 import { Prov } from './Prov'
@@ -133,14 +134,20 @@ function ModeCard({
   const downtimeApplies = vr?.downtime?.applies ?? result?.resolved.downtime_applies ?? true
 
   return (
-    <Card selected={selected} dimmed={pending && vr !== null} className="gap-1.5 p-0" onClick={onSelect}>
+    <Card
+      selected={selected}
+      tone={recommended ? 'best' : 'default'}
+      dimmed={pending && vr !== null}
+      className="gap-1.5 p-0"
+      onClick={onSelect}
+    >
       <div
         ref={radioRef}
         role="radio"
         aria-checked={selected}
         tabIndex={selected ? 0 : -1}
         onKeyDown={onKeyDown}
-        aria-label={cardLabel(mode, vr, recommended, roadLoading, roadFailed)}
+        aria-label={cardLabel(mode, vr, recommended, roadLoading, roadFailed, result)}
         className="grid cursor-pointer gap-1.5 rounded-card px-3 pt-3 pb-2 outline-none focus-visible:shadow-(--focus-ring)"
       >
         {/* строка 1: значок, название, метка, статус */}
@@ -149,7 +156,10 @@ function ModeCard({
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-[15px] leading-5 font-semibold text-ink">{MODE_NAME[mode]}</span>
             {recommended ? (
-              <span className="bg-blue-soft px-1.5 text-[11px] leading-[17px] font-semibold text-blue">Минимум затрат</span>
+              <span className="inline-flex items-center gap-1 border border-ok-line bg-ok-bg px-1.5 text-[11px] leading-[17px] font-semibold text-ok">
+                <Check aria-hidden className="size-3" />
+                Лучший вариант
+              </span>
             ) : null}
           </span>
           {roadLoading ? (
@@ -177,37 +187,42 @@ function ModeCard({
           <>
             {/* строка 2: причина, если не проходит */}
             {reason ? <p className="line-clamp-2 type-secondary text-ink-2">{reason.message}</p> : null}
-            {/* строка 3: доставка · перевозка */}
-            <div className="flex flex-wrap gap-x-3.5 gap-y-0.5 text-[13px] leading-[18px] text-ink-2">
+            {/* строка 3: время доставки; у автомобиля — длина по дороге */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-0.5 text-[13px] leading-[18px] text-ink-2">
               <span>
                 {timeLabel} <Value text={vr ? formatDuration(vr.last_forward_delivery_s) : null} />
               </span>
-              <span>
-                перевозка <Value text={vr ? formatRub(vr.cost_total_rub) : null} />
-              </span>
+              {mode === 'car' ? (
+                <span className="text-[12px] leading-4">
+                  <CarAside vr={vr} result={result} sources={sources} />
+                </span>
+              ) : null}
             </div>
           </>
         )}
 
-        {/* строка 4: итог с простоем и сравнение */}
+        {/* строка 4: стоимость доставки (без простоя) и отдельно — потери от простоя */}
         {roadLoading ? null : (
-          <div className="flex items-end justify-between gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
             <div className="grid min-w-0">
-              <span className="type-hint">{downtimeApplies ? 'Итого с простоем' : 'Итого'}</span>
+              <span className="type-hint">Стоимость доставки</span>
               <span
                 className={cn(
                   'text-[20px] leading-[26px] font-[650] tabular-nums',
-                  vr && isPresent(vr.total_with_downtime_rub) ? 'text-ink' : 'text-[15px] leading-[26px] font-[450] text-ink-3',
+                  vr && isPresent(vr.cost_total_rub) ? 'text-ink' : 'text-[15px] leading-[26px] font-[450] text-ink-3',
                 )}
               >
-                {vr ? formatRub(vr.total_with_downtime_rub) : NO_DATA}
+                {vr ? formatRub(vr.cost_total_rub) : NO_DATA}
               </span>
             </div>
-            <div className="min-w-0 pb-0.5 text-right text-[12px] leading-4 text-ink-2">
-              {mode === 'car' ? <CarAside vr={vr} result={result} sources={sources} /> : <VsCar vr={vr} />}
-            </div>
+            {downtimeApplies && !recommended ? (
+              <DowntimeAside vr={vr} extra={result?.downtime_vs_best[mode] ?? null} hasBest={Boolean(result?.recommendation.mode)} />
+            ) : null}
           </div>
         )}
+
+        {/* строка 5: сравнение с автомобилем — доставка и простой по отдельности */}
+        {roadLoading || mode === 'car' ? null : <VsCar vr={vr} />}
       </div>
 
       {(reason && onShowReasons && reasonsCount > 0) || (roadFailed && carRoad?.onRetry) ? (
@@ -252,39 +267,81 @@ function Value({ text }: { text: string | null }) {
 }
 
 /**
- * Сравнение с автомобилем из `vs_car` (положительная разность — дороже / медленнее автомобиля).
- * Главная строка — по итогу с простоем (`total_diff_rub`); время и стоимость перевозки — второстепенные.
- * Без простоя итог равен перевозке — строка о перевозке не дублируется.
+ * Потери от простоя рядом с ценой доставки. У лучшего варианта (рекомендации) блока нет; у остальных — сколько
+ * компания потеряет на простое сверх лучшего варианта: «+ 160 000 ₽» (`downtime_vs_best`, считает backend).
+ * Без рекомендации — сами потери и ставка за минуту задержки. Простоя нет — блока нет.
+ */
+function DowntimeAside({
+  vr,
+  extra,
+  hasBest,
+}: {
+  vr: VehicleResult | null
+  /** Потери сверх лучшего варианта; `null` — нет данных. */
+  extra: number | null
+  /** Есть рекомендация — показываются потери сверх неё. */
+  hasBest: boolean
+}) {
+  const dt = vr?.downtime ?? null
+  let value: string | null
+  let hint: string
+  let alarm: boolean
+  if (hasBest) {
+    value = isPresent(extra) ? formatRubDelta(extra) : null
+    const less = isPresent(extra) && Math.round(extra) < 0
+    hint = less ? 'меньше, чем у лучшего' : 'сверх лучшего варианта'
+    alarm = isPresent(extra) && Math.round(extra) > 0
+  } else {
+    value = dt ? formatRub(dt.loss_rub) : null
+    hint = dt && isPresent(dt.rate_rub_per_min) ? `+${formatRubPerMin(dt.rate_rub_per_min)} задержки` : dt ? 'ставка неизвестна' : 'за время доставки'
+    alarm = dt !== null && isPresent(dt.loss_rub) && dt.loss_rub > 0
+  }
+  const missing = value === null || value === NO_DATA
+  return (
+    <div className={cn('grid min-w-0 border-l-2 px-2 py-1 text-right', alarm ? 'border-fail bg-fail-bg' : 'border-sep')}>
+      <span className={cn('text-[11px] leading-[14px] font-[550]', alarm ? 'text-fail' : 'text-ink-3')}>Потери от простоя</span>
+      <span
+        className={cn(
+          'text-[16px] leading-[22px] font-[650] whitespace-nowrap tabular-nums',
+          missing ? 'font-[450] text-ink-3' : alarm ? 'text-fail' : 'text-ink-2',
+        )}
+      >
+        {missing ? NO_DATA : value}
+      </span>
+      <span className={cn('text-[11px] leading-[14px] whitespace-nowrap tabular-nums', alarm ? 'text-fail/80' : 'text-ink-3')}>
+        {hint}
+      </span>
+    </div>
+  )
+}
+
+/** Разность словами; `null` — не показывать (нет данных или ноль в пределах округления). */
+function diffText(diff: number | null | undefined, less: string, more: string): string | null {
+  if (!isPresent(diff) || Math.round(diff) === 0) return null
+  return diff < 0 ? `${less} на ${formatRub(-diff)}` : `${more} на ${formatRub(diff)}`
+}
+
+/**
+ * Сравнение с автомобилем из `vs_car` (положительная разность — дороже / медленнее автомобиля): стоимость
+ * доставки и время. Простой здесь не повторяется — он в блоке «Потери от простоя» (сверх лучшего варианта).
  */
 function VsCar({ vr }: { vr: VehicleResult | null }) {
-  const total = vr?.vs_car?.total_diff_rub
-  const time = vr?.vs_car?.time_diff_s
-  const cost = vr?.vs_car?.cost_diff_rub
-  const downtimeApplies = vr?.downtime?.applies ?? true
-  const parts: string[] = []
-  if (isPresent(total) && Math.round(total) !== 0) {
-    parts.push(total < 0 ? `на ${formatRub(-total)} дешевле автомобиля` : `на ${formatRub(total)} дороже автомобиля`)
-  }
-  // Разность приходит неокруглённой: ноль в пределах допуска не показываем, меньше минуты — словами.
-  if (isNonZeroDiff(time)) {
-    const by = Math.round(Math.abs(time) / 60) === 0 ? 'меньше чем на минуту' : `на ${formatDuration(Math.abs(time))}`
-    parts.push(`${by} ${time < 0 ? 'быстрее' : 'медленнее'}`)
-  }
-  const totalShown = parts.length > 0 && isPresent(total) && Math.round(total) !== 0
-  const costDuplicatesTotal = !downtimeApplies && totalShown
-  if (isPresent(cost) && Math.round(cost) !== 0 && !costDuplicatesTotal) {
-    parts.push(cost < 0 ? `перевозка на ${formatRub(-cost)} дешевле` : `перевозка на ${formatRub(cost)} дороже`)
-  }
+  const vs = vr?.vs_car
+  if (!vs) return null
+  const time = vs.time_diff_s
+  const parts = [
+    diffText(vs.cost_diff_rub, 'доставка дешевле', 'доставка дороже'),
+    // Разность приходит неокруглённой: ноль в пределах допуска не показываем, меньше минуты — словами.
+    isNonZeroDiff(time)
+      ? `${time < 0 ? 'быстрее' : 'медленнее'} ${Math.round(Math.abs(time) / 60) === 0 ? 'меньше чем на минуту' : `на ${formatDuration(Math.abs(time))}`}`
+      : null,
+  ].filter((p): p is string => p !== null)
   if (parts.length === 0) return null
-  // Карточка вмещает две строки сравнения: итог и время; без итога — время и перевозка.
   return (
-    <span>
-      {parts.slice(0, 2).map((p, i) => (
-        <span key={i} className={cn('block', i === 0 && totalShown ? 'font-semibold text-ink' : 'text-ink-2')}>
-          {p}
-        </span>
-      ))}
-    </span>
+    <p className="text-[12px] leading-4 text-ink-2">
+      <span className="text-ink-3">vs автомобиль: </span>
+      {parts.join(' · ')}
+    </p>
   )
 }
 
@@ -299,15 +356,29 @@ function CarAside({ vr, result, sources }: { vr: VehicleResult | null; result: C
   )
 }
 
-function cardLabel(mode: Mode, vr: VehicleResult | null, recommended: boolean, loading: boolean, roadFailed: boolean): string {
+function cardLabel(
+  mode: Mode,
+  vr: VehicleResult | null,
+  recommended: boolean,
+  loading: boolean,
+  roadFailed: boolean,
+  result: CalculationResult | null,
+): string {
   const parts = [MODE_NAME[mode]]
-  if (recommended) parts.push('минимум затрат')
+  if (recommended) parts.push('лучший вариант: минимум затрат')
   if (loading) parts.push('строим маршрут по дорогам')
   else if (roadFailed) parts.push('маршрут по дорогам не найден')
   else if (vr) {
     parts.push(vr.status === 'pass' ? 'проходит проверку модели' : vr.status === 'fail' ? 'не проходит проверку модели' : 'недостаточно данных')
     parts.push(`доставка ${formatDuration(vr.last_forward_delivery_s)}`)
-    parts.push(`итого ${formatRub(vr.total_with_downtime_rub)}`)
+    parts.push(`стоимость доставки ${formatRub(vr.cost_total_rub)}`)
+    if (vr.downtime?.applies && !recommended) {
+      parts.push(
+        result?.recommendation.mode
+          ? `потери от простоя сверх лучшего варианта ${formatRubDelta(result.downtime_vs_best[mode])}`
+          : `потери от простоя ${formatRub(vr.downtime.loss_rub)}`,
+      )
+    }
   }
   return parts.join(', ')
 }

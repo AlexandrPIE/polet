@@ -150,6 +150,25 @@ def test_control_example_7_8_recommendation_and_break_even(demo: CalculationResu
     del old["drone_advantage"]
     restored = CalculationResult.model_validate(old)
     assert restored.drone_advantage == demo.drone_advantage
+    # потери от простоя — отдельно от перевозки; старый снимок без новых полей их восстанавливает
+    assert d.downtime is not None and car.downtime is not None
+    assert adv.downtime_saving_rub == pytest.approx(car.downtime.loss_rub - d.downtime.loss_rub, abs=RUB)
+    assert d.vs_car.downtime_diff_rub == pytest.approx(-adv.downtime_saving_rub, abs=RUB)
+    older = demo.model_dump(mode="json")
+    for rival in ("car", "helicopter"):
+        if older["drone_advantage"][rival] is not None:
+            del older["drone_advantage"][rival]["downtime_saving_rub"]
+    del older["vehicles"]["drone"]["vs_car"]["downtime_diff_rub"]
+    again = CalculationResult.model_validate(older)
+    assert again.drone_advantage == demo.drone_advantage
+    assert again.vehicles.drone.vs_car == d.vs_car
+    # потери сверх лучшего: у рекомендованного дрона — нет, у автомобиля — разность потерь; старый снимок восстанавливает
+    assert demo.recommendation.mode == "drone"
+    assert demo.downtime_vs_best.drone is None
+    assert demo.downtime_vs_best.car == pytest.approx(car.downtime.loss_rub - d.downtime.loss_rub, abs=RUB)
+    oldest = demo.model_dump(mode="json")
+    del oldest["downtime_vs_best"]
+    assert CalculationResult.model_validate(oldest).downtime_vs_best == demo.downtime_vs_best
     for cycle in d.cycles or []:
         for phase in cycle.phases:
             assert phase.duration_s == pytest.approx(phase.end_s - phase.start_s)

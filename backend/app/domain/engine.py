@@ -198,13 +198,15 @@ def calculate(resolved: ResolvedParams, calculated_at: datetime | None = None) -
     for m in ("drone", "helicopter"):
         if results[m].status == "pass":
             results[m] = results[m].model_copy(update={"vs_car": costs.vs_car(results[m], car)})
+    recommendation = costs.recommend(results)
     return CalculationResult(
         formula_version=FORMULA_VERSION,
         calculated_at=calculated_at if calculated_at is not None else datetime.now(UTC),
         resolved=resolved,
         vehicles=VehicleResults(drone=results["drone"], car=results["car"], helicopter=results["helicopter"]),
-        recommendation=costs.recommend(results),
+        recommendation=recommendation,
         break_even=costs.break_even(results["drone"], results["car"]),
         drone_advantage=costs.drone_advantage(results),
+        downtime_vs_best=costs.downtime_vs_best(results, recommendation.mode),
         assumptions=list(ASSUMPTIONS),
     )

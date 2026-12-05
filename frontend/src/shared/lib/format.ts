@@ -63,6 +63,13 @@ export function formatRub(rub: Maybe, options: { signed?: boolean } = {}): strin
   return withUnit(rub, '₽', { signed: options.signed })
 }
 
+/** Надбавка со знаком через пробел: «+ 160 000 ₽», «− 50 000 ₽»; ноль после округления — «+ 0 ₽». */
+export function formatRubDelta(rub: Maybe): string {
+  if (!isPresent(rub)) return NO_DATA
+  const negative = rub < 0 && Math.round(rub) !== 0
+  return `${negative ? MINUS : '+'}${NBSP}${formatRub(Math.abs(rub))}`
+}
+
 /** Ставка простоя: «10 000 ₽/мин». Порог безубыточности показывается целыми рублями: `{ maxFraction: 0 }`. */
 export function formatRubPerMin(rate: Maybe, options: { maxFraction?: number } = {}): string {
   return withUnit(rate, '₽/мин', { maxFraction: options.maxFraction ?? 2 })

@@ -11,6 +11,7 @@ from app.domain.checks import MODE_NAMES, fmt_min, fmt_rub
 from app.domain.models import (
     BreakEven,
     Downtime,
+    DowntimeVsBest,
     DroneAdvantage,
     Mode,
     Recommendation,
@@ -18,6 +19,7 @@ from app.domain.models import (
     VehicleResult,
     VehicleStatus,
     VsCar,
+    downtime_vs_best_from,
     drone_vs_from,
 )
 
@@ -85,7 +87,12 @@ def vs_car(result: VehicleResult, car: VehicleResult) -> VsCar:
         cost_diff_rub=_diff(result.cost_total_rub, car.cost_total_rub),
         time_diff_s=_diff(result.last_forward_delivery_s, car.last_forward_delivery_s),
         total_diff_rub=_diff(result.total_with_downtime_rub, car.total_with_downtime_rub),
+        downtime_diff_rub=_diff(_loss(result), _loss(car)),
     )
+
+
+def _loss(result: VehicleResult) -> float | None:
+    return result.downtime.loss_rub if result.downtime is not None else None
 
 
 def drone_advantage(results: Mapping[Mode, VehicleResult]) -> DroneAdvantage:
@@ -100,6 +107,11 @@ def drone_advantage(results: Mapping[Mode, VehicleResult]) -> DroneAdvantage:
             "helicopter": drone_vs_from(drone, results["helicopter"].model_dump()),
         }
     )
+
+
+def downtime_vs_best(results: Mapping[Mode, VehicleResult], best: Mode | None) -> DowntimeVsBest:
+    """Потери от простоя сверх лучшего варианта: у остальных — их потери минус потери рекомендованного."""
+    return DowntimeVsBest.model_validate(downtime_vs_best_from({m: r.model_dump() for m, r in results.items()}, best))
 
 
 MODE_ORDER: tuple[Mode, ...] = ("drone", "car", "helicopter")

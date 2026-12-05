@@ -54,6 +54,7 @@
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
   --color-ok-dot: var(--ok-dot);
+  --color-ok-line: var(--ok-line);
   --color-fail: var(--fail);
   --color-fail-bg: var(--fail-bg);
   --color-fail-line: var(--fail-line);

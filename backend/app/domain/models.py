@@ -777,6 +777,7 @@ class VsCar(StrictModel):
     cost_diff_rub: float | None
     time_diff_s: float | None
     total_diff_rub: float | None = Field(description="Итог с простоем минус итог автомобиля")
+    downtime_diff_rub: float | None = Field(description="Потери от простоя минус потери автомобиля")
 
 
 class VehicleResult(StrictModel):
@@ -823,21 +824,23 @@ class VehicleResults(StrictModel):
     @model_validator(mode="before")
     @classmethod
     def _backfill_total_diff(cls, data: Any) -> Any:
-        """Снимки, сохранённые до появления ``vs_car.total_diff_rub``: поле восстанавливается из итогов с простоем
-        (то же правило, что ``costs.vs_car``), чтобы старые расчёты и планы читались без пересчёта."""
+        """Снимки, сохранённые до появления ``vs_car.total_diff_rub`` / ``downtime_diff_rub``: поля восстанавливаются
+        из итогов и потерь от простоя (то же правило, что ``costs.vs_car``), чтобы старые расчёты и планы читались
+        без пересчёта."""
         if not isinstance(data, dict) or not isinstance(data.get("car"), dict):
             return data
-        car_total = data["car"].get("total_with_downtime_rub")
+        car = data["car"]
         out = dict(data)
         for mode in ("drone", "helicopter"):
             result = data.get(mode)
             if not isinstance(result, dict) or not isinstance(result.get("vs_car"), dict):
                 continue
-            if "total_diff_rub" in result["vs_car"]:
-                continue
-            own = result.get("total_with_downtime_rub")
-            diff = None if own is None or car_total is None else own - car_total
-            out[mode] = {**result, "vs_car": {**result["vs_car"], "total_diff_rub": diff}}
+            vs = dict(result["vs_car"])
+            if "total_diff_rub" not in vs:
+                vs["total_diff_rub"] = _saving(result.get("total_with_downtime_rub"), car.get("total_with_downtime_rub"))
+            if "downtime_diff_rub" not in vs:
+                vs["downtime_diff_rub"] = _saving(downtime_loss_of(result), downtime_loss_of(car))
+            out[mode] = {**result, "vs_car": vs}
         return out
 
 
@@ -845,12 +848,14 @@ class DroneVs(StrictModel):
     """Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.
 
     ``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по
-    ``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки. Каждое поле — только при обоих значениях.
+    ``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки, ``downtime_saving_rub`` — по потерям
+    от простоя. Каждое поле — только при обоих значениях.
     """
 
     total_saving_rub: float | None = Field(description="Итог с простоем другого транспорта минус итог дрона")
     time_saving_s: float | None = Field(description="Доставка другим транспортом минус доставка дроном")
     cost_saving_rub: float | None = Field(description="Перевозка другим транспортом минус перевозка дроном")
+    downtime_saving_rub: float | None = Field(description="Потери от простоя другого транспорта минус потери дрона")
 
 
 class DroneAdvantage(StrictModel):
@@ -864,6 +869,12 @@ def _saving(other: Any, own: Any) -> float | None:
     return None if other is None or own is None else other - own
 
 
+def downtime_loss_of(result: dict[str, Any]) -> Any:
+    """Потери от простоя из словаря результата транспорта; ``None`` — нет данных."""
+    downtime = result.get("downtime")
+    return downtime.get("loss_rub") if isinstance(downtime, dict) else None
+
+
 def drone_vs_from(drone: dict[str, Any], other: dict[str, Any]) -> dict[str, Any] | None:
     """Правило выгоды дрона (то же для расчёта и для старых снимков): только когда оба проходят проверку."""
     if drone.get("status") != "pass" or other.get("status") != "pass":
@@ -872,6 +883,7 @@ def drone_vs_from(drone: dict[str, Any], other: dict[str, Any]) -> dict[str, Any
         "total_saving_rub": _saving(other.get("total_with_downtime_rub"), drone.get("total_with_downtime_rub")),
         "time_saving_s": _saving(other.get("last_forward_delivery_s"), drone.get("last_forward_delivery_s")),
         "cost_saving_rub": _saving(other.get("cost_total_rub"), drone.get("cost_total_rub")),
+        "downtime_saving_rub": _saving(downtime_loss_of(other), downtime_loss_of(drone)),
     }
 
 
@@ -887,6 +899,31 @@ class BreakEven(StrictModel):
     note: str
 
 
+class DowntimeVsBest(StrictModel):
+    """Потери от простоя сверх лучшего варианта: потери транспорта минус потери рекомендованного (``recommendation``).
+
+    ``null`` — у самого рекомендованного, без рекомендации, транспорт не проходит проверку или потери неизвестны.
+    """
+
+    drone: float | None
+    car: float | None
+    helicopter: float | None
+
+
+def downtime_vs_best_from(vehicles: dict[str, Any], best_mode: Any) -> dict[str, Any]:
+    """Правило «потери сверх лучшего» (то же для расчёта и для старых снимков)."""
+    out: dict[str, Any] = {"drone": None, "car": None, "helicopter": None}
+    best = vehicles.get(best_mode) if isinstance(best_mode, str) else None
+    if not isinstance(best, dict):
+        return out
+    best_loss = downtime_loss_of(best)
+    for mode in out:
+        result = vehicles.get(mode)
+        if mode != best_mode and isinstance(result, dict) and result.get("status") == "pass":
+            out[mode] = _saving(downtime_loss_of(result), best_loss)
+    return out
+
+
 class CalculationResult(StrictModel):
     formula_version: str
     calculated_at: datetime
@@ -895,13 +932,38 @@ class CalculationResult(StrictModel):
     recommendation: Recommendation
     break_even: BreakEven
     drone_advantage: DroneAdvantage = Field(description="Выгода дрона перед автомобилем и вертолётом с учётом простоя")
+    downtime_vs_best: DowntimeVsBest = Field(description="Потери от простоя сверх лучшего варианта (рекомендации)")
     assumptions: list[str]
 
     @model_validator(mode="before")
     @classmethod
+    def _backfill_downtime_vs_best(cls, data: Any) -> Any:
+        """``downtime_vs_best`` — производное от итогов и рекомендации: восстанавливается у старых снимков."""
+        if not isinstance(data, dict) or data.get("downtime_vs_best") is not None:
+            return data
+        vehicles = data.get("vehicles")
+        if isinstance(vehicles, VehicleResults):
+            vehicles = vehicles.model_dump()
+        recommendation = data.get("recommendation")
+        if isinstance(recommendation, Recommendation):
+            recommendation = recommendation.model_dump()
+        if not isinstance(vehicles, dict) or not isinstance(recommendation, dict):
+            return data
+        return {**data, "downtime_vs_best": downtime_vs_best_from(vehicles, recommendation.get("mode"))}
+
+    @model_validator(mode="before")
+    @classmethod
     def _backfill_drone_advantage(cls, data: Any) -> Any:
-        """Снимки, сохранённые до появления ``drone_advantage``: поле восстанавливается из итогов по транспорту."""
-        if not isinstance(data, dict) or "drone_advantage" in data:
+        """``drone_advantage`` — производное от итогов по транспорту: восстанавливается у снимков, сохранённых до его
+        появления или до появления его полей (``downtime_saving_rub``)."""
+        if not isinstance(data, dict):
+            return data
+        current = data.get("drone_advantage")
+        if isinstance(current, DroneAdvantage):
+            return data
+        if isinstance(current, dict) and all(
+            v is None or (isinstance(v, dict) and "downtime_saving_rub" in v) for v in current.values()
+        ):
             return data
         vehicles = data.get("vehicles")
         if isinstance(vehicles, VehicleResults):

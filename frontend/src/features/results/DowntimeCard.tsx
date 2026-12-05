@@ -2,13 +2,14 @@
  * Карточка «Потери от простоя» (DESIGN §3.1 п. 2, SPEC §17.5, ARCHITECTURE §7.6).
  *
  * Сумма, минуты и ставка — из результата для выбранного транспорта (`vehicles[mode].downtime`):
- * «Дрон · 28 мин × 10 000 ₽/мин = 280 000 ₽». Переключатель «Производство простаивает» и поле ставки —
+ * «Дрон · 28 мин × 10 000 ₽/мин = 280 000 ₽». Есть рекомендация — у лучшего варианта суммы нет, у остальных —
+ * «+ n ₽» сверх лучшего (`downtime_vs_best`). Переключатель «Производство простаивает» и поле ставки —
  * только если переданы обработчики; без них (план рейса) ставка и признак показываются текстом.
  * Пустая ставка — «ставка неизвестна», сумма «Нет данных». Простоя нет — «Простоя нет · 0 ₽».
  */
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
-import { formatMinutes, formatRub, formatRubPerMin, isPresent, NO_DATA } from '@/shared/lib/format'
+import { formatMinutes, formatRub, formatRubDelta, formatRubPerMin, isPresent, NO_DATA } from '@/shared/lib/format'
 import { Card, MODE_NAME, Switch, type Mode } from '@/shared/ui'
 import { CommitNumberField } from './fields/CommitNumberField'
 import { RULES } from './fields/rules'
@@ -57,7 +58,14 @@ export function DowntimeCard({
 
   let big: string | null = null
   let caption: string | null = null
-  if (applies && result) {
+  const best = result?.recommendation.mode ?? null
+  if (applies && result && best === mode && vr?.status === 'pass') {
+    // Лучший вариант: потери от простоя не указываются — остальные варианты показывают потери сверх него.
+    caption = `${MODE_NAME[mode]} — лучший вариант: остальные показывают потери от простоя сверх него`
+  } else if (applies && result && best !== null && dt && dt.applies) {
+    big = formatRubDelta(result.downtime_vs_best[mode])
+    caption = `${MODE_NAME[mode]} · сверх лучшего варианта (${MODE_NAME[best].toLowerCase()})`
+  } else if (applies && result) {
     if (dt && dt.applies) {
       big = formatRub(dt.loss_rub)
       caption = isPresent(dt.rate_rub_per_min)
@@ -89,8 +97,8 @@ export function DowntimeCard({
       ) : (
         <>
           <div className={cn('grid gap-0.5 transition-opacity duration-(--dur-fast)', pending && 'opacity-60')}>
-            {result ? (
-              <span className={cn('type-big tabular-nums', big === NO_DATA ? 'text-[20px] leading-[34px] text-ink-3' : 'text-ink')}>
+            {result && big === null && caption ? null : result ? (
+              <span className={cn('type-big tabular-nums', big === NO_DATA ? 'text-[20px] leading-[34px] text-ink-3' : 'text-fail')}>
                 {big ?? NO_DATA}
               </span>
             ) : (

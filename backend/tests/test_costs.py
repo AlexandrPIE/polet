@@ -131,6 +131,14 @@ def test_drone_advantage() -> None:
     })
     assert no_heli.helicopter is None  # вертолёт не проходит проверку — сравнения нет
     assert no_heli.car is not None and no_heli.car.total_saving_rub is None  # итог автомобиля неизвестен — не ноль
+    with_loss = costs.drone_advantage({
+        "drone": result(cost=1200, loss=40_000, total=41_200),
+        "car": result("car", cost=1000, loss=150_000, total=151_000),
+        "helicopter": result("helicopter", loss=None),
+    })
+    assert with_loss.car is not None and with_loss.car.downtime_saving_rub == 110_000
+    assert with_loss.helicopter is not None and with_loss.helicopter.downtime_saving_rub is None  # ставка неизвестна
+    assert costs.vs_car(result(loss=40_000), result("car", loss=150_000)).downtime_diff_rub == -110_000
     failing_drone = costs.drone_advantage({
         "drone": result(status="fail"), "car": result("car"), "helicopter": result("helicopter"),
     })
@@ -245,3 +253,18 @@ def test_cost_per_unit_and_load_factor(reference: Reference) -> None:
     c = (d.cycles or [])[0]
     assert c.distance_m == pytest.approx(2 * r.resolved.air_route.distance_m)
     assert c.cost_rub == pytest.approx(2800 + 160 * c.distance_m / 1000 + 1500 * (c.end_s - c.phases[0].start_s) / 3600)
+
+
+def test_downtime_vs_best() -> None:
+    """У лучшего варианта потерь сверх лучшего нет; у остальных — разность потерь; без рекомендации — нет данных."""
+    results = {
+        "drone": result(loss=120_000),
+        "car": result("car", loss=280_000),
+        "helicopter": result("helicopter", status="fail"),
+    }
+    best = costs.downtime_vs_best(results, "drone")  # type: ignore[arg-type]
+    assert (best.drone, best.car, best.helicopter) == (None, 160_000, None)
+    none = costs.downtime_vs_best(results, None)  # type: ignore[arg-type]
+    assert (none.drone, none.car, none.helicopter) == (None, None, None)
+    unknown = costs.downtime_vs_best({**results, "car": result("car", loss=None)}, "drone")  # type: ignore[arg-type]
+    assert unknown.car is None  # ставка неизвестна — не ноль

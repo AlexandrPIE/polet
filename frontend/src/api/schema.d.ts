@@ -778,6 +778,8 @@ export interface components {
             break_even: components["schemas"]["BreakEven"];
             /** @description Выгода дрона перед автомобилем и вертолётом с учётом простоя */
             drone_advantage: components["schemas"]["DroneAdvantage"];
+            /** @description Потери от простоя сверх лучшего варианта (рекомендации) */
+            downtime_vs_best: components["schemas"]["DowntimeVsBest"];
             /** Assumptions */
             assumptions: string[];
         };
@@ -987,6 +989,20 @@ export interface components {
             loss_rub: number | null;
         };
         /**
+         * DowntimeVsBest
+         * @description Потери от простоя сверх лучшего варианта: потери транспорта минус потери рекомендованного (``recommendation``).
+         *
+         *     ``null`` — у самого рекомендованного, без рекомендации, транспорт не проходит проверку или потери неизвестны.
+         */
+        DowntimeVsBest: {
+            /** Drone */
+            drone: number | null;
+            /** Car */
+            car: number | null;
+            /** Helicopter */
+            helicopter: number | null;
+        };
+        /**
          * DroneAdvantage
          * @description Выгода дрона перед автомобилем и вертолётом. ``null`` — дрон или сравниваемый транспорт не проходит проверку.
          */
@@ -999,7 +1015,8 @@ export interface components {
          * @description Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.
          *
          *     ``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по
-         *     ``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки. Каждое поле — только при обоих значениях.
+         *     ``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки, ``downtime_saving_rub`` — по потерям
+         *     от простоя. Каждое поле — только при обоих значениях.
          */
         DroneVs: {
             /**
@@ -1017,6 +1034,11 @@ export interface components {
              * @description Перевозка другим транспортом минус перевозка дроном
              */
             cost_saving_rub: number | null;
+            /**
+             * Downtime Saving Rub
+             * @description Потери от простоя другого транспорта минус потери дрона
+             */
+            downtime_saving_rub: number | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -3025,6 +3047,11 @@ export interface components {
              * @description Итог с простоем минус итог автомобиля
              */
             total_diff_rub: number | null;
+            /**
+             * Downtime Diff Rub
+             * @description Потери от простоя минус потери автомобиля
+             */
+            downtime_diff_rub: number | null;
         };
         /**
          * Weather
