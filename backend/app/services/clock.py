@@ -30,6 +30,12 @@ def ensure_clock(conn: sqlite3.Connection, override: datetime | None, today: dat
     return override or datetime.fromisoformat(stored).astimezone(SCENARIO_TZ)
 
 
+def reset_clock(conn: sqlite3.Connection, override: datetime | None, today: date | None = None) -> datetime:
+    """Сброс демо (§15.11): записать в ``meta`` 09:00 текущей даты; вернуть действующие часы."""
+    conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", (META_KEY, default_clock(today).isoformat()))
+    return read_clock(conn, override)
+
+
 def read_clock(conn: sqlite3.Connection, override: datetime | None) -> datetime:
     """Действующие часы: переопределение или значение из ``meta`` (записывается при отсутствии)."""
     if override is not None:

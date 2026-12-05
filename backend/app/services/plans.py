@@ -17,10 +17,10 @@
   7. план со снимком предпросмотра и связи; уникальный индекс активных связей — последняя защита (D20).
 
   Любая ошибка откатывает всю транзакцию, в том числе созданную ручную заявку.
-- Отмена — только из ``confirmed``: заявки → «Открыта» (версия растёт), связи неактивны, план ``cancelled``.
+- Отмена — только из ``confirmed``: заявки → «Открыта» (версия растёт), связи неактивны, план ``cancelled``;
+  созданная, но не запущенная симуляция плана удаляется вместе с журналом.
 
-Для симуляции плана (§15.7): снимок — ``PlanDetail.preview``; выбранный вариант — ``chosen_variant``;
-переходы статуса плана — ``plans_repo.set_status``.
+Симуляция плана и переходы состояний по её событиям (§15.7) — ``services/plan_simulation.py``.
 """
 
 from collections.abc import Callable, Collection, Sequence
@@ -68,6 +68,7 @@ from app.domain.models import (
 from app.services import clock as clock_service
 from app.services import resolve
 from app.storage import plans_repo, requests_repo
+from app.storage import simulations_repo as sim_repo
 from app.storage.db import connection
 
 STALE_PREVIEW_MESSAGE = "Данные изменились, пересчитайте план"
@@ -622,6 +623,13 @@ def cancel_plan(settings: Settings, plan_id: int) -> PlanDetail:
         if row.status != "confirmed":
             done = "выполняется" if row.status == "in_progress" else "завершён"
             raise conflict(f"План № {plan_id} уже {done} — отменить его нельзя", "plan_already_started")
+        # Симуляция создана, но не запущена — удаляется вместе с журналом (§15.7). Запущенная симуляция
+        # переводит план в in_progress, поэтому сюда попасть не может; защита — на случай рассогласования.
+        simulation = sim_repo.get_simulation_by_plan(conn, plan_id)
+        if simulation is not None:
+            if simulation.status != "created":
+                raise conflict(f"Симуляция плана № {plan_id} уже запускалась — отменить план нельзя", "plan_already_started")
+            sim_repo.delete_simulation(conn, simulation.id)
         wall = clock_service.wall_now()
         for request_id in plans_repo.links(conn, plan_id).values():
             if not requests_repo.set_state(conn, request_id, from_state="assigned", to_state="open", updated_at=wall):

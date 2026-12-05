@@ -1,6 +1,8 @@
 """Обратный груз, планы рейсов, сброс демо (ARCHITECTURE §15.5–15.7, §15.11, §12).
 
-Логика — ``services/plans.py``. Симуляция плана и сброс демо пока отвечают 501 (следующие задачи).
+Логика — ``services/plans.py``, симуляция плана и переходы состояний — ``services/plan_simulation.py``.
+Перед чтением планов идущие симуляции планов продвигаются до текущего момента (``advance_active_plans``),
+поэтому статусы планов и заявок актуальны без опроса ``/simulations/{id}``.
 """
 
 from typing import Annotated
@@ -8,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query, Response, status
 
 from app.api.deps import ReferenceDep, SettingsDep
-from app.api.errors import error_responses, not_implemented
+from app.api.errors import error_responses
 from app.api.routes_routes import OsrmTransportDep
 from app.domain.models import (
     Mode,
@@ -26,6 +28,8 @@ from app.domain.models import (
     SimulationView,
     WeatherPresetId,
 )
+from app.services import demo as demo_service
+from app.services import plan_simulation
 from app.services import plans as plans_service
 
 router = APIRouter(tags=["plans"])
@@ -115,12 +119,14 @@ def list_plans(
     ] = None,
 ) -> list[PlanSummary]:
     """Список планов, новые первыми."""
+    plan_simulation.advance_active_plans(settings)
     return plans_service.list_plans(settings, status_filter)
 
 
 @router.get("/plans/{plan_id}", responses=error_responses(404, 422, 501))
 def get_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
     """Сохранённый план со снимком предпросмотра на момент подтверждения."""
+    plan_simulation.advance_active_plans(settings)
     return plans_service.get_plan(settings, plan_id)
 
 
@@ -136,13 +142,21 @@ def cancel_plan(plan_id: PlanIdPath, settings: SettingsDep) -> PlanDetail:
     status_code=status.HTTP_201_CREATED,
     responses=error_responses(404, 409, 422, 501),
 )
-def create_plan_simulation(plan_id: PlanIdPath, body: PlanSimulationCreate) -> SimulationView:
+def create_plan_simulation(
+    plan_id: PlanIdPath, body: PlanSimulationCreate, response: Response, settings: SettingsDep, reference: ReferenceDep
+) -> SimulationView:
     """Создать симуляцию плана из снимка (одна на план; статус ``created``). Состояния заявок меняются по
     видимым событиям симуляции (§15.7)."""
-    raise not_implemented("«Симуляция плана»")
+    # Симуляция плана уже есть — 200 и она же (ускорение из тела не применяется). 409 — план отменён или уже
+    # не «Подтверждён» без симуляции, транспорт плана не проходит проверку модели. (Описание в OpenAPI —
+    # контракт, поэтому подробности здесь, а не в docstring.)
+    view, created = plan_simulation.create_plan_simulation(settings, reference, plan_id, body.speedup)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return view
 
 
 @router.post("/demo/reset", responses=error_responses(501))
-def reset_demo() -> RequestQueue:
+def reset_demo(settings: SettingsDep, reference: ReferenceDep) -> RequestQueue:
     """Вернуть очередь и планы к исходному демо-состоянию (P1, §15.11). Ответ — очередь по умолчанию."""
-    raise not_implemented("«Сброс демо», P1")
+    return demo_service.reset_demo(settings, reference)

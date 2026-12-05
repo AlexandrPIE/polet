@@ -85,6 +85,21 @@ def list_ids_by_status(conn: sqlite3.Connection, statuses: tuple[str, ...]) -> l
     return [r["id"] for r in rows.fetchall()]
 
 
+def list_plan_ids_by_status(conn: sqlite3.Connection, statuses: tuple[str, ...]) -> list[str]:
+    """Симуляции планов в заданных статусах."""
+    marks = ", ".join("?" for _ in statuses)
+    rows = conn.execute(
+        f"SELECT id FROM simulations WHERE plan_id IS NOT NULL AND status IN ({marks}) ORDER BY created_at, id", statuses
+    )
+    return [r["id"] for r in rows.fetchall()]
+
+
+def delete_simulation(conn: sqlite3.Connection, sim_id: str) -> None:
+    """Удалить симуляцию; журнал удаляется каскадно (``sim_events`` ON DELETE CASCADE)."""
+    conn.execute("DELETE FROM sim_events WHERE simulation_id = ?", (sim_id,))
+    conn.execute("DELETE FROM simulations WHERE id = ?", (sim_id,))
+
+
 def update_simulation(
     conn: sqlite3.Connection, sim_id: str, *, status: str, speedup: int, state: dict[str, Any], now: datetime
 ) -> None:

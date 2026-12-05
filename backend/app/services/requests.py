@@ -5,6 +5,8 @@
 """
 
 from collections.abc import Collection, Sequence
+from datetime import datetime
+import sqlite3
 
 from pydantic import ValidationError
 
@@ -179,14 +181,19 @@ def seed_demo(settings: Settings, seeds: Sequence[RequestSeed]) -> None:
     (в том числе изменённые оператором) не трогаются; следующая созданная заявка получает № 105."""
     with connection(settings.db_path) as conn:
         clock = clock_service.ensure_clock(conn, settings.scenario_clock)
-        wall = clock_service.wall_now()
-        for seed in seeds:
-            repo.insert(
-                conn,
-                seed.to_create(clock),
-                created_at=seed.at(clock, seed.created_offset_min),
-                updated_at=wall,
-                provenance_kind="synthetic",
-                request_id=seed.id,
-                seed_key=seed.seed_key,
-            )
+        insert_seeds(conn, seeds, clock)
+
+
+def insert_seeds(conn: sqlite3.Connection, seeds: Sequence[RequestSeed], clock: datetime) -> None:
+    """Вставить синтетические заявки (``ON CONFLICT DO NOTHING``) в открытой транзакции; моменты — от ``clock``."""
+    wall = clock_service.wall_now()
+    for seed in seeds:
+        repo.insert(
+            conn,
+            seed.to_create(clock),
+            created_at=seed.at(clock, seed.created_offset_min),
+            updated_at=wall,
+            provenance_kind="synthetic",
+            request_id=seed.id,
+            seed_key=seed.seed_key,
+        )

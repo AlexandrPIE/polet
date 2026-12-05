@@ -1,11 +1,15 @@
-"""Часы сценария и очередь заявок (ARCHITECTURE §15.2, §15.3, §12)."""
+"""Часы сценария и очередь заявок (ARCHITECTURE §15.2, §15.3, §12).
+
+Перед чтением очереди и заявки идущие симуляции планов продвигаются до текущего момента
+(``plan_simulation.advance_active_plans``): состояния заявок меняются по событиям симуляции (§15.7).
+"""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, Path, Query, Response, status
 
 from app.api.deps import ReferenceDep, SettingsDep
-from app.api.errors import error_responses, not_implemented
+from app.api.errors import error_responses
 from app.domain.models import (
     Clock,
     RequestCancel,
@@ -17,6 +21,8 @@ from app.domain.models import (
     RequestUpdate,
 )
 from app.services import clock as clock_service
+from app.services import order_queue
+from app.services import plan_simulation
 from app.services import requests as requests_service
 
 router = APIRouter(tags=["requests"])
@@ -45,6 +51,7 @@ def list_requests(
 ) -> RequestQueue:
     """Очередь: строки в порядке §15.3 (состояние, приоритет, срок, создание, номер), часы сценария
     и число показанных открытых заявок по точкам."""
+    plan_simulation.advance_active_plans(settings)
     return requests_service.get_queue(settings, reference, point_id=point_id, states=state, priorities=priority)
 
 
@@ -58,6 +65,7 @@ def create_request(settings: SettingsDep, reference: ReferenceDep, body: Request
 @router.get("/requests/{request_id}", responses=error_responses(404, 422))
 def get_request(settings: SettingsDep, request_id: RequestIdPath) -> RequestRow:
     """Заявка с отметкой срока по часам сценария."""
+    plan_simulation.advance_active_plans(settings)
     return requests_service.get_request(settings, request_id)
 
 
@@ -84,7 +92,12 @@ def cancel_request(settings: SettingsDep, request_id: RequestIdPath, body: Reque
         200: {"model": list[RequestRow], "description": "Повторная отправка: уже созданные заявки"},
     },
 )
-def send_order_to_queue(order_id: OrderId) -> list[RequestRow]:
+def send_order_to_queue(
+    order_id: OrderId, response: Response, settings: SettingsDep, reference: ReferenceDep
+) -> list[RequestRow]:
     """Отправить грузы рассчитанного расчёта в очередь (P1, §15.10): прямая заявка и, если есть обратный груз,
     связанная обратная. Повтор возвращает уже созданные заявки (200). Черновик без расчёта — 409."""
-    raise not_implemented("«Расчёт → очередь», P1")
+    rows, created = order_queue.send_order_to_queue(settings, reference, order_id)
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return rows

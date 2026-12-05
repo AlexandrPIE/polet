@@ -151,18 +151,18 @@ def test_unknown_route_is_not_found(client: TestClient) -> None:
     assert_error(client.get("/api/nope"), 404, "not_found")
 
 
-def test_stubs_answer_501_in_error_format(client: TestClient) -> None:
-    # Маршруты /routes/road, /calculate и /orders реализованы (T1B) — см. test_api.py, test_routing.py.
-    calls = [
-        # Симуляция расчёта и управление симуляциями реализованы (T2B) — см. test_simulation.py.
-        # Кандидаты, предпросмотр, подтверждение, список, чтение и отмена планов реализованы (T2D) — см. test_plans_api.py.
-        client.post("/api/plans/1/simulation", json={"speedup": 60}),
-        client.post("/api/orders/o1/requests"),
-        client.post("/api/demo/reset"),
-    ]
-    for resp in calls:
-        err = assert_error(resp, 501, "not_implemented")
-        assert "не реализована" in err["message"]
+def test_no_stubs_left(client: TestClient) -> None:
+    """Все маршруты контракта реализованы: бывшие заглушки 501 отвечают по существу.
+
+    /routes/road, /calculate, /orders — T1B; симуляция расчёта — T2B; кандидаты и планы — T2D;
+    симуляция плана, расчёт → очередь, сброс демо — T3D (test_plan_simulation.py, test_demo_and_order_queue.py).
+    """
+    assert_error(client.post("/api/plans/1/simulation", json={"speedup": 60}), 404, "not_found")
+    assert_error(client.post("/api/orders/o1/requests"), 404, "not_found")
+    assert client.post("/api/demo/reset").status_code == 200
+    from app.api import errors
+
+    assert errors.not_implemented("проверка").status_code == 501  # формат ошибки 501 сохранён для будущих заглушек
 
 
 def test_simulation_speedup_validated(client: TestClient) -> None:

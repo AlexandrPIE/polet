@@ -158,6 +158,21 @@ def list_all(conn: sqlite3.Connection) -> list[Request]:
     return [_row_to_request(r) for r in conn.execute(_SELECT + " ORDER BY r.id").fetchall()]
 
 
+def list_by_source_order(conn: sqlite3.Connection, order_id: str) -> list[Request]:
+    """Заявки, созданные из расчёта (§15.10): прямая, затем обратная."""
+    rows = conn.execute(
+        _SELECT + " WHERE r.source_order_id = ? ORDER BY CASE r.source_direction WHEN 'forward' THEN 0 ELSE 1 END, r.id",
+        (order_id,),
+    ).fetchall()
+    return [_row_to_request(r) for r in rows]
+
+
+def delete_all(conn: sqlite3.Connection) -> None:
+    """Удалить все заявки (сброс демо, §15.11). Связи с планами должны быть удалены раньше."""
+    conn.execute("UPDATE requests SET linked_forward_request_id = NULL")
+    conn.execute("DELETE FROM requests")
+
+
 def update_fields(
     conn: sqlite3.Connection,
     request_id: int,
