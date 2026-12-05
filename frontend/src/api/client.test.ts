@@ -25,15 +25,22 @@ describe('parseErrorBody — единый формат ошибок §12', () =>
     const e = parseErrorBody(422, {
       error: {
         code: 'validation_error',
-        message: 'Проверьте параметры заявки',
+        message: 'Проверьте введённые данные',
         fields: [{ path: 'forward.weight_kg', message: 'Вес должен быть больше нуля' }],
       },
     })
     expect(e).toBeInstanceOf(ApiError)
     expect(e.code).toBe('validation_error')
     expect(e.status).toBe(422)
-    expect(e.message).toBe('Проверьте параметры заявки')
+    expect(e.message).toBe('Проверьте введённые данные')
     expect(e.fieldErrors()).toEqual({ 'forward.weight_kg': 'Вес должен быть больше нуля' })
+  })
+  it('коды заявок и планов (409) сохраняются, а не сводятся к conflict', () => {
+    const e = parseErrorBody(409, { error: { code: 'version_conflict', message: 'Заявка № 103 изменена', fields: [] } })
+    expect(e.code).toBe('version_conflict')
+    expect(parseErrorBody(409, { error: { code: 'request_unavailable', message: 'Сначала отмените план № 1' } }).code).toBe(
+      'request_unavailable',
+    )
   })
   it('неизвестный код — по статусу; мусор — «неожиданный ответ»', () => {
     expect(parseErrorBody(409, { error: { code: 'whatever', message: 'Нельзя' } }).code).toBe('conflict')
@@ -58,6 +65,16 @@ describe('request', () => {
     const init = fetchMock.mock.calls[0]?.[1]
     expect(init?.body).toBe('{"title":"Датчики"}')
     expect(init?.headers).toMatchObject({ 'Content-Type': 'application/json' })
+  })
+
+  it('PATCH с телом', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => json(200, { id: 103 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.patch('/api/requests/{request_id}', { params: { request_id: 103 }, body: { expected_version: 2, reason: null } })
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe('/api/requests/103')
+    expect(init?.method).toBe('PATCH')
+    expect(init?.body).toBe('{"expected_version":2,"reason":null}')
   })
 
   it('ошибка сервера → ApiError с полями', async () => {

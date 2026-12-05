@@ -1,60 +1,181 @@
 /**
- * Планирование, вкладка «Заявки» (`/`, `/requests/:id`) — ЗАГЛУШКА этапа 0. Заменяет T2C.
- * Фильтры очереди — в параметрах URL `?point=&priority=&state=` (ARCHITECTURE §13.1).
+ * Планирование, вкладка «Заявки» (`/`, `/requests/:id`; DESIGN §3.6, ARCHITECTURE §13.1, §15.3).
+ *
+ * - Левая панель: фильтры (в адресе `?point=&priority=&state=`), список в порядке сервера, пустое состояние,
+ *   «Новая заявка».
+ * - Правая панель: без выбора — сводка очереди; с выбором — заявка и действия.
+ * - Выбор строки = адрес `/requests/:id` (переживает перезагрузку вместе с фильтрами).
+ * - Карта: по умолчанию сцена очереди (features/map/scene.tsx) — А и Б и подсветка концов выбранной заявки,
+ *   счётчики у маркеров из того же ответа `GET /requests`, клик по маркеру — фильтр по точке;
+ *   ручная смена А или Б уводит в свободный расчёт (EndpointsBar).
  */
-import { Inbox, ListChecks, Plus } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router'
+import { Inbox, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { isApiError } from '@/api/client'
+import { useClock, useReference, useRequestQueue, type QueueFilters, type RequestRow } from '@/api/queries'
 import { PlanningTabs, Slot } from '@/app/shell'
-import { Button, EmptyState, PanelBody, PanelFooter, PanelHeader, ProvenanceTag } from '@/shared/ui'
+import { queueFiltersFromSearch, queueFiltersToSearch } from '@/app/url'
+import { plural } from '@/shared/lib/format'
+import { Banner, Button, EmptyState, PanelBody, PanelFooter, PanelHeader, Skeleton, toast } from '@/shared/ui'
+import { hasActiveFilters, parseRequestId } from './display'
+import { QueueFiltersBar } from './QueueFilters'
+import { QueueSummaryPanel } from './QueueSummary'
+import { RequestDetails } from './RequestDetails'
+import { RequestFormSheet, type RequestEditor } from './RequestFormSheet'
+import { RequestList } from './RequestList'
 
 export function QueueRoute() {
-  const { id } = useParams()
+  const params = useParams()
+  const requestId = parseRequestId(params.id)
+  const hasIdParam = params.id !== undefined
+  const [search] = useSearchParams()
+  const { pathname } = useLocation()
   const navigate = useNavigate()
+  const filters = useMemo(() => queueFiltersFromSearch(search), [search])
+  const reference = useReference()
+  const clock = useClock()
+  const queue = useRequestQueue(filters)
+  const [editor, setEditor] = useState<RequestEditor | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  const points = reference.data?.points
+  const clockAt = queue.data?.clock.now_at ?? clock.data?.now_at
+  const searchText = search.toString()
+
+  const setFilters = (next: QueueFilters) =>
+    navigate({ pathname, search: queueFiltersToSearch(next, search).toString() }, { replace: true })
+  const select = (id: number) => navigate({ pathname: `/requests/${id}`, search: searchText })
+  const toQueue = () => navigate({ pathname: '/', search: searchText })
+
+  // После перезагрузки страницы выбранная строка видна в списке.
+  const items = queue.data?.items
+  useEffect(() => {
+    if (!requestId || !items) return
+    listRef.current?.querySelector(`[data-request-id="${requestId}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [requestId, items])
+
+  function onSaved(row: RequestRow, kind: RequestEditor['kind']) {
+    setEditor(null)
+    if (kind === 'create') {
+      toast({ title: `Заявка № ${row.id} создана`, tone: 'ok' })
+      navigate({ pathname: `/requests/${row.id}`, search: searchText })
+    } else {
+      toast({ title: `Заявка № ${row.id} сохранена`, tone: 'ok' })
+    }
+  }
+
+  const active = hasActiveFilters(filters)
+  const shown = queue.data?.items.length ?? 0
+
   return (
     <>
       <Slot name="topbarCenter">
-        <span className="truncate">{id ? `Заявка № ${id}` : 'Очередь заявок'}</span>
+        <span className="truncate">{hasIdParam ? `Заявка № ${params.id}` : 'Очередь заявок'}</span>
       </Slot>
 
       <Slot name="left">
         <PanelBody>
           <PlanningTabs active="queue" />
-          <PanelHeader eyebrow="Планирование доставки" title="Заявки" />
-          <EmptyState icon={<Inbox aria-hidden className="size-5" />} title="Очередь заявок">
-            Здесь будут фильтры и список заявок в порядке сервера.
-          </EmptyState>
+          <PanelHeader
+            eyebrow="Планирование доставки"
+            title="Заявки"
+            aside={
+              queue.data ? (
+                <span className="rounded-pill bg-track px-2 py-[3px] text-[12px] leading-4 font-semibold text-ink-2 tabular-nums">
+                  {shown}
+                </span>
+              ) : null
+            }
+          />
+          <QueueFiltersBar filters={filters} points={points ?? []} onChange={setFilters} />
+          <p aria-live="polite" className="sr-only">
+            {queue.data ? `Показано ${shown} ${plural(shown, ['заявка', 'заявки', 'заявок'])}` : ''}
+          </p>
+          <div ref={listRef} className="grid gap-2">
+            {queue.isPending ? (
+              <div className="grid gap-2" aria-busy>
+                <Skeleton className="h-[112px] w-full rounded-card" />
+                <Skeleton className="h-[112px] w-full rounded-card" />
+                <Skeleton className="h-[112px] w-full rounded-card" />
+              </div>
+            ) : queue.isError ? (
+              <QueueError error={queue.error} onRetry={() => void queue.refetch()} onReset={() => setFilters({ pointId: null, states: [], priorities: [] })} retrying={queue.isFetching} />
+            ) : shown === 0 ? (
+              <EmptyState
+                icon={<Inbox aria-hidden className="size-5" />}
+                title={active ? 'Заявок по этим условиям нет' : 'Открытых заявок нет'}
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {active ? <Button onClick={() => setFilters({ pointId: null, states: [], priorities: [] })}>Сбросить фильтры</Button> : null}
+                    <Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setEditor({ kind: 'create' })}>
+                      Новая заявка
+                    </Button>
+                  </div>
+                }
+              />
+            ) : (
+              <RequestList items={queue.data.items} points={points} clockAt={clockAt} selectedId={requestId} onSelect={select} />
+            )}
+          </div>
         </PanelBody>
         <PanelFooter>
-          <Button variant="secondary" icon={<Plus aria-hidden className="size-4" />} disabled>
+          <Button variant="secondary" icon={<Plus aria-hidden className="size-4" />} onClick={() => setEditor({ kind: 'create' })}>
             Новая заявка
           </Button>
         </PanelFooter>
       </Slot>
 
       <Slot name="right">
-        <PanelBody>
-          {id ? (
-            <>
-              <PanelHeader title={`Заявка № ${id}`} aside={<ProvenanceTag kind="synthetic" />} />
-              <EmptyState icon={<ListChecks aria-hidden className="size-5" />} title="Карточка заявки">
-                Здесь будут приоритет, состояние, груз, сроки и действия с заявкой.
-              </EmptyState>
-            </>
-          ) : (
-            <>
-              <PanelHeader title="Сводка очереди" />
-              <EmptyState icon={<ListChecks aria-hidden className="size-5" />} title="Выберите заявку в списке или на карте" />
-            </>
-          )}
-        </PanelBody>
-        {id ? (
-          <PanelFooter>
-            <Button variant="primary" size="l" block onClick={() => navigate(`/requests/${id}/plan`)}>
-              Спланировать рейс
-            </Button>
-          </PanelFooter>
-        ) : null}
+        {requestId ? (
+          <RequestDetails
+            requestId={requestId}
+            points={points}
+            clockAt={clockAt}
+            onEdit={(request) => setEditor({ kind: 'edit', request })}
+            onClose={toQueue}
+          />
+        ) : hasIdParam ? (
+          <PanelBody>
+            <PanelHeader title="Заявка не найдена" />
+            <EmptyState icon={<Inbox aria-hidden className="size-5" />} title={`Номер заявки «${params.id}» не распознан`} action={<Button onClick={toQueue}>К очереди</Button>} />
+          </PanelBody>
+        ) : (
+          <QueueSummaryPanel points={points} />
+        )}
       </Slot>
+
+      <RequestFormSheet
+        editor={editor}
+        onClose={() => setEditor(null)}
+        onSaved={onSaved}
+        reference={reference.data}
+        clock={clock.data}
+        clockPending={clock.isPending}
+      />
     </>
+  )
+}
+
+function QueueError({ error, onRetry, onReset, retrying }: { error: unknown; onRetry: () => void; onReset: () => void; retrying: boolean }) {
+  if (isApiError(error) && error.code === 'validation_error') {
+    return (
+      <Banner tone="fail" role="alert" action={<Button onClick={onReset}>Сбросить фильтры</Button>}>
+        {error.fields[0]?.message ?? error.message}
+      </Banner>
+    )
+  }
+  return (
+    <Banner
+      tone="fail"
+      role="alert"
+      action={
+        <Button onClick={onRetry} loading={retrying}>
+          Повторить
+        </Button>
+      }
+    >
+      {isApiError(error) ? error.message : 'Не удалось загрузить очередь'}
+    </Banner>
   )
 }

@@ -63,9 +63,9 @@ export function formatRub(rub: Maybe, options: { signed?: boolean } = {}): strin
   return withUnit(rub, '₽', { signed: options.signed })
 }
 
-/** Ставка простоя: «10 000 ₽/мин». */
-export function formatRubPerMin(rate: Maybe): string {
-  return withUnit(rate, '₽/мин', { maxFraction: 2 })
+/** Ставка простоя: «10 000 ₽/мин». Порог безубыточности показывается целыми рублями: `{ maxFraction: 0 }`. */
+export function formatRubPerMin(rate: Maybe, options: { maxFraction?: number } = {}): string {
+  return withUnit(rate, '₽/мин', { maxFraction: options.maxFraction ?? 2 })
 }
 
 /** Тарифы: «35 ₽/км», «120 000 ₽/ч», «1 500 ₽/вылет». */
@@ -223,6 +223,11 @@ export function formatDeadlineDelta(deltaSeconds: Maybe): string {
 export function formatDistance(meters: Maybe): string {
   if (!isPresent(meters)) return NO_DATA
   return withUnit(meters / 1000, 'км', { maxFraction: 1, minFraction: 1 })
+}
+
+/** Значение справочника, заданное в километрах (дальность транспорта): «40 км», «7,5 км». Без пересчёта единиц. */
+export function formatKm(km: Maybe): string {
+  return withUnit(km, 'км', { maxFraction: 1 })
 }
 
 /** Короткие расстояния в метрах: «420 м» (привязка к дороге и т. п.). */

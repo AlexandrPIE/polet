@@ -103,6 +103,12 @@ describe('срез расчёта', () => {
     expect(s().draft.destination_id).toBe('pad-east')
     expect(s().draft.deadline_h).toBe(3)
     expect(s().dirty).toBe(false)
+    expect(s().orderVersion).toBe('2026-12-05T09:00:00+09:00')
+    // Сохранение запоминает новую версию; новый расчёт её сбрасывает
+    s().markSaved('ord-7', '2026-12-05T09:05:00+09:00')
+    expect(s().orderVersion).toBe('2026-12-05T09:05:00+09:00')
+    s().detachOrder()
+    expect(s().orderVersion).toBeNull()
   })
 
   it('resetToDemo — новый расчёт со значениями по умолчанию', () => {
@@ -118,6 +124,36 @@ describe('срез расчёта', () => {
   it('setSelectedMode', () => {
     s().setSelectedMode('helicopter')
     expect(s().selectedMode).toBe('helicopter')
+  })
+
+  const infra = { pad_origin: 'yes', pad_destination: 'no', charging_base: 'yes', charging_site: 'no', connectivity: 'full' } as const
+
+  it('смена пункта сбрасывает инфраструктуру к справочнику (null), прочие правки — нет', () => {
+    s().fillDraft({ origin_id: 'base', destination_id: 'pad-north', infrastructure: { ...infra } })
+    s().setDraft({ deadline_h: 5 })
+    expect(s().draft.infrastructure).toEqual(infra)
+    s().setDraft({ destination_id: 'pad-north' })
+    expect(s().draft.infrastructure).toEqual(infra)
+    s().setDraft({ destination_id: 'pad-east' })
+    expect(s().draft.infrastructure).toBeNull()
+    // Явно переданная инфраструктура вместе с пунктом сохраняется
+    s().setDraft({ origin_id: 'pad-west', infrastructure: { ...infra } })
+    expect(s().draft.infrastructure).toEqual(infra)
+  })
+
+  it('fillDraft дополняет без «несохранённых изменений»', () => {
+    s().fillDraft({ deadline_h: 2, infrastructure: { ...infra } })
+    expect(s().draft.deadline_h).toBe(2)
+    expect(s().dirty).toBe(false)
+  })
+
+  it('detachOrder: открытый расчёт становится новым с несохранёнными изменениями', () => {
+    s().setDraft({ deadline_h: 4 })
+    s().markSaved('ord-3')
+    s().detachOrder()
+    expect(s().orderId).toBeNull()
+    expect(s().dirty).toBe(true)
+    expect(s().draft.deadline_h).toBe(4)
   })
 })
 

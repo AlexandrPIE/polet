@@ -49,7 +49,7 @@ export function SideSheet({ open, onOpenChange, title, description, side = 'righ
                 </IconButton>
               </Dialog.Close>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4">{children}</div>
+            <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4">{children}</div>
             {footer ? <div className="grid gap-2 border-t border-sep px-4 pt-3 pb-3.5">{footer}</div> : null}
           </GlassPanel>
         </Dialog.Content>

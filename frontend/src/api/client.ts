@@ -60,6 +60,7 @@ export function isAbortError(error: unknown): boolean {
 
 // ── Разбор ответа ────────────────────────────────────────────────────────
 
+/** Все коды единого формата, включая коды заявок и планов (HTTP 409, ARCHITECTURE §12, §15.6). */
 const API_ERROR_CODES: readonly string[] = [
   'validation_error',
   'not_found',
@@ -67,6 +68,13 @@ const API_ERROR_CODES: readonly string[] = [
   'upstream_unavailable',
   'not_implemented',
   'internal',
+  'version_conflict',
+  'request_unavailable',
+  'stale_preview',
+  'idempotency_conflict',
+  'lateness_not_accepted',
+  'plan_not_confirmable',
+  'plan_already_started',
 ] satisfies readonly ApiErrorCode[]
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -123,7 +131,7 @@ async function readJson(response: Response): Promise<unknown> {
 
 // ── Типы по контракту ────────────────────────────────────────────────────
 
-type HttpMethod = 'get' | 'post' | 'put' | 'delete'
+type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 type SuccessStatus = 200 | 201 | 202 | 204
 
 /** Пути, у которых есть данный метод. */
@@ -184,7 +192,7 @@ interface RawOptions {
   signal?: AbortSignal
 }
 
-/** Нетипизированный запрос — для путей вне схемы. Обычно используйте `api.get/post/put/delete`. */
+/** Нетипизированный запрос — для путей вне схемы. Обычно используйте `api.get/post/put/patch/delete`. */
 export async function request<T>(method: Uppercase<HttpMethod>, path: string, options: RawOptions = {}): Promise<T> {
   const url = buildUrl(path, options.params, options.query)
   const init: RequestInit = { method, headers: { Accept: 'application/json' }, signal: options.signal }
@@ -228,10 +236,12 @@ function typed<M extends HttpMethod>(method: M) {
  *   api.get('/api/reference', { signal })
  *   api.get('/api/routes/air', { query: { origin_id, destination_id }, signal })
  *   api.post('/api/orders/{order_id}/calculate', { params: { order_id: id } })
+ *   api.patch('/api/requests/{request_id}', { params: { request_id: 101 }, body: { expected_version: 1, … } })
  */
 export const api = {
   get: typed('get'),
   post: typed('post'),
   put: typed('put'),
+  patch: typed('patch'),
   delete: typed('delete'),
 }

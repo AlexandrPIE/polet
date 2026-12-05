@@ -7,7 +7,14 @@
  *  - `selectedMode` / `setSelectedMode(mode)` — выбранная карточка транспорта (маршрут на карте);
  *  - `orderId` — открытый сохранённый расчёт; `loadOrder(detail)` — загрузить его в черновик;
  *  - `resetToDemo()` — новый расчёт со значениями по умолчанию из справочника (`defaults`);
- *  - `dirty` — есть несохранённые изменения; `markSaved(orderId?)` — после сохранения.
+ *  - `dirty` — есть несохранённые изменения; `markSaved(orderId?, version?)` — после сохранения;
+ *  - `orderVersion` — `updated_at` сохранённого расчёта, на котором основан черновик: расчёт изменён на сервере
+ *    (например, правкой базового сценария на экране сравнения), если версия с сервера отличается;
+ *  - `fillDraft(patch)` — дополнить черновик значениями справочника (погода, инфраструктура точек…)
+ *    без признака несохранённых изменений; `detachOrder()` — продолжить как новый расчёт.
+ *
+ * Смена пункта отправления или назначения через `setDraft` сбрасывает `infrastructure` в `null`
+ * (ARCHITECTURE §5.4): форма расчёта заполняет её заново значениями справочника для новых точек.
  *
  * Срез плана — план рейса по заявке (`/requests/:id/plan`, §15.6):
  *  - `forwardRequestId`, `returnChoice` (порожний · заявка · ручной), `planScenario` (условия расчёта плана),
@@ -37,13 +44,19 @@ export interface CalcSlice {
   selectedMode: Mode
   orderId: string | null
   dirty: boolean
+  /** `updated_at` сохранённого расчёта, с которого взят черновик; `null` — новый расчёт. */
+  orderVersion: string | null
   /** Значения по умолчанию из `GET /reference` (кладёт оболочка при загрузке справочников). */
   defaults: Defaults | null
   setDraft: (patch: Partial<OrderDraft>) => void
   setSelectedMode: (mode: Mode) => void
   loadOrder: (detail: OrderDetail) => void
   resetToDemo: () => void
-  markSaved: (orderId?: string) => void
+  markSaved: (orderId?: string, version?: string) => void
+  /** Дополнить черновик (значения справочника): изменений не ставит, заданное пользователем не трогает — решает вызывающий. */
+  fillDraft: (patch: Partial<OrderDraft>) => void
+  /** Открытый сохранённый расчёт становится новым: `orderId = null`, есть несохранённые изменения. */
+  detachOrder: () => void
   /** Справочники загружены: пустые поля черновика заполняются значениями по умолчанию. Изменений не ставит. */
   applyDefaults: (defaults: Defaults) => void
 }
@@ -121,23 +134,39 @@ export const useWorkspace = create<WorkspaceState>()(
       selectedMode: 'drone',
       orderId: null,
       dirty: false,
+      orderVersion: null,
       defaults: null,
 
       setDraft: (patch) => {
         const prev = get().draft
         const changed = (Object.keys(patch) as (keyof OrderDraft)[]).some((k) => !same(prev[k], patch[k]))
         if (!changed) return
-        set({ draft: { ...prev, ...patch }, dirty: true })
+        const next: OrderDraft = { ...prev, ...patch }
+        // §5.4: при смене пункта инфраструктура сбрасывается к значениям справочника для новых точек.
+        const pointsChanged =
+          ('origin_id' in patch && !same(prev.origin_id, patch.origin_id)) ||
+          ('destination_id' in patch && !same(prev.destination_id, patch.destination_id))
+        if (pointsChanged && !('infrastructure' in patch)) next.infrastructure = null
+        set({ draft: next, dirty: true })
+      },
+      fillDraft: (patch) => {
+        const prev = get().draft
+        const changed = (Object.keys(patch) as (keyof OrderDraft)[]).some((k) => !same(prev[k], patch[k]))
+        if (changed) set({ draft: { ...prev, ...patch } })
+      },
+      detachOrder: () => {
+        if (get().orderId !== null) set({ orderId: null, orderVersion: null, dirty: true })
       },
       setSelectedMode: (mode) => {
         if (get().selectedMode !== mode) set({ selectedMode: mode })
       },
       loadOrder: (detail) => {
         const base = detail.scenarios.find((s) => s.kind === 'base') ?? detail.scenarios[0]
-        set({ draft: { ...(base?.inputs ?? {}) }, orderId: detail.id, dirty: false })
+        set({ draft: { ...(base?.inputs ?? {}) }, orderId: detail.id, orderVersion: detail.updated_at, dirty: false })
       },
-      resetToDemo: () => set({ draft: demoDraft(get().defaults), orderId: null, dirty: false }),
-      markSaved: (orderId) => set({ dirty: false, ...(orderId !== undefined ? { orderId } : {}) }),
+      resetToDemo: () => set({ draft: demoDraft(get().defaults), orderId: null, orderVersion: null, dirty: false }),
+      markSaved: (orderId, version) =>
+        set({ dirty: false, ...(orderId !== undefined ? { orderId } : {}), ...(version !== undefined ? { orderVersion: version } : {}) }),
       applyDefaults: (defaults) => {
         const s = get()
         const demo = demoDraft(defaults)
@@ -172,6 +201,7 @@ export const useWorkspace = create<WorkspaceState>()(
         selectedMode: s.selectedMode,
         orderId: s.orderId,
         dirty: s.dirty,
+        orderVersion: s.orderVersion,
         forwardRequestId: s.forwardRequestId,
         returnChoice: s.returnChoice,
         planScenario: s.planScenario,
@@ -196,6 +226,7 @@ function pickPlan(s: PlanFields): PlanFields {
 /** Короткие действия вне React. */
 export const workspaceActions = {
   setDraft: (patch: Partial<OrderDraft>) => useWorkspace.getState().setDraft(patch),
+  fillDraft: (patch: Partial<OrderDraft>) => useWorkspace.getState().fillDraft(patch),
   setSelectedMode: (mode: Mode) => useWorkspace.getState().setSelectedMode(mode),
   setPlan: (patch: Partial<PlanFields>) => useWorkspace.getState().setPlan(patch),
   applyDefaults: (defaults: Defaults) => useWorkspace.getState().applyDefaults(defaults),

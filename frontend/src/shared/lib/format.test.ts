@@ -12,6 +12,7 @@ import {
   formatCoords,
   formatDate,
   formatDistance,
+  formatKm,
   formatDuration,
   formatHours,
   formatMass,
@@ -154,6 +155,9 @@ describe('расстояние, масса, прочее', () => {
   it('расстояние из метров, 1 знак', () => {
     expect(formatDistance(11203.9)).toBe(n('11,2 км'))
     expect(formatDistance(14100)).toBe(n('14,1 км'))
+    expect(formatKm(40)).toBe(n('40 км'))
+    expect(formatKm(7.5)).toBe(n('7,5 км'))
+    expect(formatKm(null)).toBe(NO_DATA)
     expect(formatDistance(500)).toBe(n('0,5 км'))
     expect(formatDistance(123456)).toBe(n('123,5 км'))
     expect(formatMeters(420.4)).toBe(n('420 м'))
