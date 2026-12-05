@@ -76,6 +76,12 @@ describe('panelsReducer — таблица §13.5', () => {
     expect(panelsReducer(st('collapsed', 'peek'), { type: 'showAll' })).toEqual(st('pinned', 'pinned'))
   })
 
+  it('«Скрыть панели» → обе collapsed, в том числе peek', () => {
+    expect(panelsReducer(st('pinned', 'peek'), { type: 'hideAll' })).toEqual(st('collapsed', 'collapsed'))
+    const s = st('collapsed', 'collapsed')
+    expect(panelsReducer(s, { type: 'hideAll' })).toBe(s)
+  })
+
   it('программные pin и collapse', () => {
     expect(run(st('collapsed', 'collapsed'), { type: 'pin', side: 'left' }, { type: 'collapse', side: 'left' })).toEqual(
       st('collapsed', 'collapsed'),

@@ -48,6 +48,8 @@ export type PanelsEvent =
   | { type: 'escape'; side: PanelSide }
   /** Кнопка «Показать панели». */
   | { type: 'showAll' }
+  /** Кнопка «Скрыть панели»: обе стороны свёрнуты, карта во всю ширину. */
+  | { type: 'hideAll' }
   /** Программно закрепить или свернуть. */
   | { type: 'pin'; side: PanelSide }
   | { type: 'collapse'; side: PanelSide }
@@ -101,6 +103,9 @@ export function panelsReducer(state: PanelsState, event: PanelsEvent): PanelsSta
 
     case 'showAll':
       return state.narrow ? pin(set(state, 'right', 'collapsed'), 'left') : { ...state, left: 'pinned', right: 'pinned' }
+
+    case 'hideAll':
+      return state.left === 'collapsed' && state.right === 'collapsed' ? state : { ...state, left: 'collapsed', right: 'collapsed' }
 
     case 'pin':
       return state[event.side] === 'pinned' ? state : pin(state, event.side)
@@ -174,6 +179,9 @@ export const panelsActions = {
   /** Вызвать после успешного «Рассчитать» (§13.2 п. 3). */
   calculated: () => usePanels.getState().dispatch({ type: 'calculated' }),
   showAll: () => usePanels.getState().dispatch({ type: 'showAll' }),
+  hideAll: () => usePanels.getState().dispatch({ type: 'hideAll' }),
+  /** Кнопка в шапке: есть закреплённая панель — скрыть обе, иначе показать. */
+  toggleAll: () => (anyPanelPinned(usePanels.getState()) ? panelsActions.hideAll() : panelsActions.showAll()),
   /**
    * Сменился режим (журнал, заявки, расчёт…): панели — как по умолчанию. Иначе левая панель, свёрнутая
    * после «Рассчитать», остаётся свёрнутой в новом режиме, и его содержимое (например, список журнала) не видно.
@@ -190,6 +198,11 @@ type LayoutInput = Pick<PanelsStore, 'left' | 'right' | 'viewport' | 'present'>
 /** Закреплена и присутствует в текущем режиме. */
 export function isPinnedPresent(state: LayoutInput, side: PanelSide): boolean {
   return state.present[side] && state[side] === 'pinned'
+}
+
+/** Хотя бы одна панель текущего режима закреплена — кнопка в шапке её скроет. */
+export function anyPanelPinned(state: LayoutInput): boolean {
+  return PANEL_SIDES.some((side) => isPinnedPresent(state, side))
 }
 
 export function selectGeometry(state: LayoutInput): ShellGeometry {

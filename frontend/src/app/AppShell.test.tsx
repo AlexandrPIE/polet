@@ -85,7 +85,7 @@ describe('AppShell: панели и слоты', () => {
     expect(document.activeElement).toBe(h)
   })
 
-  it('щелчок по ручке закрепляет и сворачивает; «Показать панели» открывает обе', async () => {
+  it('щелчок по ручке закрепляет и сворачивает; кнопка в шапке скрывает и показывает обе', async () => {
     renderShell()
     await screen.findByRole('button', { name: 'Кнопка слева' })
     act(() => panelsActions.calculated())
@@ -95,9 +95,13 @@ describe('AppShell: панели и слоты', () => {
     fireEvent.click(handle('Панель результатов'))
     expect(panel('right').dataset.state).toBe('pinned')
     expect(panel('right').hasAttribute('inert')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Скрыть панели' }))
+    expect(panel('left').dataset.state).toBe('collapsed')
+    expect(panel('right').dataset.state).toBe('collapsed')
     fireEvent.click(screen.getByRole('button', { name: 'Показать панели' }))
     expect(panel('left').dataset.state).toBe('pinned')
     expect(panel('right').dataset.state).toBe('pinned')
+    expect(screen.getByRole('button', { name: 'Скрыть панели' })).toBeTruthy()
   })
 
   it('свободная область карты — между закреплёнными панелями (кадр 1 макета)', async () => {
