@@ -1,4 +1,4 @@
-# План работ — Polet · Чаяндинское НГКМ
+# План работ — Pilot · Чаяндинское НГКМ
 
 Что строим — [SPEC.md](SPEC.md) и дополнение [SPEC_QUEUE_AND_RETURN.md](SPEC_QUEUE_AND_RETURN.md) (очередь заявок, план рейса с обратным грузом). Как устроено — [ARCHITECTURE.md](ARCHITECTURE.md). Как выглядит — [DESIGN.md](DESIGN.md) и [design/mockup.html](design/mockup.html).
 

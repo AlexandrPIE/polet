@@ -141,7 +141,7 @@ export function DevUiPage() {
         <div className="mx-auto grid max-w-[1320px] gap-4 p-4 pb-16">
           {/* Управление витриной */}
           <GlassPanel as="header" radius="bar" className="sticky top-0 z-30 flex flex-wrap items-center gap-4 px-4 py-2.5">
-            <span className="type-brand">Polet</span>
+            <span className="type-brand">Pilot</span>
             <span className="type-section">Витрина дизайн-системы · /dev/ui</span>
             <div className="ml-auto flex flex-wrap items-center gap-4">
               <SegmentedControl

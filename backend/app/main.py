@@ -55,7 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
 
     app = FastAPI(
-        title="Polet API",
+        title="Pilot API",
         version=APP_VERSION,
         description=(
             "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). "

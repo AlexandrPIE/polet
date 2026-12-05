@@ -1,5 +1,5 @@
 /**
- * Дизайн-система Polet (DESIGN §6). Общий контракт frontend: менять — только по согласованию.
+ * Дизайн-система Pilot (DESIGN §6). Общий контракт frontend: менять — только по согласованию.
  */
 export { Banner, type BannerProps, type BannerTone } from './Banner'
 export { Button, IconButton, TextButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button'
