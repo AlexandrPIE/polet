@@ -1,0 +1,21 @@
+# Python
+backend/.venv/
+backend/var/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Ключи и локальные настройки — никогда не коммитить
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Система и редакторы
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,2919 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T23:38:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 3274771846,
+  "lat": 60.5354492,
+  "lon": 111.7323362,
+  "tags": {
+    "man_made": "petroleum_well",
+    "name": "БР10"
+  }
+},
+{
+  "type": "node",
+  "id": 3292585250,
+  "lat": 60.0689804,
+  "lon": 111.8488522,
+  "tags": {
+    "name": "Иллегин",
+    "name:en": "Illegin",
+    "name:ru": "Иллегин",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3292586671,
+  "lat": 60.3411504,
+  "lon": 112.5908579,
+  "tags": {
+    "alt_name": "Cнаянда;Чаянгда",
+    "alt_name:en": "Cnayanda;Chayangda",
+    "name": "Чаянда",
+    "name:en": "Chayanda",
+    "name:ru": "Чаянда",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3292586675,
+  "lat": 60.4196725,
+  "lon": 112.7841086,
+  "tags": {
+    "alt_name": "Юктэкэн-Отёгё",
+    "name": "Юктекян-Етеге",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3292586866,
+  "lat": 60.4302226,
+  "lon": 112.4523632,
+  "tags": {
+    "name": "Кысыл-Хая",
+    "name:en": "Kysyl-Khaya",
+    "name:ru": "Кысыл-Хая",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3292586883,
+  "lat": 60.4887259,
+  "lon": 113.0897001,
+  "tags": {
+    "name": "Олдон",
+    "name:en": "Oldon",
+    "name:ru": "Олдон",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3292586884,
+  "lat": 60.0881540,
+  "lon": 112.2882568,
+  "tags": {
+    "alt_name": "Хобалах;Хабалах",
+    "alt_name:en": "Khobalakh;Khabalakh",
+    "name": "Оргул",
+    "name:en": "Orgul",
+    "name:ru": "Оргул",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3292586923,
+  "lat": 60.4602839,
+  "lon": 112.9970770,
+  "tags": {
+    "name": "Уттях-Тас",
+    "name:en": "Uttyakh-Tas",
+    "name:ru": "Уттях-Тас",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3294640983,
+  "lat": 60.6715984,
+  "lon": 111.8644090,
+  "tags": {
+    "man_made": "petroleum_well",
+    "name": "БР59"
+  }
+},
+{
+  "type": "node",
+  "id": 3437514731,
+  "lat": 60.0974758,
+  "lon": 111.5848650,
+  "tags": {
+    "name": "Пилорама",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 3726080220,
+  "lat": 60.1331220,
+  "lon": 111.5801245,
+  "tags": {
+    "name": "Камакская",
+    "place": "locality"
+  }
+},
+{
+  "type": "node",
+  "id": 12520601165,
+  "lat": 60.2129651,
+  "lon": 111.5873730,
+  "tags": {
+    "fixme": "position",
+    "industrial": "hydrocarbon_field",
+    "name": "Чаяндинское нефтегазоконденсатное месторождение",
+    "name:en": "Chayanda field",
+    "name:ru": "Чаяндинское нефтегазоконденсатное месторождение",
+    "wikidata": "Q4507913",
+    "wikipedia": "ru:Чаяндинское нефтегазоконденсатное месторождение"
+  }
+},
+{
+  "type": "way",
+  "id": 304753629,
+  "center": {
+    "lat": 60.2498573,
+    "lon": 113.0143515
+  },
+  "tags": {
+    "highway": "unclassified",
+    "name": "ВСТО",
+    "operator": "Транснефть",
+    "surface": "gravel"
+  }
+},
+{
+  "type": "way",
+  "id": 320819407,
+  "center": {
+    "lat": 60.5339941,
+    "lon": 111.8542572
+  },
+  "tags": {
+    "highway": "track",
+    "source": "GPS",
+    "surface": "ground",
+    "winter_road": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 328804572,
+  "center": {
+    "lat": 60.6865072,
+    "lon": 111.9071929
+  },
+  "tags": {
+    "highway": "path"
+  }
+},
+{
+  "type": "way",
+  "id": 328804577,
+  "center": {
+    "lat": 60.5348059,
+    "lon": 111.7330662
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 336690636,
+  "center": {
+    "lat": 60.0190290,
+    "lon": 111.4922792
+  },
+  "tags": {
+    "highway": "path",
+    "source": "GPS"
+  }
+},
+{
+  "type": "way",
+  "id": 476158973,
+  "center": {
+    "lat": 60.2469541,
+    "lon": 112.7763164
+  },
+  "tags": {
+    "landuse": "industrial",
+    "name": "НПС-11"
+  }
+},
+{
+  "type": "way",
+  "id": 476184818,
+  "center": {
+    "lat": 60.2925150,
+    "lon": 111.7274952
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184819,
+  "center": {
+    "lat": 60.2854686,
+    "lon": 111.7785409
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184820,
+  "center": {
+    "lat": 60.3247304,
+    "lon": 111.8252556
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184821,
+  "center": {
+    "lat": 60.4137624,
+    "lon": 111.8322974
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184822,
+  "center": {
+    "lat": 60.3654743,
+    "lon": 111.7463767
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184823,
+  "center": {
+    "lat": 60.3377702,
+    "lon": 111.7431536
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184824,
+  "center": {
+    "lat": 60.3220044,
+    "lon": 111.6997533
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184825,
+  "center": {
+    "lat": 60.3475769,
+    "lon": 111.6407988
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184826,
+  "center": {
+    "lat": 60.3384070,
+    "lon": 111.5586148
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184827,
+  "center": {
+    "lat": 60.3423523,
+    "lon": 111.5127668
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184829,
+  "center": {
+    "lat": 60.2885977,
+    "lon": 111.5341356
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184830,
+  "center": {
+    "lat": 60.2836743,
+    "lon": 111.5366640
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184831,
+  "center": {
+    "lat": 60.2731717,
+    "lon": 111.5163898
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184832,
+  "center": {
+    "lat": 60.2764492,
+    "lon": 111.5441623
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184833,
+  "center": {
+    "lat": 60.2642742,
+    "lon": 111.5353311
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184834,
+  "center": {
+    "lat": 60.2862937,
+    "lon": 111.5243221
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184835,
+  "center": {
+    "lat": 60.3315525,
+    "lon": 111.6244784
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184836,
+  "center": {
+    "lat": 60.3521726,
+    "lon": 111.7669561
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184837,
+  "center": {
+    "lat": 60.3546364,
+    "lon": 111.8280902
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184838,
+  "center": {
+    "lat": 59.9703864,
+    "lon": 111.4702444
+  },
+  "tags": {
+    "highway": "unclassified"
+  }
+},
+{
+  "type": "way",
+  "id": 476184839,
+  "center": {
+    "lat": 60.4070526,
+    "lon": 111.7163719
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184840,
+  "center": {
+    "lat": 60.4220009,
+    "lon": 111.5340236
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184843,
+  "center": {
+    "lat": 60.4416207,
+    "lon": 111.5384857
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184844,
+  "center": {
+    "lat": 60.4157452,
+    "lon": 111.6793349
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184845,
+  "center": {
+    "lat": 60.6190707,
+    "lon": 111.6965662
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184846,
+  "center": {
+    "lat": 60.6664353,
+    "lon": 111.6882483
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184847,
+  "center": {
+    "lat": 60.7085784,
+    "lon": 111.7988863
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476184855,
+  "center": {
+    "lat": 60.4428020,
+    "lon": 111.7210744
+  },
+  "tags": {
+    "highway": "unclassified",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 476186352,
+  "center": {
+    "lat": 60.2858025,
+    "lon": 111.7705695
+  },
+  "tags": {
+    "highway": "unclassified"
+  }
+},
+{
+  "type": "way",
+  "id": 476186353,
+  "center": {
+    "lat": 60.3484882,
+    "lon": 111.7076452
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 476186357,
+  "center": {
+    "lat": 60.0948922,
+    "lon": 111.5791071
+  },
+  "tags": {
+    "highway": "service",
+    "source": "GPS"
+  }
+},
+{
+  "type": "way",
+  "id": 476186358,
+  "center": {
+    "lat": 60.1023409,
+    "lon": 111.5982377
+  },
+  "tags": {
+    "highway": "path",
+    "source": "GPS"
+  }
+},
+{
+  "type": "way",
+  "id": 476186359,
+  "center": {
+    "lat": 60.1182637,
+    "lon": 111.5899748
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "unclassified",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 481104873,
+  "center": {
+    "lat": 60.3559784,
+    "lon": 111.6882654
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 481321738,
+  "center": {
+    "lat": 60.3190969,
+    "lon": 111.6970862
+  },
+  "tags": {
+    "highway": "path"
+  }
+},
+{
+  "type": "way",
+  "id": 481321762,
+  "center": {
+    "lat": 60.3402146,
+    "lon": 111.6907324
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 505590773,
+  "center": {
+    "lat": 60.3816790,
+    "lon": 111.7677636
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 531650690,
+  "center": {
+    "lat": 60.3131878,
+    "lon": 111.7097338
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 531650692,
+  "center": {
+    "lat": 60.3333593,
+    "lon": 111.5346519
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 558119644,
+  "center": {
+    "lat": 60.6376150,
+    "lon": 111.5047799
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 558119645,
+  "center": {
+    "lat": 60.6964637,
+    "lon": 111.6068018
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 558119648,
+  "center": {
+    "lat": 60.7118061,
+    "lon": 111.5237912
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 558119654,
+  "center": {
+    "lat": 60.7369621,
+    "lon": 111.5656257
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 558119655,
+  "center": {
+    "lat": 60.7118203,
+    "lon": 111.5678545
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 558119656,
+  "center": {
+    "lat": 60.7091536,
+    "lon": 111.6289848
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 558119657,
+  "center": {
+    "lat": 60.7307471,
+    "lon": 111.6697708
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 566784336,
+  "center": {
+    "lat": 60.5575061,
+    "lon": 111.5338684
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 566784337,
+  "center": {
+    "lat": 60.5149515,
+    "lon": 111.5667486
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 566784340,
+  "center": {
+    "lat": 60.5097955,
+    "lon": 111.5562092
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 566784341,
+  "center": {
+    "lat": 60.7495450,
+    "lon": 111.6491654
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 677909341,
+  "center": {
+    "lat": 60.3244918,
+    "lon": 111.7293719
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 681396422,
+  "center": {
+    "lat": 60.0559197,
+    "lon": 111.7916822
+  },
+  "tags": {
+    "description": "нефтеперекачивающая станция",
+    "industrial": "oil",
+    "landuse": "industrial",
+    "pipeline": "substation",
+    "ref": "10",
+    "substance": "oil",
+    "substation": "compression"
+  }
+},
+{
+  "type": "way",
+  "id": 682373852,
+  "center": {
+    "lat": 60.2570397,
+    "lon": 111.9182326
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 682924527,
+  "center": {
+    "lat": 60.6715086,
+    "lon": 111.8643072
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 683338778,
+  "center": {
+    "lat": 60.1944012,
+    "lon": 111.7269498
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial",
+    "man_made": "petroleum_well"
+  }
+},
+{
+  "type": "way",
+  "id": 683874025,
+  "center": {
+    "lat": 60.3041835,
+    "lon": 112.0589375
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial",
+    "man_made": "petroleum_well"
+  }
+},
+{
+  "type": "way",
+  "id": 684135835,
+  "center": {
+    "lat": 60.5622634,
+    "lon": 111.8252520
+  },
+  "tags": {
+    "highway": "path",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 684135839,
+  "center": {
+    "lat": 60.6194986,
+    "lon": 111.7396634
+  },
+  "tags": {
+    "highway": "path",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 684135841,
+  "center": {
+    "lat": 60.5782452,
+    "lon": 111.5862326
+  },
+  "tags": {
+    "highway": "path",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 684517456,
+  "center": {
+    "lat": 60.5558469,
+    "lon": 115.4335380
+  },
+  "tags": {
+    "layer": "-1",
+    "location": "underground",
+    "man_made": "pipeline",
+    "name": "Сила Сибири",
+    "substance": "gas"
+  }
+},
+{
+  "type": "way",
+  "id": 684555791,
+  "center": {
+    "lat": 60.0061430,
+    "lon": 111.9271204
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial",
+    "man_made": "petroleum_well"
+  }
+},
+{
+  "type": "way",
+  "id": 685833265,
+  "center": {
+    "lat": 60.7624957,
+    "lon": 111.5045785
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 686798782,
+  "center": {
+    "lat": 60.6547763,
+    "lon": 111.5413611
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 700023482,
+  "center": {
+    "lat": 60.3272857,
+    "lon": 111.7293839
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 700023484,
+  "center": {
+    "lat": 60.3568697,
+    "lon": 111.7688740
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial",
+    "name": "Вахтовый поселок Чаянда"
+  }
+},
+{
+  "type": "way",
+  "id": 729366000,
+  "center": {
+    "lat": 60.3649449,
+    "lon": 111.7569456
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 729373388,
+  "center": {
+    "lat": 60.1564376,
+    "lon": 111.6541499
+  },
+  "tags": {
+    "highway": "unclassified"
+  }
+},
+{
+  "type": "way",
+  "id": 729373389,
+  "center": {
+    "lat": 60.1939883,
+    "lon": 111.7164377
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "unclassified",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 729373391,
+  "center": {
+    "lat": 60.3988400,
+    "lon": 111.7340321
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "unclassified",
+    "layer": "1",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373392,
+  "center": {
+    "lat": 60.3880677,
+    "lon": 111.7433635
+  },
+  "tags": {
+    "highway": "unclassified",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373393,
+  "center": {
+    "lat": 60.4868067,
+    "lon": 111.7236259
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "unclassified",
+    "layer": "1",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373394,
+  "center": {
+    "lat": 60.5107479,
+    "lon": 111.7377800
+  },
+  "tags": {
+    "highway": "unclassified",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373395,
+  "center": {
+    "lat": 60.6332426,
+    "lon": 111.7935109
+  },
+  "tags": {
+    "highway": "unclassified",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373396,
+  "center": {
+    "lat": 60.5346782,
+    "lon": 111.7496062
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "unclassified",
+    "layer": "1",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373399,
+  "center": {
+    "lat": 60.7733779,
+    "lon": 111.9618993
+  },
+  "tags": {
+    "highway": "unclassified",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 729373400,
+  "center": {
+    "lat": 60.7316759,
+    "lon": 111.8841083
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "unclassified",
+    "layer": "1",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 799468118,
+  "center": {
+    "lat": 60.3717416,
+    "lon": 112.2147801
+  },
+  "tags": {
+    "highway": "residential",
+    "man_made": "cutline"
+  }
+},
+{
+  "type": "way",
+  "id": 799468120,
+  "center": {
+    "lat": 60.3734700,
+    "lon": 112.3009028
+  },
+  "tags": {
+    "highway": "service",
+    "man_made": "cutline"
+  }
+},
+{
+  "type": "way",
+  "id": 799468128,
+  "center": {
+    "lat": 60.3197218,
+    "lon": 112.5534821
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 799468133,
+  "center": {
+    "lat": 60.3313317,
+    "lon": 112.5768844
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 799468135,
+  "center": {
+    "lat": 60.3329523,
+    "lon": 112.5954813
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "track",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 799468136,
+  "center": {
+    "lat": 60.3268786,
+    "lon": 112.6059911
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 799468144,
+  "center": {
+    "lat": 60.3080858,
+    "lon": 112.5898988
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 799468147,
+  "center": {
+    "lat": 60.2898663,
+    "lon": 112.5683228
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 799470677,
+  "center": {
+    "lat": 60.3665379,
+    "lon": 111.8729891
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 799470678,
+  "center": {
+    "lat": 60.3531447,
+    "lon": 111.9840251
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 799470679,
+  "center": {
+    "lat": 60.3485287,
+    "lon": 111.9863921
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial",
+    "name": "ВЖК - 16 км."
+  }
+},
+{
+  "type": "way",
+  "id": 799470680,
+  "center": {
+    "lat": 60.3605494,
+    "lon": 112.0124043
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153017,
+  "center": {
+    "lat": 60.4058170,
+    "lon": 111.7066359
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153018,
+  "center": {
+    "lat": 60.4513900,
+    "lon": 111.9002967
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153019,
+  "center": {
+    "lat": 60.4417840,
+    "lon": 111.8818806
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "service",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 833153034,
+  "center": {
+    "lat": 60.4192885,
+    "lon": 111.7199279
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153036,
+  "center": {
+    "lat": 60.4224879,
+    "lon": 111.7197277
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153039,
+  "center": {
+    "lat": 60.4597873,
+    "lon": 111.7366104
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153040,
+  "center": {
+    "lat": 60.4586504,
+    "lon": 111.7549841
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153041,
+  "center": {
+    "lat": 60.3645566,
+    "lon": 111.7446515
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153042,
+  "center": {
+    "lat": 60.3655921,
+    "lon": 111.7485603
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153046,
+  "center": {
+    "lat": 60.3691832,
+    "lon": 111.7338617
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153047,
+  "center": {
+    "lat": 60.3636075,
+    "lon": 111.7508965
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153050,
+  "center": {
+    "lat": 60.3620640,
+    "lon": 111.5036753
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153051,
+  "center": {
+    "lat": 60.3461123,
+    "lon": 111.5118227
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "service",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 833153058,
+  "center": {
+    "lat": 60.3618158,
+    "lon": 111.6988252
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153089,
+  "center": {
+    "lat": 60.3418863,
+    "lon": 111.7072999
+  },
+  "tags": {
+    "landuse": "industrial",
+    "name": "КОС УКПГ-3"
+  }
+},
+{
+  "type": "way",
+  "id": 833153152,
+  "center": {
+    "lat": 60.3049767,
+    "lon": 111.5072810
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153153,
+  "center": {
+    "lat": 60.3072400,
+    "lon": 111.5045753
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153154,
+  "center": {
+    "lat": 60.2958630,
+    "lon": 111.7222101
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153155,
+  "center": {
+    "lat": 60.3027989,
+    "lon": 111.7228863
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153157,
+  "center": {
+    "lat": 60.2926901,
+    "lon": 111.7477329
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153159,
+  "center": {
+    "lat": 60.2806647,
+    "lon": 111.7594197
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153160,
+  "center": {
+    "lat": 60.2805265,
+    "lon": 111.7509069
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153161,
+  "center": {
+    "lat": 60.2806351,
+    "lon": 111.7525150
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153162,
+  "center": {
+    "lat": 60.2818423,
+    "lon": 111.7573237
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153210,
+  "center": {
+    "lat": 60.2948114,
+    "lon": 111.8324594
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153211,
+  "center": {
+    "lat": 60.3241991,
+    "lon": 111.8395865
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153228,
+  "center": {
+    "lat": 60.3334560,
+    "lon": 111.8239538
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 833153229,
+  "center": {
+    "lat": 60.3343282,
+    "lon": 111.8315605
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 833153251,
+  "center": {
+    "lat": 60.3419004,
+    "lon": 111.8028892
+  },
+  "tags": {
+    "aeroway": "helipad"
+  }
+},
+{
+  "type": "way",
+  "id": 833153252,
+  "center": {
+    "lat": 60.3423001,
+    "lon": 111.8022142
+  },
+  "tags": {
+    "aeroway": "helipad"
+  }
+},
+{
+  "type": "way",
+  "id": 833153378,
+  "center": {
+    "lat": 60.3811872,
+    "lon": 111.9011418
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 840280617,
+  "center": {
+    "lat": 60.3346661,
+    "lon": 111.7509971
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 840280618,
+  "center": {
+    "lat": 60.3435626,
+    "lon": 111.7519909
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 840280619,
+  "center": {
+    "lat": 60.3257061,
+    "lon": 111.7202154
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 840280647,
+  "center": {
+    "lat": 60.3467439,
+    "lon": 111.6176362
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 840280648,
+  "center": {
+    "lat": 60.3445801,
+    "lon": 111.6158958
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 840280651,
+  "center": {
+    "lat": 60.3391904,
+    "lon": 111.5660904
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 851619690,
+  "center": {
+    "lat": 60.2837827,
+    "lon": 111.5149383
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "service",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 851619691,
+  "center": {
+    "lat": 60.2891760,
+    "lon": 111.5046399
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 851619693,
+  "center": {
+    "lat": 60.2893746,
+    "lon": 111.5415756
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 851619702,
+  "center": {
+    "lat": 60.3866645,
+    "lon": 111.8997844
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 851619735,
+  "center": {
+    "lat": 60.4120176,
+    "lon": 111.8245093
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 851619763,
+  "center": {
+    "lat": 60.3183303,
+    "lon": 111.6930887
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 860588937,
+  "center": {
+    "lat": 60.2589193,
+    "lon": 111.6517773
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 860588938,
+  "center": {
+    "lat": 60.2680699,
+    "lon": 111.6866662
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 860588939,
+  "center": {
+    "lat": 60.2759237,
+    "lon": 111.7211115
+  },
+  "tags": {
+    "bridge": "yes",
+    "highway": "service",
+    "layer": "1"
+  }
+},
+{
+  "type": "way",
+  "id": 886046925,
+  "center": {
+    "lat": 60.4474995,
+    "lon": 111.8909031
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046931,
+  "center": {
+    "lat": 60.7181772,
+    "lon": 111.8503685
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046932,
+  "center": {
+    "lat": 60.6588046,
+    "lon": 111.6774057
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046940,
+  "center": {
+    "lat": 60.6758306,
+    "lon": 111.6948297
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046948,
+  "center": {
+    "lat": 60.7184984,
+    "lon": 111.8652064
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046950,
+  "center": {
+    "lat": 60.7212416,
+    "lon": 111.8573935
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046953,
+  "center": {
+    "lat": 60.6608535,
+    "lon": 111.6870923
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046958,
+  "center": {
+    "lat": 60.7487632,
+    "lon": 111.9066633
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046964,
+  "center": {
+    "lat": 60.7576997,
+    "lon": 111.9780936
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046965,
+  "center": {
+    "lat": 60.7438489,
+    "lon": 111.9210532
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046967,
+  "center": {
+    "lat": 60.6671416,
+    "lon": 111.7829114
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046977,
+  "center": {
+    "lat": 60.6228144,
+    "lon": 111.6878110
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046978,
+  "center": {
+    "lat": 60.6280202,
+    "lon": 111.8955221
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046979,
+  "center": {
+    "lat": 60.6076348,
+    "lon": 111.8286928
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046980,
+  "center": {
+    "lat": 60.5949181,
+    "lon": 111.7932703
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046981,
+  "center": {
+    "lat": 60.5998961,
+    "lon": 111.7487931
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046983,
+  "center": {
+    "lat": 60.6078789,
+    "lon": 111.7130468
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046984,
+  "center": {
+    "lat": 60.6116710,
+    "lon": 111.6123853
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046985,
+  "center": {
+    "lat": 60.6132912,
+    "lon": 111.6387005
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046986,
+  "center": {
+    "lat": 60.6138232,
+    "lon": 111.6714221
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046987,
+  "center": {
+    "lat": 60.6140046,
+    "lon": 111.6654963
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046988,
+  "center": {
+    "lat": 60.6153828,
+    "lon": 111.6605684
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046989,
+  "center": {
+    "lat": 60.6160749,
+    "lon": 111.6599031
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046990,
+  "center": {
+    "lat": 60.6160507,
+    "lon": 111.6608517
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046991,
+  "center": {
+    "lat": 60.6132488,
+    "lon": 111.6803941
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046992,
+  "center": {
+    "lat": 60.6108955,
+    "lon": 111.6894546
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046993,
+  "center": {
+    "lat": 60.6092708,
+    "lon": 111.6901299
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046994,
+  "center": {
+    "lat": 60.6082036,
+    "lon": 111.6995607
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046996,
+  "center": {
+    "lat": 60.6084941,
+    "lon": 111.7022957
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046997,
+  "center": {
+    "lat": 60.6080657,
+    "lon": 111.7071589
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886046998,
+  "center": {
+    "lat": 60.5447187,
+    "lon": 111.7472112
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047000,
+  "center": {
+    "lat": 60.5456978,
+    "lon": 111.7566336
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047001,
+  "center": {
+    "lat": 60.5240310,
+    "lon": 111.7508092
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047002,
+  "center": {
+    "lat": 60.5283492,
+    "lon": 111.8885967
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047003,
+  "center": {
+    "lat": 60.5194274,
+    "lon": 111.8510581
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047004,
+  "center": {
+    "lat": 60.5169327,
+    "lon": 111.7991442
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047005,
+  "center": {
+    "lat": 60.5139946,
+    "lon": 111.7454163
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047007,
+  "center": {
+    "lat": 60.4283242,
+    "lon": 111.6572477
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047009,
+  "center": {
+    "lat": 60.4287545,
+    "lon": 111.6581612
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047010,
+  "center": {
+    "lat": 60.4445120,
+    "lon": 111.7171781
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047011,
+  "center": {
+    "lat": 60.4442571,
+    "lon": 111.7156963
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047012,
+  "center": {
+    "lat": 60.4162974,
+    "lon": 111.6363820
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047015,
+  "center": {
+    "lat": 60.3781350,
+    "lon": 112.0571688
+  },
+  "tags": {
+    "highway": "residential"
+  }
+},
+{
+  "type": "way",
+  "id": 886047016,
+  "center": {
+    "lat": 60.3798028,
+    "lon": 112.0392607
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047020,
+  "center": {
+    "lat": 60.3622381,
+    "lon": 111.6324249
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 886047025,
+  "center": {
+    "lat": 60.3512209,
+    "lon": 111.7102810
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 886047026,
+  "center": {
+    "lat": 60.3662473,
+    "lon": 111.7642644
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1002497126,
+  "center": {
+    "lat": 60.0791016,
+    "lon": 111.5933713
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1002497127,
+  "center": {
+    "lat": 60.3177025,
+    "lon": 111.6157684
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1002497128,
+  "center": {
+    "lat": 60.3686972,
+    "lon": 111.6356126
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969556,
+  "center": {
+    "lat": 60.1535802,
+    "lon": 111.7182822
+  },
+  "tags": {
+    "aeroway": "helipad"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969558,
+  "center": {
+    "lat": 60.2774886,
+    "lon": 111.5591611
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969559,
+  "center": {
+    "lat": 60.2908544,
+    "lon": 111.5576033
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969563,
+  "center": {
+    "lat": 60.3254780,
+    "lon": 111.5905513
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969564,
+  "center": {
+    "lat": 60.3270924,
+    "lon": 111.6049254
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969565,
+  "center": {
+    "lat": 60.3232535,
+    "lon": 111.6008913
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969569,
+  "center": {
+    "lat": 60.3246253,
+    "lon": 111.5611169
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969573,
+  "center": {
+    "lat": 60.3327273,
+    "lon": 111.6124678
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969574,
+  "center": {
+    "lat": 60.2510300,
+    "lon": 111.8008171
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969575,
+  "center": {
+    "lat": 60.2501386,
+    "lon": 111.7969933
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969577,
+  "center": {
+    "lat": 60.2161308,
+    "lon": 111.7896170
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969578,
+  "center": {
+    "lat": 60.1952399,
+    "lon": 111.5807081
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969580,
+  "center": {
+    "lat": 60.1796642,
+    "lon": 111.6229939
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969581,
+  "center": {
+    "lat": 60.1199809,
+    "lon": 112.5504818
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969582,
+  "center": {
+    "lat": 60.6605284,
+    "lon": 111.8056271
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969583,
+  "center": {
+    "lat": 60.3256624,
+    "lon": 111.7111917
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969586,
+  "center": {
+    "lat": 60.3242847,
+    "lon": 111.8395986
+  },
+  "tags": {
+    "aeroway": "helipad"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969587,
+  "center": {
+    "lat": 60.4416818,
+    "lon": 113.1402539
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969606,
+  "center": {
+    "lat": 60.3562742,
+    "lon": 112.9093802
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969607,
+  "center": {
+    "lat": 60.2898835,
+    "lon": 112.8475392
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969608,
+  "center": {
+    "lat": 60.2894670,
+    "lon": 112.8662782
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969609,
+  "center": {
+    "lat": 60.2834378,
+    "lon": 112.8880298
+  },
+  "tags": {
+    "industrial": "oil",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969612,
+  "center": {
+    "lat": 60.2449125,
+    "lon": 112.7707475
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969613,
+  "center": {
+    "lat": 60.2439387,
+    "lon": 112.7763869
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969614,
+  "center": {
+    "lat": 60.2604422,
+    "lon": 112.7248643
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969615,
+  "center": {
+    "lat": 60.2603797,
+    "lon": 112.7247476
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969616,
+  "center": {
+    "lat": 60.2541324,
+    "lon": 112.7464705
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969617,
+  "center": {
+    "lat": 60.2460400,
+    "lon": 112.7715656
+  },
+  "tags": {
+    "aeroway": "helipad"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969625,
+  "center": {
+    "lat": 60.3624616,
+    "lon": 111.6971559
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969626,
+  "center": {
+    "lat": 60.3593068,
+    "lon": 111.7024023
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969627,
+  "center": {
+    "lat": 60.3611480,
+    "lon": 111.7174816
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969629,
+  "center": {
+    "lat": 60.3858594,
+    "lon": 111.7814067
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969631,
+  "center": {
+    "lat": 60.3313079,
+    "lon": 111.8594183
+  },
+  "tags": {
+    "highway": "service"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969633,
+  "center": {
+    "lat": 60.4134644,
+    "lon": 111.8187430
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969634,
+  "center": {
+    "lat": 60.3957135,
+    "lon": 111.7997323
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969641,
+  "center": {
+    "lat": 60.3760729,
+    "lon": 111.5331864
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969654,
+  "center": {
+    "lat": 60.4451600,
+    "lon": 111.7174325
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969657,
+  "center": {
+    "lat": 60.3781007,
+    "lon": 111.7431074
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969658,
+  "center": {
+    "lat": 60.3660058,
+    "lon": 111.7648917
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1070969663,
+  "center": {
+    "lat": 60.3019156,
+    "lon": 111.7382314
+  },
+  "tags": {
+    "industrial": "gas",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1267312002,
+  "center": {
+    "lat": 60.1572666,
+    "lon": 111.7105751
+  },
+  "tags": {
+    "highway": "service",
+    "service": "driveway"
+  }
+},
+{
+  "type": "way",
+  "id": 1419198983,
+  "center": {
+    "lat": 60.4826337,
+    "lon": 112.2417551
+  },
+  "tags": {
+    "highway": "track",
+    "smoothness": "horrible",
+    "surface": "ground"
+  }
+},
+{
+  "type": "way",
+  "id": 1558397567,
+  "center": {
+    "lat": 60.4679378,
+    "lon": 111.9814831
+  },
+  "tags": {
+    "highway": "track"
+  }
+},
+{
+  "type": "relation",
+  "id": 11373189,
+  "center": {
+    "lat": 60.3523014,
+    "lon": 111.7057604
+  },
+  "tags": {
+    "gas": "substation",
+    "industrial": "gas",
+    "landuse": "industrial",
+    "name": "УКПГ-3",
+    "official_name": "Установка комплексной подготовки газа №3 Чаяндинского нефтегазоконденсатного месторождения",
+    "pipeline": "substation",
+    "substance": "gas",
+    "substation": "compression",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 11670582,
+  "center": {
+    "lat": 60.2442493,
+    "lon": 111.5523790
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 11670583,
+  "center": {
+    "lat": 60.2676886,
+    "lon": 111.5061069
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 11670584,
+  "center": {
+    "lat": 60.4140644,
+    "lon": 111.5319077
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 11670585,
+  "center": {
+    "lat": 60.6620595,
+    "lon": 111.7999416
+  },
+  "tags": {
+    "industrial": "well_cluster",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 14262534,
+  "center": {
+    "lat": 55.5791148,
+    "lon": 119.9616405
+  },
+  "tags": {
+    "man_made": "pipeline",
+    "name": "Сила Сибири",
+    "route": "pipeline",
+    "substance": "gas",
+    "type": "route"
+  }
+}
+
+  ]
+}

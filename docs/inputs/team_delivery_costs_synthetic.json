@@ -1,0 +1,1256 @@
+{
+  "records_count": 250,
+  "currency": "RUB",
+  "records": [
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.54,
+      "cost_rub": 4782.88
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 13.89,
+      "cost_rub": 7226.28
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 34.25,
+      "cost_rub": 12628.16
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 47.26,
+      "cost_rub": 15739.02
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 7.87,
+      "cost_rub": 2117.19
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 16.97,
+      "cost_rub": 5519.38
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 42.01,
+      "cost_rub": 9137.8
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 32.36,
+      "cost_rub": 15815.89
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 9.11,
+      "cost_rub": 1844.45
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 15.18,
+      "cost_rub": 5336.91
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 37.62,
+      "cost_rub": 5624.22
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 19.12,
+      "cost_rub": 9064.68
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 53.73,
+      "cost_rub": 19635.98
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 34.12,
+      "cost_rub": 14946.8
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 24.15,
+      "cost_rub": 2993.36
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 9.73,
+      "cost_rub": 1882.74
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.51,
+      "cost_rub": 4728.58
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 37.77,
+      "cost_rub": 6138.6
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 19.98,
+      "cost_rub": 8671.41
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 8.59,
+      "cost_rub": 2390.91
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.59,
+      "cost_rub": 1814.29
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 7.89,
+      "cost_rub": 1864.89
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 30.84,
+      "cost_rub": 4235.77
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 35.28,
+      "cost_rub": 17267.97
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 47.5,
+      "cost_rub": 19647.3
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 10.25,
+      "cost_rub": 4399.6
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.66,
+      "cost_rub": 4908.4
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 20.41,
+      "cost_rub": 7891.83
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 37.9,
+      "cost_rub": 13489.91
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.49,
+      "cost_rub": 4603.62
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 64.52,
+      "cost_rub": 4092.96
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.93,
+      "cost_rub": 1819.61
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 16.26,
+      "cost_rub": 6957.89
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 36.8,
+      "cost_rub": 5642.99
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 7.98,
+      "cost_rub": 2315.63
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 14.25,
+      "cost_rub": 4727.34
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 47.01,
+      "cost_rub": 10590.28
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 29.85,
+      "cost_rub": 15188.36
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 38.92,
+      "cost_rub": 16546.12
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.02,
+      "cost_rub": 4954.09
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 32.9,
+      "cost_rub": 4840.75
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 61.96,
+      "cost_rub": 5118.6
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 18.85,
+      "cost_rub": 2250.9
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 61.06,
+      "cost_rub": 6311.56
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.49,
+      "cost_rub": 5045.2
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.54,
+      "cost_rub": 1918.72
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 51.93,
+      "cost_rub": 24509.27
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 8.59,
+      "cost_rub": 2204.21
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 47.45,
+      "cost_rub": 19212.51
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 16.17,
+      "cost_rub": 7118.54
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 37.22,
+      "cost_rub": 13051.1
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 22.79,
+      "cost_rub": 7648.24
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 45.15,
+      "cost_rub": 10360.81
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 14.87,
+      "cost_rub": 6144.67
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 22.78,
+      "cost_rub": 9276.4
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 39.0,
+      "cost_rub": 15321.01
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 14.08,
+      "cost_rub": 6944.51
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 17.23,
+      "cost_rub": 2442.32
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 26.13,
+      "cost_rub": 3606.77
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.38,
+      "cost_rub": 4865.22
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.64,
+      "cost_rub": 4556.12
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 16.62,
+      "cost_rub": 5437.8
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 10.96,
+      "cost_rub": 4574.43
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 47.14,
+      "cost_rub": 5562.96
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.8,
+      "cost_rub": 5353.32
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.57,
+      "cost_rub": 1749.5
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 16.38,
+      "cost_rub": 5344.46
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 47.16,
+      "cost_rub": 9938.49
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 15.67,
+      "cost_rub": 5013.14
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.2,
+      "cost_rub": 1880.87
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 53.85,
+      "cost_rub": 10982.8
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.6,
+      "cost_rub": 4429.03
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 9.35,
+      "cost_rub": 2320.6
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 14.94,
+      "cost_rub": 5459.85
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 9.21,
+      "cost_rub": 2141.09
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 14.15,
+      "cost_rub": 6780.26
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 36.85,
+      "cost_rub": 11525.51
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 16.31,
+      "cost_rub": 7306.3
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 15.1,
+      "cost_rub": 5315.75
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 52.92,
+      "cost_rub": 18301.94
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 22.2,
+      "cost_rub": 3165.11
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.91,
+      "cost_rub": 5016.41
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 54.25,
+      "cost_rub": 7303.17
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 7.17,
+      "cost_rub": 1655.55
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.91,
+      "cost_rub": 1882.31
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 7.56,
+      "cost_rub": 1839.17
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 20.25,
+      "cost_rub": 8047.52
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 67.7,
+      "cost_rub": 5641.82
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 50.43,
+      "cost_rub": 10826.34
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 67.29,
+      "cost_rub": 4481.87
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.58,
+      "cost_rub": 4778.18
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 45.09,
+      "cost_rub": 5338.23
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 21.63,
+      "cost_rub": 3421.2
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 30.58,
+      "cost_rub": 4165.38
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 19.1,
+      "cost_rub": 2764.51
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 19.14,
+      "cost_rub": 2433.41
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 64.15,
+      "cost_rub": 5349.15
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.6,
+      "cost_rub": 1758.92
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 38.77,
+      "cost_rub": 6617.06
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 8.05,
+      "cost_rub": 2225.19
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 22.73,
+      "cost_rub": 8292.51
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 15.52,
+      "cost_rub": 2093.42
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 10.93,
+      "cost_rub": 4798.22
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 16.23,
+      "cost_rub": 6500.82
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 14.25,
+      "cost_rub": 7351.97
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 34.69,
+      "cost_rub": 18195.67
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 9.75,
+      "cost_rub": 4426.32
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 17.45,
+      "cost_rub": 2518.79
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 42.58,
+      "cost_rub": 19378.85
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.23,
+      "cost_rub": 1883.38
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.96,
+      "cost_rub": 4815.26
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 64.78,
+      "cost_rub": 6149.82
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.62,
+      "cost_rub": 1847.78
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 9.29,
+      "cost_rub": 2182.38
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 18.64,
+      "cost_rub": 5788.53
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 22.15,
+      "cost_rub": 9760.22
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 36.29,
+      "cost_rub": 19181.09
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 15.44,
+      "cost_rub": 5087.11
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 16.27,
+      "cost_rub": 5536.65
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 19.62,
+      "cost_rub": 5732.22
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 33.1,
+      "cost_rub": 4710.33
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 19.69,
+      "cost_rub": 2974.91
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 35.19,
+      "cost_rub": 4791.48
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.6,
+      "cost_rub": 4918.38
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 18.26,
+      "cost_rub": 6358.9
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 36.07,
+      "cost_rub": 5630.29
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.12,
+      "cost_rub": 5121.13
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.24,
+      "cost_rub": 1820.27
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.38,
+      "cost_rub": 4757.29
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 67.16,
+      "cost_rub": 5375.84
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 22.81,
+      "cost_rub": 3195.58
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 54.25,
+      "cost_rub": 18375.38
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 21.5,
+      "cost_rub": 6784.98
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 20.35,
+      "cost_rub": 2535.91
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 18.94,
+      "cost_rub": 2148.11
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 38.9,
+      "cost_rub": 16595.57
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 54.28,
+      "cost_rub": 4267.29
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 64.52,
+      "cost_rub": 5877.77
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.9,
+      "cost_rub": 4869.83
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 36.39,
+      "cost_rub": 12563.54
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 45.28,
+      "cost_rub": 19313.11
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.67,
+      "cost_rub": 4828.48
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.87,
+      "cost_rub": 5249.34
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 51.22,
+      "cost_rub": 3611.69
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.38,
+      "cost_rub": 4975.81
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 36.69,
+      "cost_rub": 7805.34
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 19.42,
+      "cost_rub": 5712.52
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.98,
+      "cost_rub": 4745.67
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 35.38,
+      "cost_rub": 11656.7
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.29,
+      "cost_rub": 1881.14
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 45.99,
+      "cost_rub": 7475.72
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.41,
+      "cost_rub": 4432.36
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 53.61,
+      "cost_rub": 13374.63
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 14.26,
+      "cost_rub": 5327.24
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 41.95,
+      "cost_rub": 8080.58
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 66.12,
+      "cost_rub": 4338.7
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.89,
+      "cost_rub": 4472.83
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 21.74,
+      "cost_rub": 3352.24
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 17.56,
+      "cost_rub": 2727.79
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 31.01,
+      "cost_rub": 7327.89
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 18.07,
+      "cost_rub": 2533.27
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 59.75,
+      "cost_rub": 5351.57
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 23.85,
+      "cost_rub": 8454.51
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 10.95,
+      "cost_rub": 4516.81
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.79,
+      "cost_rub": 4578.28
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 27.73,
+      "cost_rub": 8481.21
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 37.63,
+      "cost_rub": 5703.19
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 19.31,
+      "cost_rub": 2961.23
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 47.45,
+      "cost_rub": 6476.17
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 45.46,
+      "cost_rub": 10263.44
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 45.27,
+      "cost_rub": 19366.6
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 9.41,
+      "cost_rub": 2318.52
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 7.83,
+      "cost_rub": 1763.05
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 13.25,
+      "cost_rub": 6767.34
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 47.05,
+      "cost_rub": 6656.46
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 14.79,
+      "cost_rub": 6788.16
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.86,
+      "cost_rub": 4672.01
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 7.44,
+      "cost_rub": 2148.08
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 8.45,
+      "cost_rub": 2090.14
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.98,
+      "cost_rub": 5510.73
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.33,
+      "cost_rub": 5078.81
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 49.11,
+      "cost_rub": 7402.68
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 53.07,
+      "cost_rub": 18570.67
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 65.92,
+      "cost_rub": 6615.24
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 14.08,
+      "cost_rub": 4969.04
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 16.94,
+      "cost_rub": 5459.51
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 10.01,
+      "cost_rub": 5554.54
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 26.0,
+      "cost_rub": 3707.82
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 24.89,
+      "cost_rub": 8465.6
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 24.12,
+      "cost_rub": 9654.97
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 14.95,
+      "cost_rub": 7500.22
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.77,
+      "cost_rub": 5262.55
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.16,
+      "cost_rub": 4656.19
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 32.23,
+      "cost_rub": 14958.19
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 7.72,
+      "cost_rub": 1780.44
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 22.68,
+      "cost_rub": 3086.99
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 54.47,
+      "cost_rub": 21290.13
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 15.38,
+      "cost_rub": 6694.61
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 17.05,
+      "cost_rub": 5750.6
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.6,
+      "cost_rub": 4686.27
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 36.77,
+      "cost_rub": 11200.35
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 26.2,
+      "cost_rub": 9185.36
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 44.67,
+      "cost_rub": 10403.21
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 9.01,
+      "cost_rub": 1878.57
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.37,
+      "cost_rub": 4423.83
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 22.46,
+      "cost_rub": 3497.8
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 28.63,
+      "cost_rub": 13870.74
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.91,
+      "cost_rub": 5055.85
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 18.12,
+      "cost_rub": 2841.08
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 32.97,
+      "cost_rub": 16337.5
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 19.02,
+      "cost_rub": 5455.97
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.38,
+      "cost_rub": 1765.51
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 26.51,
+      "cost_rub": 3414.05
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 41.17,
+      "cost_rub": 5984.47
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 31.41,
+      "cost_rub": 4776.15
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 20.82,
+      "cost_rub": 8169.11
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 31.64,
+      "cost_rub": 7505.72
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 18.03,
+      "cost_rub": 5632.24
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 23.74,
+      "cost_rub": 3884.43
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 13.89,
+      "cost_rub": 5009.66
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 16.95,
+      "cost_rub": 7305.37
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 45.4,
+      "cost_rub": 24469.49
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 39.32,
+      "cost_rub": 11687.13
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 8.41,
+      "cost_rub": 2271.61
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 60.97,
+      "cost_rub": 4112.33
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 19.53,
+      "cost_rub": 2558.26
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 7.27,
+      "cost_rub": 2160.4
+    },
+    {
+      "transport_type": "Тяжелый БПЛА (до 50 кг)",
+      "distance_km": 17.8,
+      "cost_rub": 7664.52
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 34.6,
+      "cost_rub": 21746.45
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 8.91,
+      "cost_rub": 1843.8
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 10.32,
+      "cost_rub": 4508.95
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 44.37,
+      "cost_rub": 17014.63
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 46.14,
+      "cost_rub": 9632.73
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 69.99,
+      "cost_rub": 7213.68
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 47.01,
+      "cost_rub": 8994.51
+    },
+    {
+      "transport_type": "Бортовой грузовик 4x4",
+      "distance_km": 38.68,
+      "cost_rub": 5316.43
+    },
+    {
+      "transport_type": "Вездеход ГТ-Т",
+      "distance_km": 20.93,
+      "cost_rub": 9084.22
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 19.1,
+      "cost_rub": 2675.73
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 35.65,
+      "cost_rub": 17711.9
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 23.13,
+      "cost_rub": 3731.22
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 26.91,
+      "cost_rub": 3233.57
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 11.8,
+      "cost_rub": 4440.89
+    },
+    {
+      "transport_type": "Фургон (Газель/Sprinter)",
+      "distance_km": 9.22,
+      "cost_rub": 1950.59
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 35.42,
+      "cost_rub": 26018.09
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 48.91,
+      "cost_rub": 10747.43
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 7.57,
+      "cost_rub": 2057.52
+    },
+    {
+      "transport_type": "Пикап 4x4 (экспресс-пробы)",
+      "distance_km": 8.53,
+      "cost_rub": 2098.9
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 46.46,
+      "cost_rub": 17358.96
+    },
+    {
+      "transport_type": "Самосвал (БелАЗ/CAT)",
+      "distance_km": 31.98,
+      "cost_rub": 13663.85
+    },
+    {
+      "transport_type": "Грузовой БПЛА (до 30 кг)",
+      "distance_km": 12.17,
+      "cost_rub": 4742.52
+    }
+  ]
+}
