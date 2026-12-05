@@ -17,6 +17,7 @@ export const PALETTE_TOKENS = {
   skyTop: '--map-sky-top',
   skyHorizon: '--map-sky-horizon',
   routeLine: '--map-route-line',
+  routeInactive: '--map-route-inactive',
   zoneFill: '--map-zone-fill',
   zoneHatch: '--map-zone-hatch',
   zoneLine: '--map-zone-line',

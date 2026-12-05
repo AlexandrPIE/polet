@@ -29,6 +29,7 @@ from app.domain.air_route import build_air_route, default_connectivity, waypoint
 from app.domain.models import (
     AirRoute,
     CalcInputs,
+    DroneRouteChoice,
     ErrorField,
     Infrastructure,
     LegCargo,
@@ -197,8 +198,15 @@ def _weather_provenance(reference: Reference, weather: Weather) -> Iterator[tupl
         yield path, best.provenance if same and best is not None else USER_INPUT_OVERRIDE
 
 
+def drone_route_of(air_route: AirRoute, choice: DroneRouteChoice) -> AirRoute:
+    """Маршрут дрона по выбору: обход, если выбран и построен; иначе прямой (как ``ResolvedParams.drone_air_route``)."""
+    return air_route.detour if choice == "detour" and air_route.detour is not None else air_route
+
+
 def default_infrastructure(origin: Point, destination: Point, air_route: AirRoute) -> Infrastructure:
-    """Инфраструктура по умолчанию (§5.5): площадки и зарядка — из точек, связь — по правилу §5.4."""
+    """Инфраструктура по умолчанию (§5.5): площадки и зарядка — из точек, связь — по правилу §5.4.
+
+    ``air_route`` — маршрут дрона (прямой или обход, см. :func:`drone_route_of`)."""
     return Infrastructure(
         pad_origin=origin.pad,
         pad_destination=destination.pad,
@@ -276,7 +284,9 @@ def build_resolved(
     provenance: dict[str, Provenance] = {}
     provenance["drone_id"] = USER_INPUT if scenario.drone_id != reference.defaults.drone_id else reference.defaults.provenance
     provenance.update(_weather_provenance(reference, scenario.weather))
-    provenance.update(_infrastructure_provenance(scenario.infrastructure, origin, destination, air_route))
+    provenance.update(_infrastructure_provenance(
+        scenario.infrastructure, origin, destination, drone_route_of(air_route, scenario.drone_route)
+    ))
     for mode, base, applied in (
         ("drone", drone_base, vehicles.drone),
         ("car", car_base, vehicles.car),

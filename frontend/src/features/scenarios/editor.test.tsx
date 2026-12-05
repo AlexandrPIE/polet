@@ -34,6 +34,7 @@ const inputs: CalcInputs = {
   vehicle_overrides: { drone: null, car: null, helicopter: null },
   downtime_applies: true,
   downtime_rate_rub_per_min: 10000,
+  drone_route: 'direct',
 }
 
 const scenario = (id: string, wind = 4) =>

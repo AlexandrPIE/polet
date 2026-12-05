@@ -88,6 +88,7 @@ def make_resolved(
     downtime_rate_rub_per_min: float | None = 10_000.0,
     near_limit_ratio: float = 0.8,
     air_distance_m: float | None = None,
+    drone_route: str = "direct",
 ) -> ResolvedParams:
     """По умолчанию — демо-расчёт §7.8: base → pad-north, drone-30, благоприятная погода, ставка 10 000 ₽/мин.
 
@@ -106,7 +107,7 @@ def make_resolved(
         pad_destination=destination.pad,
         charging_base=origin.charging,
         charging_site=destination.charging,
-        connectivity=air.default_connectivity,
+        connectivity=(air.detour if drone_route == "detour" and air.detour else air).default_connectivity,
     )
     if infrastructure:
         infra = infra.model_copy(update=infrastructure)
@@ -125,6 +126,7 @@ def make_resolved(
         scenario=ScenarioParams(
             drone_id=drone_id, weather=w, infrastructure=infra,
             vehicle_overrides=VehicleOverrides(drone=None, car=None, helicopter=None),
+            drone_route=drone_route,  # type: ignore[arg-type]
         ),
         vehicles=ResolvedVehicles(
             drone=vehicle(drone_id, "drone"), car=vehicle(car_id, "car"), helicopter=vehicle(heli_id, "helicopter"),

@@ -123,6 +123,7 @@
   --map-pad-fill: #18212d;
   --map-pad-ring: #d5deea;
   --map-route-line: #7fb0ff;
+  --map-route-inactive: #a3adbd; /* неактивная ветка маршрута дрона (серая) */
   --map-zone-fill: rgba(245, 120, 60, 0.1);
   --map-zone-hatch: rgba(251, 146, 90, 0.55);
   --map-zone-line: rgba(251, 146, 90, 0.8);

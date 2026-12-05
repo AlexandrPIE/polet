@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Schema } from '@/api/client'
 import type { OrderDraft } from '@/features/workspace/store'
-import { buildCalcInputs, completionPatch, defaultInfrastructure, EMPTY_OVERRIDES } from './draft'
+import { buildCalcInputs, completionPatch, defaultInfrastructure, droneRouteOf, droneRoutePatch, EMPTY_OVERRIDES } from './draft'
 
 type Reference = Schema<'Reference'>
 type AirRoute = Schema<'AirRoute'>
@@ -145,5 +145,49 @@ describe('buildCalcInputs', () => {
     const unknown = buildCalcInputs(completeDraft({ downtime_rate_rub_per_min: null }))
     expect(unknown.ok).toBe(true)
     expect(unknown.ok && unknown.inputs.downtime_rate_rub_per_min).toBeNull()
+  })
+})
+
+describe('маршрут дрона: напрямую или в обход зон без связи', () => {
+  const infra = { pad_origin: 'yes', pad_destination: 'yes', charging_base: 'yes', charging_site: 'no', connectivity: 'partial' } as const
+  const withDetour = { ...air('base', 'pad-north', 'partial'), detour: air('base', 'pad-north', 'full') } as AirRoute
+
+  it('связь по умолчанию — по выбранному маршруту; без обхода — по прямому', () => {
+    expect(droneRouteOf(withDetour, 'detour')).toBe(withDetour.detour)
+    expect(droneRouteOf(withDetour, null)).toBe(withDetour)
+    expect(droneRouteOf(air('base', 'pad-north'), 'detour').default_connectivity).toBe('partial')
+    expect(defaultInfrastructure(points[0]!, points[1]!, withDetour, 'detour')?.connectivity).toBe('full')
+    expect(defaultInfrastructure(points[0]!, points[1]!, withDetour)?.connectivity).toBe('partial')
+  })
+
+  it('выбор ветки меняет связь по умолчанию, но не связь, заданную пользователем', () => {
+    expect(droneRoutePatch(infra, withDetour, null, 'detour')).toEqual({
+      drone_route: 'detour',
+      infrastructure: { ...infra, connectivity: 'full' },
+    })
+    expect(droneRoutePatch({ ...infra, connectivity: 'full' }, withDetour, 'detour', 'direct')).toEqual({
+      drone_route: 'direct',
+      infrastructure: infra,
+    })
+    expect(droneRoutePatch({ ...infra, connectivity: 'unknown' }, withDetour, null, 'detour')).toEqual({ drone_route: 'detour' })
+  })
+
+  it('по умолчанию — в обход, если прямой пересекает зону без связи; выбор пользователя не трогается', () => {
+    const patch = completionPatch({}, reference, withDetour)
+    expect(patch.drone_route).toBe('detour')
+    expect(patch.infrastructure?.connectivity).toBe('full')
+    expect(completionPatch({}, reference, air('base', 'pad-north')).drone_route).toBe('direct')
+    const chosen = completionPatch({ drone_route: 'direct' }, reference, withDetour)
+    expect(chosen.drone_route).toBeUndefined()
+    expect(chosen.infrastructure?.connectivity).toBe('partial')
+    // Без маршрута (ещё не загружен) выбор не заполняется — вместе со связью, позже
+    expect(completionPatch({}, reference, null).drone_route).toBeUndefined()
+  })
+
+  it('черновик без выбора уходит в расчёт как «напрямую»', () => {
+    const built = buildCalcInputs(completeDraft())
+    expect(built.ok && built.inputs.drone_route).toBe('direct')
+    const detour = buildCalcInputs(completeDraft({ drone_route: 'detour' }))
+    expect(detour.ok && detour.inputs.drone_route).toBe('detour')
   })
 })

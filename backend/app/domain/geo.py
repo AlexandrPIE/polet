@@ -144,3 +144,106 @@ def circle_polygon(center: LonLat, radius_m: float, vertices: int = 64) -> list[
         ring.append(_from_local_m(radius_m * math.sin(ang), radius_m * math.cos(ang), center))
     ring.append(ring[0])
     return ring
+
+
+# ---------------------------------------------------------------------------
+# Обход кругов (зон без связи)
+# ---------------------------------------------------------------------------
+
+type Circle = tuple[LonLat, float]
+"""Круг: центр ``(lon, lat)`` и радиус, м."""
+
+_ARC_STEP_RAD = math.radians(5)
+
+
+def _margin_m(radius_m: float) -> float:
+    """Запас обхода: не ближе 150 м и не меньше 5 % радиуса от границы зоны."""
+    return max(150.0, 0.05 * radius_m)
+
+
+def _seg_hits_circle(ax: float, ay: float, bx: float, by: float, cx: float, cy: float, r: float) -> float | None:
+    """Параметр входа отрезка в круг (плоскость, м); ``None`` — не пересекает (касание — не пересечение)."""
+    dx, dy = bx - ax, by - ay
+    fx, fy = ax - cx, ay - cy
+    qa = dx * dx + dy * dy
+    qb = 2 * (fx * dx + fy * dy)
+    qc = fx * fx + fy * fy - r * r
+    if qa == 0:
+        return 0.0 if qc < 0 else None
+    disc = qb * qb - 4 * qa * qc
+    if disc <= 0:
+        return None
+    sq = math.sqrt(disc)
+    t1, t2 = (-qb - sq) / (2 * qa), (-qb + sq) / (2 * qa)
+    lo, hi = max(0.0, t1), min(1.0, t2)
+    return lo if hi > lo else None
+
+
+def _around(
+    p: tuple[float, float], q: tuple[float, float], c: tuple[float, float], r: float
+) -> list[tuple[float, float]] | None:
+    """Кратчайший путь ``p → q`` в обход круга: касательная, дуга, касательная. Вершины без ``p``, с точкой схода
+    с дуги последней (``q`` не входит). ``None`` — ``p`` или ``q`` внутри круга."""
+    dp, dq = math.hypot(p[0] - c[0], p[1] - c[1]), math.hypot(q[0] - c[0], q[1] - c[1])
+    if dp <= r or dq <= r:
+        return None
+    tp, tq = math.atan2(p[1] - c[1], p[0] - c[0]), math.atan2(q[1] - c[1], q[0] - c[0])
+    ap, aq = math.acos(r / dp), math.acos(r / dq)
+    tangents = math.sqrt(dp * dp - r * r) + math.sqrt(dq * dq - r * r)
+    # По часовой: касание в tp − ap, сход в tq + aq; против часовой: tp + ap → tq − aq.
+    cw_start, cw_end = tp - ap, tq + aq
+    cw_sweep = -((cw_start - cw_end) % (2 * math.pi))
+    ccw_start, ccw_end = tp + ap, tq - aq
+    ccw_sweep = (ccw_end - ccw_start) % (2 * math.pi)
+    start, sweep = (cw_start, cw_sweep) if tangents + r * -cw_sweep <= tangents + r * ccw_sweep else (ccw_start, ccw_sweep)
+    steps = max(1, math.ceil(abs(sweep) / _ARC_STEP_RAD))
+    # Хорды многоугольника не заходят внутрь круга радиуса r: вершины — на радиусе r / cos(шаг / 2).
+    rv = r / math.cos(abs(sweep) / steps / 2)
+    out = [(c[0] + r * math.cos(start), c[1] + r * math.sin(start))]
+    for k in range(1, steps):
+        ang = start + sweep * k / steps
+        out.append((c[0] + rv * math.cos(ang), c[1] + rv * math.sin(ang)))
+    end = start + sweep
+    out.append((c[0] + r * math.cos(end), c[1] + r * math.sin(end)))
+    return out
+
+
+def detour_polyline(coords: Sequence[LonLat], circles: Sequence[Circle]) -> list[LonLat] | None:
+    """Ломаная в обход кругов по кратчайшей касательной траектории с запасом (:func:`_margin_m`).
+
+    Круги обходятся по очереди вдоль пути, каждый — с той стороны, где путь короче. ``None`` — обход не нужен
+    (ломаная круги не пересекает) или не построен: конец пути внутри круга с запасом, круги перекрываются так,
+    что итоговая ломаная всё равно задевает круг.
+    """
+    if len(coords) < 2 or not circles:
+        return None
+    if not any(polyline_circle_fractions(coords, center, r) for center, r in circles):
+        return None
+    origin = coords[0]
+    local = [_to_local_m(p, origin) for p in coords]
+    zones = [(_to_local_m(center, origin), r + _margin_m(r)) for center, r in circles]
+    eps = 1e-6
+    path: list[tuple[float, float]] = [local[0]]
+    for target in local[1:]:
+        for _ in range(4 * len(zones) + 4):
+            cur = path[-1]
+            hits = [
+                (t, z)
+                for z in zones
+                if (t := _seg_hits_circle(*cur, *target, *z[0], z[1] * (1 - eps))) is not None
+            ]
+            if not hits:
+                path.append(target)
+                break
+            _, (center, radius) = min(hits, key=lambda h: h[0])
+            arc = _around(cur, target, center, radius)
+            if arc is None:
+                return None
+            path.extend(arc)
+        else:
+            return None
+    out = [_from_local_m(x, y, origin) for x, y in path]
+    out[0], out[-1] = coords[0], coords[-1]
+    if any(polyline_circle_fractions(out, center, r) for center, r in circles):
+        return None
+    return out

@@ -2785,6 +2785,17 @@
           },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
+          },
+          "detour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AirRoute"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Обход модельных зон без связи по кратчайшей траектории (у самого обхода — null). null — прямой маршрут зоны не пересекает или обход не построен"
           }
         },
         "additionalProperties": false,
@@ -2959,6 +2970,16 @@
               }
             ],
             "title": "Downtime Rate Rub Per Min"
+          },
+          "drone_route": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "detour"
+            ],
+            "title": "Drone Route",
+            "description": "Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей траектории. Если обход не построен, расчёт идёт по прямому",
+            "default": "direct"
           }
         },
         "additionalProperties": false,
@@ -4401,6 +4422,21 @@
               }
             ],
             "title": "Downtime Rate Rub Per Min"
+          },
+          "drone_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "detour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone Route"
           }
         },
         "additionalProperties": false,
@@ -7345,6 +7381,16 @@
           },
           "vehicle_overrides": {
             "$ref": "#/components/schemas/VehicleOverrides"
+          },
+          "drone_route": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "detour"
+            ],
+            "title": "Drone Route",
+            "description": "Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей траектории. Если обход не построен, расчёт идёт по прямому",
+            "default": "direct"
           }
         },
         "additionalProperties": false,
@@ -7356,7 +7402,7 @@
           "vehicle_overrides"
         ],
         "title": "ScenarioParams",
-        "description": "Условия расчёта, общие для свободного расчёта и плана рейса: дрон, погода, инфраструктура,\nпереопределения транспорта. Автомобиль и вертолёт — единственные в справочнике."
+        "description": "Условия расчёта, общие для свободного расчёта и плана рейса: дрон, погода, инфраструктура,\nпереопределения транспорта, маршрут дрона. Автомобиль и вертолёт — единственные в справочнике."
       },
       "ScenarioResultsDiff": {
         "properties": {

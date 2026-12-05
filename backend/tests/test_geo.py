@@ -176,3 +176,47 @@ def test_waypoints_for_reverse_direction() -> None:
     assert waypoints_for("base", "pad-north", items) == [(1.0, 2.0), (3.0, 4.0)]
     assert waypoints_for("pad-north", "base", items) == [(3.0, 4.0), (1.0, 2.0)]
     assert waypoints_for("base", "pad-east", items) == []
+
+
+# --- Обход зон без связи ---------------------------------------------------------------------------------------
+
+
+def test_detour_polyline_avoids_circle_and_is_shortest_side() -> None:
+    a, b = (111.0, 60.0), (111.0, 60.2)
+    center = (111.002, 60.1)  # чуть восточнее линии: обход с запада короче
+    circle = (center, 2_000.0)
+    out = geo.detour_polyline([a, b], [circle])
+    assert out is not None
+    assert out[0] == a and out[-1] == b
+    assert geo.polyline_circle_fractions(out, center, 2_000.0) == []
+    assert geo.polyline_length_m(out) > geo.polyline_length_m([a, b])
+    assert min(lon for lon, _ in out) < 111.0  # обход с запада
+    for p in out[1:-1]:
+        assert geo.haversine_m(p, center) >= 2_000.0
+
+
+def test_detour_polyline_not_needed_or_impossible() -> None:
+    a, b = (111.0, 60.0), (111.0, 60.2)
+    assert geo.detour_polyline([a, b], [((111.5, 60.1), 1_000.0)]) is None  # не пересекает
+    assert geo.detour_polyline([a, b], [((111.0, 60.2005), 1_000.0)]) is None  # конец внутри зоны
+    assert geo.detour_polyline([a, b], []) is None
+
+
+def test_build_air_route_detour_base_to_pad_north(reference: Reference) -> None:
+    points = {p.id: p for p in reference.points}
+    route = build_air_route(points["base"], points["pad-north"], reference.comm_zones)
+    detour = route.detour
+    assert detour is not None
+    assert detour.detour is None
+    assert detour.comm_segments == []
+    assert detour.default_connectivity == "full"
+    assert detour.provenance.kind == "synthetic" and "обход" in (detour.provenance.note or "")
+    assert route.distance_m < detour.distance_m < route.distance_m * 1.1
+    assert detour.distance_m == pytest.approx(geo.polyline_length_m(detour.geometry.coordinates))
+    assert detour.geometry.coordinates[0] == route.geometry.coordinates[0]
+    assert detour.geometry.coordinates[-1] == route.geometry.coordinates[-1]
+
+
+def test_build_air_route_without_zones_has_no_detour(reference: Reference) -> None:
+    points = {p.id: p for p in reference.points}
+    assert build_air_route(points["base"], points["pad-east"], reference.comm_zones).detour is None

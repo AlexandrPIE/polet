@@ -101,13 +101,14 @@ export function selectionKey(selection: PlanSelection | null): string {
 /**
  * Условия плана по умолчанию — те же правила, что у сервера (`plans.default_scenario`, §5.5):
  * дрон `defaults.plan_drone_id`, погода — пресет `defaults.weather_preset`, площадки и зарядка — из точек,
- * связь — `default_connectivity` воздушного маршрута. Нет нужных данных — `null`.
+ * маршрут дрона — в обход зон без связи, если обход построен, связь — `default_connectivity` выбранного маршрута.
+ * Нет нужных данных — `null`.
  */
 export function defaultPlanScenario(
   reference: Pick<Reference, 'defaults' | 'weather_presets' | 'points'>,
   originId: string,
   destinationId: string,
-  air: Pick<AirRoute, 'origin_id' | 'destination_id' | 'default_connectivity'> | null,
+  air: Pick<AirRoute, 'origin_id' | 'destination_id' | 'default_connectivity' | 'detour'> | null,
 ): ScenarioParams | null {
   const origin: Point | undefined = reference.points.find((p) => p.id === originId)
   const destination: Point | undefined = reference.points.find((p) => p.id === destinationId)
@@ -123,9 +124,11 @@ export function defaultPlanScenario(
       pad_destination: destination.pad,
       charging_base: origin.charging,
       charging_site: destination.charging,
-      connectivity: air.default_connectivity,
+      connectivity: (air.detour ?? air).default_connectivity,
     },
     vehicle_overrides: { drone: null, car: null, helicopter: null },
+    // Прямой маршрут пересекает зону без связи — по умолчанию обход (если он построен).
+    drone_route: air.detour ? 'detour' : 'direct',
   }
 }
 

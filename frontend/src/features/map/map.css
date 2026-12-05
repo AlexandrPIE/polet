@@ -245,6 +245,42 @@ button.polet-pt[data-active] .polet-pt-label {
   pointer-events: none;
 }
 
+/* Подпись ветки маршрута дрона: выбранная — синяя, другая — серая, риск — цветом риска */
+.polet-branch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--map-route-inactive);
+  color: var(--map-route-inactive);
+  font: 600 11px/16px var(--font-sans);
+  white-space: nowrap;
+  box-shadow: none;
+}
+.polet-branch.is-active {
+  border-color: var(--mode-drone);
+  color: var(--blue);
+  box-shadow: var(--blue-glow);
+}
+button.polet-branch {
+  cursor: pointer;
+}
+button.polet-branch:hover {
+  border-color: var(--blue);
+  color: var(--blue-hover);
+}
+button.polet-branch:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.polet-branch-distance {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.polet-branch-risk {
+  color: var(--risk);
+}
+
 /* Маркеры MapLibre: фокус не обрезается, подписи не перехватывают мышь у карты */
 .maplibregl-marker:has(> .polet-zone-label) {
   pointer-events: none;

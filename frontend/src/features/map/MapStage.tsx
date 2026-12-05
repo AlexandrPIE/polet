@@ -34,7 +34,7 @@ export { MapStub } from './MapStub'
 export function MapStage() {
   const reference = useReference()
   const scene = useMapScene()
-  const route = useSceneRoute(scene.routeGeometry ? null : scene.endpoints, scene.mode)
+  const route = useSceneRoute(scene.routeGeometry ? null : scene.endpoints, scene.mode, scene.droneRoute)
   const sources = useMemo(() => selectMapSources(readMapTilerKey()), [])
   // Подложка по умолчанию — спутник, если он доступен (есть ключ MapTiler). Без ключа — схема «Сумерки»;
   // если снимки не загрузятся, MapCanvas сам вернёт схему.

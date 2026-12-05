@@ -15,6 +15,7 @@
  *
  * Смена пункта отправления или назначения через `setDraft` сбрасывает `infrastructure` в `null`
  * (ARCHITECTURE §5.4): форма расчёта заполняет её заново значениями справочника для новых точек.
+ * Выбор маршрута дрона (`drone_route`: напрямую · в обход зон без связи) при этом сбрасывается в `null` (напрямую).
  *
  * Срез плана — план рейса по заявке (`/requests/:id/plan`, §15.6):
  *  - `forwardRequestId`, `returnChoice` (порожний · заявка · ручной), `planScenario` (условия расчёта плана),
@@ -147,6 +148,8 @@ export const useWorkspace = create<WorkspaceState>()(
           ('origin_id' in patch && !same(prev.origin_id, patch.origin_id)) ||
           ('destination_id' in patch && !same(prev.destination_id, patch.destination_id))
         if (pointsChanged && !('infrastructure' in patch)) next.infrastructure = null
+        // Обход зон без связи строится для пары точек: у новой пары маршрут дрона снова прямой, пока логист не выберет.
+        if (pointsChanged && !('drone_route' in patch)) next.drone_route = null
         set({ draft: next, dirty: true })
       },
       fillDraft: (patch) => {

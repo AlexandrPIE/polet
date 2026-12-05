@@ -86,7 +86,7 @@ export function useCalcWorkspace(routeOrderId: string | null) {
   const points = reference.data?.points ?? []
   const origin = points.find((p) => p.id === o) ?? null
   const destination = points.find((p) => p.id === d) ?? null
-  const defaultInfra = origin && destination && origin.id !== destination.id ? defaultInfrastructure(origin, destination, airData) : null
+  const defaultInfra = origin && destination && origin.id !== destination.id ? defaultInfrastructure(origin, destination, airData, ws.draft.drone_route ?? null) : null
 
   // ── 3. Результат: сохранённый или предварительный ────────────────────
   const build = useMemo(() => buildCalcInputs(ws.draft), [ws.draft])

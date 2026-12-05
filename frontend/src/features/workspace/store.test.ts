@@ -141,6 +141,15 @@ describe('срез расчёта', () => {
     expect(s().draft.infrastructure).toEqual(infra)
   })
 
+  it('смена пункта возвращает маршрут дрона к прямому; другие правки выбор не трогают', () => {
+    s().fillDraft({ origin_id: 'base', destination_id: 'pad-north' })
+    s().setDraft({ drone_route: 'detour' })
+    s().setDraft({ deadline_h: 3 })
+    expect(s().draft.drone_route).toBe('detour')
+    s().setDraft({ destination_id: 'pad-east' })
+    expect(s().draft.drone_route).toBeNull()
+  })
+
   it('fillDraft дополняет без «несохранённых изменений»', () => {
     s().fillDraft({ deadline_h: 2, infrastructure: { ...infra } })
     expect(s().draft.deadline_h).toBe(2)

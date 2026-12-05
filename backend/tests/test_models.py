@@ -30,6 +30,7 @@ def demo_inputs(reference: Reference) -> dict[str, Any]:
         "vehicle_overrides": {"drone": None, "car": None, "helicopter": None},
         "downtime_applies": True,
         "downtime_rate_rub_per_min": 10000,
+        "drone_route": "direct",
     }
 
 

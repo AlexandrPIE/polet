@@ -14,7 +14,11 @@ export const OVERLAY = {
   zones: 'polet-zones',
   road: 'polet-road',
   air: 'polet-air',
+  airAlt: 'polet-air-alt',
 } as const
+
+/** Слой нажатия по неактивной ветке маршрута дрона (широкая прозрачная линия). */
+export const AIR_ALT_HIT_LAYER = 'polet-air-alt-hit'
 
 export type OverlaySourceId = (typeof OVERLAY)[keyof typeof OVERLAY]
 
@@ -27,6 +31,7 @@ export function overlaySources(): Record<OverlaySourceId, SourceSpecification> {
     [OVERLAY.zones]: { type: 'geojson', data: EMPTY_FC },
     [OVERLAY.road]: { type: 'geojson', data: EMPTY_FC },
     [OVERLAY.air]: { type: 'geojson', data: EMPTY_FC },
+    [OVERLAY.airAlt]: { type: 'geojson', data: EMPTY_FC },
   }
 }
 
@@ -55,6 +60,28 @@ export function overlayLayers(p: MapPalette): LayerSpecification[] {
       source: OVERLAY.road,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': p.modeCar, 'line-width': 3.6 },
+    },
+    // Неактивная ветка маршрута дрона: серый пунктир под активной; широкий прозрачный слой ловит нажатие.
+    {
+      id: 'polet-air-alt-casing',
+      type: 'line',
+      source: OVERLAY.airAlt,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': p.gray900, 'line-width': 6, 'line-opacity': 0.45 },
+    },
+    {
+      id: 'polet-air-alt-line',
+      type: 'line',
+      source: OVERLAY.airAlt,
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: { 'line-color': p.routeInactive, 'line-width': 3.2, 'line-dasharray': [2.6, 1.6] },
+    },
+    {
+      id: AIR_ALT_HIT_LAYER,
+      type: 'line',
+      source: OVERLAY.airAlt,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': p.routeInactive, 'line-width': 22, 'line-opacity': 0 },
     },
     // Воздушный маршрут уровня A: свечение и пунктир цвета транспорта, на рельефе.
     {

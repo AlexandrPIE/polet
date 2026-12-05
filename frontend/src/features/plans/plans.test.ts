@@ -45,6 +45,7 @@ const scenario: ScenarioParams = {
   } as ScenarioParams['weather'],
   infrastructure: { pad_origin: 'yes', pad_destination: 'yes', charging_base: 'yes', charging_site: 'no', connectivity: 'partial' },
   vehicle_overrides: { drone: null, car: null, helicopter: null },
+  drone_route: 'direct',
 }
 
 const manual: ManualReturn = {
@@ -410,6 +411,13 @@ describe('старт и условия по умолчанию', () => {
     const air = { origin_id: 'base', destination_id: 'pad-north', default_connectivity: 'partial' as const }
     expect(defaultPlanScenario(reference, 'base', 'pad-north', air)).toEqual(scenario)
     expect(defaultPlanScenario(reference, 'base', 'pad-north', null)).toBeNull()
+    // Прямой пересекает зону без связи — по умолчанию обход, связь по нему
+    const withDetour = { ...air, detour: { ...air, default_connectivity: 'full' as const } } as unknown as typeof air
+    expect(defaultPlanScenario(reference, 'base', 'pad-north', withDetour)).toEqual({
+      ...scenario,
+      drone_route: 'detour',
+      infrastructure: { ...scenario.infrastructure, connectivity: 'full' },
+    })
   })
 
   it('свой груз из стора → поля формы', () => {

@@ -689,6 +689,8 @@ export interface components {
              */
             default_connectivity: "full" | "partial" | "unknown";
             provenance: components["schemas"]["Provenance"];
+            /** @description Обход модельных зон без связи по кратчайшей траектории (у самого обхода — null). null — прямой маршрут зоны не пересекает или обход не построен */
+            detour?: components["schemas"]["AirRoute"] | null;
         };
         /**
          * AirWaypoints
@@ -753,6 +755,13 @@ export interface components {
             downtime_applies: boolean;
             /** Downtime Rate Rub Per Min */
             downtime_rate_rub_per_min: number | null;
+            /**
+             * Drone Route
+             * @description Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей траектории. Если обход не построен, расчёт идёт по прямому
+             * @default direct
+             * @enum {string}
+             */
+            drone_route: "direct" | "detour";
         };
         /** CalculationResult */
         CalculationResult: {
@@ -1313,6 +1322,8 @@ export interface components {
             downtime_applies?: boolean | null;
             /** Downtime Rate Rub Per Min */
             downtime_rate_rub_per_min?: number | null;
+            /** Drone Route */
+            drone_route?: ("direct" | "detour") | null;
         };
         /**
          * OrderSummary
@@ -2393,7 +2404,7 @@ export interface components {
         /**
          * ScenarioParams
          * @description Условия расчёта, общие для свободного расчёта и плана рейса: дрон, погода, инфраструктура,
-         *     переопределения транспорта. Автомобиль и вертолёт — единственные в справочнике.
+         *     переопределения транспорта, маршрут дрона. Автомобиль и вертолёт — единственные в справочнике.
          */
         ScenarioParams: {
             /** Drone Id */
@@ -2401,6 +2412,13 @@ export interface components {
             weather: components["schemas"]["Weather"];
             infrastructure: components["schemas"]["Infrastructure"];
             vehicle_overrides: components["schemas"]["VehicleOverrides"];
+            /**
+             * Drone Route
+             * @description Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей траектории. Если обход не построен, расчёт идёт по прямому
+             * @default direct
+             * @enum {string}
+             */
+            drone_route: "direct" | "detour";
         };
         /**
          * ScenarioResultsDiff

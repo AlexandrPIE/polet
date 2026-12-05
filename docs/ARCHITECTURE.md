@@ -461,6 +461,8 @@ SecondsDelta   { a_s?, b_s?, delta_s? }     RubDelta { a_rub?, b_rub?, delta_rub
 
 **Воздушный** (`GET /api/routes/air`): ломаная из `origin`, необязательных промежуточных точек из конфигурации и `destination`; `distance_m` — сумма гаверсинусов звеньев (радиус 6 371 008,8 м). `comm_segments` — пересечения с зонами 5.4 (расчёт в локальной плоской проекции). Происхождение — `synthetic`: модельная линия, не траектория и не разрешение на полёт.
 
+**Обход зон без связи** (`AirRoute.detour`): если линия пересекает зоны 5.4, backend строит обход по кратчайшей касательной траектории (касательная → дуга → касательная, каждая зона огибается с той стороны, где короче) с запасом `max(150 м, 5 % радиуса)` от границы зоны (`geo.detour_polyline`). У обхода свои `distance_m`, `comm_segments` (пусто) и `default_connectivity`; у самого обхода `detour = null`. `null` — линия зоны не пересекает или обход не построен (конец пути внутри зоны с запасом). Выбор — `drone_route: direct | detour` в `ScenarioParams` / `CalcInputs` / `OrderDraft` (в модели по умолчанию `direct`, чтобы старые снимки читались как раньше; новые расчёт и план заполняют `detour`, если обход построен: frontend — `completionPatch` / `defaultPlanScenario`, сервер — `plans.default_scenario`). Дрон считается по выбранному маршруту (`ResolvedParams.drone_air_route`: длина, проверка связи, симуляция); вертолёт — всегда по прямой. Связь по умолчанию (`infrastructure.connectivity`) — по выбранному маршруту; выбор `detour` без построенного обхода считается по прямой.
+
 **Дорожный** (`GET /api/routes/road`): `services/routing.py`.
 
 1. Ищет пару в таблице `road_routes`. Есть → отдаёт с `from_cache: true` и датой получения.

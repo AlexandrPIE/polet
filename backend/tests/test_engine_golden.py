@@ -398,3 +398,28 @@ def test_assumptions_and_determinism(reference: Reference) -> None:
     assert "с момента планирования" in text
     # без явного момента — текущее время UTC
     assert engine.calculate(resolved).calculated_at.tzinfo is not None
+
+
+# ---------------------------------------------------------------------------
+# Маршрут дрона: напрямую через зону без связи или в обход
+# ---------------------------------------------------------------------------
+
+
+def test_drone_detour_avoids_comms_gap(reference: Reference) -> None:
+    direct = calc(make_resolved(reference))
+    around = calc(make_resolved(reference, drone_route="detour"))
+    detour = around.resolved.air_route.detour
+    assert detour is not None
+    assert "comms_gap" in codes(direct.vehicles.drone)
+    assert "comms_gap" not in codes(around.vehicles.drone)
+    assert around.resolved.scenario.infrastructure.connectivity == "full"
+    # дрон летит дольше по обходу, вертолёт — по прямой
+    assert around.vehicles.drone.route_distance_m == pytest.approx(detour.distance_m)
+    assert direct.vehicles.drone.route_distance_m == pytest.approx(direct.resolved.air_route.distance_m)
+    assert around.vehicles.helicopter.route_distance_m == direct.vehicles.helicopter.route_distance_m
+
+
+def test_drone_detour_falls_back_to_direct_without_zones(reference: Reference) -> None:
+    r = make_resolved(reference, destination_id="pad-east", drone_route="detour")
+    assert r.air_route.detour is None
+    assert r.drone_air_route is r.air_route

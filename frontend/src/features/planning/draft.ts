@@ -4,7 +4,8 @@
  * - `buildCalcInputs(draft)` — проверка черновика как `CalcInputs` (zod). Неполный или неверный черновик
  *   не превращается в запрос: предварительный расчёт и «Рассчитать» не уходят.
  * - `completionPatch(draft, reference, air)` — чего не хватает черновику из справочника: погода сценария
- *   по умолчанию, инфраструктура точек (§5.4), пустые переопределения, груз по умолчанию.
+ *   по умолчанию, инфраструктура точек (§5.4), пустые переопределения, груз по умолчанию; маршрут дрона —
+ *   в обход зон без связи, если обход построен (`defaultDroneRoute`).
  *   Заполненное пользователем не трогает.
  * - `defaultInfrastructure` — площадки и зарядка из точек, связь — `default_connectivity` воздушного маршрута
  *   (правило §5.4 считает backend).
@@ -77,6 +78,7 @@ const calcInputsSchema = z.object({
   vehicle_overrides: z.object({ drone: override, car: override, helicopter: override }),
   downtime_applies: z.boolean(),
   downtime_rate_rub_per_min: z.number().min(0).max(100_000_000).nullable(),
+  drone_route: z.enum(['direct', 'detour']).nullish().transform((v) => v ?? 'direct'),
 })
 
 export type BuildResult =
@@ -108,16 +110,55 @@ export function buildCalcInputs(draft: OrderDraft): BuildResult {
   return { ok: false, issues, samePoints, awaitingReference }
 }
 
-/** Инфраструктура по справочнику для пары точек (§5.4). Связь — по ответу `GET /routes/air`. */
-export function defaultInfrastructure(origin: Point, destination: Point, air: AirRoute | null): Infrastructure | null {
+export type DroneRouteChoice = NonNullable<OrderDraft['drone_route']>
+
+/** Выбор по умолчанию: в обход, если прямой маршрут пересекает зону без связи и обход построен; иначе напрямую. */
+export function defaultDroneRoute(air: Pick<AirRoute, 'detour'>): DroneRouteChoice {
+  return air.detour ? 'detour' : 'direct'
+}
+
+/** Маршрут дрона по выбору: обход, если выбран и построен; иначе прямой (как `ResolvedParams.drone_air_route`). */
+export function droneRouteOf(air: AirRoute, choice: DroneRouteChoice | null | undefined): AirRoute {
+  return choice === 'detour' && air.detour ? air.detour : air
+}
+
+/**
+ * Инфраструктура по справочнику для пары точек (§5.4). Связь — по ответу `GET /routes/air`:
+ * `default_connectivity` выбранного маршрута дрона (в обход зон без связи — свой).
+ */
+export function defaultInfrastructure(
+  origin: Point,
+  destination: Point,
+  air: AirRoute | null,
+  droneRoute: DroneRouteChoice | null = null,
+): Infrastructure | null {
   if (!air || air.origin_id !== origin.id || air.destination_id !== destination.id) return null
   return {
     pad_origin: origin.pad,
     pad_destination: destination.pad,
     charging_base: origin.charging,
     charging_site: destination.charging,
-    connectivity: air.default_connectivity,
+    connectivity: droneRouteOf(air, droneRoute).default_connectivity,
   }
+}
+
+/**
+ * Смена маршрута дрона (клик по ветке на карте): новый выбор и, если связь в черновике была значением
+ * по умолчанию прежнего маршрута, — связь по умолчанию нового. Связь, заданную пользователем, не трогает.
+ */
+export function droneRoutePatch(
+  infrastructure: Infrastructure | null | undefined,
+  air: AirRoute,
+  from: DroneRouteChoice | null | undefined,
+  to: DroneRouteChoice,
+): Partial<OrderDraft> {
+  const patch: Partial<OrderDraft> = { drone_route: to }
+  const before = droneRouteOf(air, from).default_connectivity
+  const after = droneRouteOf(air, to).default_connectivity
+  if (infrastructure && infrastructure.connectivity === before && before !== after) {
+    patch.infrastructure = { ...infrastructure, connectivity: after }
+  }
+  return patch
 }
 
 export const EMPTY_OVERRIDES: VehicleOverrides = { drone: null, car: null, helicopter: null }
@@ -160,8 +201,13 @@ export function completionPatch(draft: OrderDraft, reference: Reference, air: Ai
   if (!draft.infrastructure) {
     const o = reference.points.find((p) => p.id === (patch.origin_id ?? draft.origin_id))
     const t = reference.points.find((p) => p.id === (patch.destination_id ?? draft.destination_id))
-    const infra = o && t && o.id !== t.id ? defaultInfrastructure(o, t, air) : null
-    if (infra) patch.infrastructure = infra
+    // Маршрут дрона и связь заполняются вместе: без выбора — обход зон без связи, если он построен.
+    const route = draft.drone_route ?? (air ? defaultDroneRoute(air) : null)
+    const infra = o && t && o.id !== t.id ? defaultInfrastructure(o, t, air, route) : null
+    if (infra) {
+      patch.infrastructure = infra
+      if (!draft.drone_route && route) patch.drone_route = route
+    }
   }
   return patch
 }

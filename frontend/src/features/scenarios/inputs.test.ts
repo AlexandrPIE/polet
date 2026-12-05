@@ -30,6 +30,7 @@ const inputs: CalcInputs = {
   vehicle_overrides: { drone: null, car: null, helicopter: null },
   downtime_applies: true,
   downtime_rate_rub_per_min: 10000,
+  drone_route: 'direct',
 }
 
 const ctx = { referenceTariffs: { fixed_rub: 2800, per_km_rub: 160, per_hour_rub: 1500 } }

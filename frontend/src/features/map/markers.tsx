@@ -163,6 +163,45 @@ export function PlannedMarker({
   )
 }
 
+/**
+ * Подпись ветки маршрута дрона. Выбранная — синяя, другая — серая; у прямой ветки через зону без связи — риск.
+ * `onChoose` — нажатие выбирает ветку (только у невыбранной и только там, где выбор можно менять).
+ */
+export function BranchLabel({
+  title,
+  distance,
+  risk,
+  active,
+  onChoose,
+}: {
+  title: string
+  distance: string
+  risk: string | null
+  active: boolean
+  onChoose: (() => void) | null
+}) {
+  const body = (
+    <>
+      <span className="polet-branch-title">{title}</span>
+      <span className="polet-branch-distance">{distance}</span>
+      {risk ? <span className="polet-branch-risk">{risk}</span> : null}
+    </>
+  )
+  const cls = `polet-branch glass-dark${active ? ' is-active' : ''}`
+  if (onChoose && !active) {
+    return (
+      <button type="button" className={cls} onClick={onChoose} aria-label={`Выбрать маршрут: ${title}, ${distance}${risk ? `, ${risk}` : ''}`}>
+        {body}
+      </button>
+    )
+  }
+  return (
+    <span className={cls} aria-label={`${active ? 'Выбранный маршрут' : 'Другой маршрут'}: ${title}, ${distance}${risk ? `, ${risk}` : ''}`}>
+      {body}
+    </span>
+  )
+}
+
 /** Подпись модельной зоны без связи. */
 export function ZoneLabel() {
   return <span className="polet-zone-label">нет связи · модель</span>

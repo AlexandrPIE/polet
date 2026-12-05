@@ -374,14 +374,18 @@ def default_scenario(
     drone_id: str | None = None,
     weather_preset: WeatherPresetId | None = None,
 ) -> ScenarioParams:
-    """Условия по умолчанию: дрон плана и погода из справочника, инфраструктура — из точек (§5.5)."""
+    """Условия по умолчанию: дрон плана и погода из справочника, инфраструктура — из точек (§5.5).
+
+    Маршрут дрона — в обход зон без связи, если прямой их пересекает и обход построен; связь — по нему."""
     preset_id = weather_preset or reference.defaults.weather_preset
     weather = next(p.weather for p in reference.weather_presets if p.id == preset_id)
+    drone_route = "detour" if air.detour is not None else "direct"
     return ScenarioParams(
         drone_id=drone_id or reference.defaults.plan_drone_id,
         weather=weather,
-        infrastructure=resolve.default_infrastructure(origin, destination, air),
+        infrastructure=resolve.default_infrastructure(origin, destination, resolve.drone_route_of(air, drone_route)),
         vehicle_overrides=VehicleOverrides(drone=None, car=None, helicopter=None),
+        drone_route=drone_route,
     )
 
 

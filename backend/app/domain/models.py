@@ -48,6 +48,11 @@ Mode = Literal["drone", "car", "helicopter"]
 Precipitation = Literal["none", "light", "heavy"]
 """Осадки по возрастанию: нет, слабые, сильные."""
 Connectivity = Literal["full", "partial", "unknown"]
+DroneRouteChoice = Literal["direct", "detour"]
+DRONE_ROUTE_DESCRIPTION = (
+    "Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей "
+    "траектории. Если обход не построен, расчёт идёт по прямому"
+)
 ProvenanceKind = Literal["verified", "synthetic", "user_input", "unknown"]
 PointRole = Literal["base", "site"]
 WeatherPresetId = Literal["favorable", "cautious", "adverse"]
@@ -481,12 +486,13 @@ class VehicleOverrides(StrictModel):
 
 class ScenarioParams(StrictModel):
     """Условия расчёта, общие для свободного расчёта и плана рейса: дрон, погода, инфраструктура,
-    переопределения транспорта. Автомобиль и вертолёт — единственные в справочнике."""
+    переопределения транспорта, маршрут дрона. Автомобиль и вертолёт — единственные в справочнике."""
 
     drone_id: Id
     weather: Weather
     infrastructure: Infrastructure
     vehicle_overrides: VehicleOverrides
+    drone_route: DroneRouteChoice = Field(default="direct", description=DRONE_ROUTE_DESCRIPTION)
 
 
 def _check_downtime_rate(rate: float | None, applies: bool | None) -> float | None:
@@ -514,6 +520,7 @@ class CalcInputs(StrictModel):
     vehicle_overrides: VehicleOverrides
     downtime_applies: bool
     downtime_rate_rub_per_min: DowntimeRate | None
+    drone_route: DroneRouteChoice = Field(default="direct", description=DRONE_ROUTE_DESCRIPTION)
 
     @field_validator("destination_id")
     @classmethod
@@ -534,6 +541,7 @@ class CalcInputs(StrictModel):
             weather=self.weather,
             infrastructure=self.infrastructure,
             vehicle_overrides=self.vehicle_overrides,
+            drone_route=self.drone_route,
         )
 
 
@@ -572,6 +580,7 @@ class OrderDraft(StrictModel):
     vehicle_overrides: VehicleOverrides | None = None
     downtime_applies: bool | None = None
     downtime_rate_rub_per_min: DowntimeRate | None = None
+    drone_route: DroneRouteChoice | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -599,6 +608,13 @@ class AirRoute(StrictModel):
         description="Связь на маршруте по правилу §5.4 — значение по умолчанию для infrastructure.connectivity"
     )
     provenance: Provenance
+    detour: "AirRoute | None" = Field(
+        default=None,
+        description=(
+            "Обход модельных зон без связи по кратчайшей траектории (у самого обхода — null). "
+            "null — прямой маршрут зоны не пересекает или обход не построен"
+        ),
+    )
 
 
 class RoadRoute(StrictModel):
@@ -671,6 +687,13 @@ class ResolvedParams(StrictModel):
     road_route: RoadRoute
     near_limit_ratio: Annotated[float, Field(gt=0, le=1)]
     provenance_map: dict[str, Provenance]
+
+    @property
+    def drone_air_route(self) -> AirRoute:
+        """Маршрут дрона: обход зон без связи, если он выбран и построен; иначе прямой."""
+        if self.scenario.drone_route == "detour" and self.air_route.detour is not None:
+            return self.air_route.detour
+        return self.air_route
 
     @field_validator("downtime_rate_rub_per_min")
     @classmethod

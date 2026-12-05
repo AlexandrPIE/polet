@@ -19,8 +19,8 @@ import { useGlide } from './useGlide'
 
 function LegendRow({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex items-center gap-2">
-      <span aria-hidden className="grid w-4 shrink-0 place-items-center">
+    <li className="flex items-center gap-1.5">
+      <span aria-hidden className="grid w-3 shrink-0 place-items-center">
         {swatch}
       </span>
       {children}
@@ -84,16 +84,16 @@ export function MonitoringMap({
         hud={<MonitoringHud sim={sim} display={display} />}
         legend={
           <>
-            <LegendRow swatch={<i className="block size-2.5 rounded-full bg-white shadow-[0_0_0_2px_var(--blue)]" />}>
+            <LegendRow swatch={<i className="block size-2 rounded-full bg-white shadow-[0_0_0_1.5px_var(--blue)]" />}>
               {MODE_NAME[sim.mode]} · симуляция
             </LegendRow>
             {stale ? (
-              <LegendRow swatch={<i className="block size-2.5 rounded-full bg-(--map-stale-fill) shadow-[0_0_0_2px_var(--map-stale-ring)]" />}>
+              <LegendRow swatch={<i className="block size-2 rounded-full bg-(--map-stale-fill) shadow-[0_0_0_1.5px_var(--map-stale-ring)]" />}>
                 Последняя полученная позиция
               </LegendRow>
             ) : null}
             {plannedAt ? (
-              <LegendRow swatch={<i className="block size-2.5 rounded-full border border-dashed border-blue-bright bg-blue-soft" />}>
+              <LegendRow swatch={<i className="block size-2 rounded-full border border-dashed border-blue-bright bg-blue-soft" />}>
                 Расчётное положение по плану
               </LegendRow>
             ) : null}

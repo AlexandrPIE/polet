@@ -47,7 +47,9 @@ def scenario(reference: Reference, origin_id: str = "base", destination_id: str 
     origin = point_by_id(reference, origin_id)
     destination = point_by_id(reference, destination_id)
     assert origin is not None and destination is not None
-    sc = plans_service.default_scenario(reference, origin, destination, resolve.air_route_for(reference, origin, destination))
+    # Контрольный сценарий §15.8 посчитан по прямой линии: обход зон без связи (умолчание) убран.
+    air = resolve.air_route_for(reference, origin, destination).model_copy(update={"detour": None})
+    sc = plans_service.default_scenario(reference, origin, destination, air)
     data = sc.model_dump(mode="json")
     data["infrastructure"] |= infra
     return data
@@ -228,9 +230,19 @@ def test_return_candidates_post_and_get(api: TestClient, reference: Reference) -
     assert c.delivered_at is not None and c.delivered_at.isoformat() == iso(10, 3)
     assert c.cost_diff_rub == pytest.approx(1_300, abs=RUB) and c.occupancy_diff_s == pytest.approx(780, abs=SEC)
 
+    # Без условий — условия по умолчанию сервера: для base → pad-north это обход зоны без связи
     default = api.get("/api/requests/101/return-candidates", params={"mode": "drone"})
     assert default.status_code == 200, default.text
-    assert default.json()["items"] == resp.json()["items"]
+    origin, destination = point_by_id(reference, "base"), point_by_id(reference, "pad-north")
+    assert origin is not None and destination is not None
+    server_default = plans_service.default_scenario(
+        reference, origin, destination, resolve.air_route_for(reference, origin, destination)
+    )
+    assert server_default.drone_route == "detour"
+    same = api.post("/api/requests/101/return-candidates", json={
+        "mode": "drone", "start_at": None, "scenario": server_default.model_dump(mode="json"),
+    })
+    assert default.json()["items"] == same.json()["items"]
     car = api.get("/api/requests/101/return-candidates", params={
         "mode": "car", "drone_id": "drone-30", "start_at": "2026-12-05T09:10:00+09:00", "weather_preset": "cautious",
     }).json()

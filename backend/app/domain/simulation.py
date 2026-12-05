@@ -170,7 +170,7 @@ def source_from_result(
     if not vr.cycles:
         raise SourceUnavailable(f"{name}: в результате нет расписания — симуляция недоступна")
     resolved = result.resolved
-    air = resolved.air_route
+    air = resolved.drone_air_route if mode == "drone" else resolved.air_route
     if mode == "car":
         road = resolved.road_route
         if road.status != "ok" or road.geometry is None:

@@ -29,8 +29,9 @@ import { useEffect, useId, useLayoutEffect, useMemo, type ReactNode } from 'reac
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { usePlan, useRequest, useRequestQueue, type RequestRow } from '@/api/queries'
+import { usePlan, useRequest, useRequestQueue, type AirRoute, type RequestRow } from '@/api/queries'
 import { queueFiltersFromSearch, togglePointFilter, viewFromPath, type AppView } from '@/app/url'
+import { droneRoutePatch, type DroneRouteChoice } from '@/features/planning/draft'
 import { useWorkspace } from '@/features/workspace/store'
 import type { Mode } from '@/shared/ui'
 import type { LngLat } from './geometry'
@@ -91,6 +92,13 @@ export interface MapSceneProps {
   routeGeometry?: { type: 'LineString'; coordinates: LngLat[] } | null
   /** Зоны без связи на карте и строка о них в легенде. По умолчанию `true`; мониторинг не дрона — `false` (DESIGN §3.4). */
   showZones?: boolean
+  /**
+   * Маршрут дрона, если прямой пересекает зону без связи: на карте две ветки — выбранная синяя, другая серая.
+   * `null` — веток нет, только прямая линия (очередь, журнал).
+   */
+  droneRoute?: DroneRouteChoice | null
+  /** Клик по серой ветке — выбрать её. `null` — выбор только показывается (сохранённый расчёт, план). */
+  onDroneRouteChange?: ((choice: DroneRouteChoice, air: AirRoute) => void) | null
 }
 
 export interface ResolvedScene {
@@ -110,6 +118,8 @@ export interface ResolvedScene {
   endpointsControl: 'edit' | 'readonly' | 'hidden'
   routeGeometry: { type: 'LineString'; coordinates: LngLat[] } | null
   showZones: boolean
+  droneRoute: DroneRouteChoice | null
+  onDroneRouteChange: ((choice: DroneRouteChoice, air: AirRoute) => void) | null
   /** Заявка, к которой привязаны А и Б (очередь, план рейса): ручная смена А или Б снимает привязку. */
   boundRequest: RequestRow | null
 }
@@ -167,18 +177,34 @@ export function selectDraftEndpoints(s: { draft: { origin_id?: string | null; de
   return pairOf(s.draft.origin_id, s.draft.destination_id)
 }
 
+/** Клик по ветке в свободном расчёте: выбор в черновик (связь по умолчанию — по новому маршруту). */
+function chooseDraftDroneRoute(choice: DroneRouteChoice, air: AirRoute): void {
+  const { draft, setDraft } = useWorkspace.getState()
+  setDraft(droneRoutePatch(draft.infrastructure, air, draft.drone_route, choice))
+}
+
+/** Клик по ветке в плане рейса: выбор в условия плана. */
+function choosePlanDroneRoute(choice: DroneRouteChoice, air: AirRoute): void {
+  const { planScenario, setPlan } = useWorkspace.getState()
+  if (!planScenario) return
+  const patch = droneRoutePatch(planScenario.infrastructure, air, planScenario.drone_route, choice)
+  setPlan({ planScenario: { ...planScenario, drone_route: choice, infrastructure: patch.infrastructure ?? planScenario.infrastructure } })
+}
+
 /** Сцена карты: умолчания по адресу и стору + переопределения `<MapScene>`. */
 export function useMapScene(): ResolvedScene {
   const { pathname } = useLocation()
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const view = useMemo(() => viewFromPath(pathname), [pathname])
-  const { draftEndpoints, selectedMode, planMode, setDraft } = useWorkspace(
+  const { draftEndpoints, selectedMode, planMode, setDraft, draftDroneRoute, planDroneRoute } = useWorkspace(
     useShallow((s) => ({
       draftEndpoints: `${s.draft.origin_id ?? ''}|${s.draft.destination_id ?? ''}`,
       selectedMode: s.selectedMode,
       planMode: s.planMode,
       setDraft: s.setDraft,
+      draftDroneRoute: s.draft.drone_route ?? 'direct',
+      planDroneRoute: s.planScenario ? s.planScenario.drone_route ?? 'direct' : null,
     })),
   )
   const overrides = mergeOverrides(useOverrides((s) => s.layers))
@@ -208,6 +234,8 @@ export function useMapScene(): ResolvedScene {
     showZones: true,
     boundRequest: null,
     onPointClick: null,
+    droneRoute: null,
+    onDroneRouteChange: null,
   } satisfies Partial<ResolvedScene>
 
   switch (view.kind) {
@@ -233,14 +261,31 @@ export function useMapScene(): ResolvedScene {
         highlight: req ? [req.origin_id, req.destination_id] : [],
         endpointsControl: 'edit',
         boundRequest: req,
+        droneRoute: planDroneRoute,
+        onDroneRouteChange: planDroneRoute ? choosePlanDroneRoute : null,
       }
       break
     case 'calc':
-      base = { ...common, endpoints: draft, mode: selectedMode, clickMode: 'destination', endpointsControl: 'edit' }
+      base = {
+        ...common,
+        endpoints: draft,
+        mode: selectedMode,
+        clickMode: 'destination',
+        endpointsControl: 'edit',
+        droneRoute: draftDroneRoute,
+        onDroneRouteChange: chooseDraftDroneRoute,
+      }
       break
     case 'compare':
     case 'orderMonitor':
-      base = { ...common, endpoints: draft, mode: selectedMode, clickMode: 'none', endpointsControl: 'readonly' }
+      base = {
+        ...common,
+        endpoints: draft,
+        mode: selectedMode,
+        clickMode: 'none',
+        endpointsControl: 'readonly',
+        droneRoute: draftDroneRoute,
+      }
       break
     case 'plan':
     case 'planMonitor':
@@ -251,6 +296,7 @@ export function useMapScene(): ResolvedScene {
         clickMode: 'none',
         highlight: planData ? [planData.forward.origin_id, planData.forward.destination_id] : [],
         endpointsControl: 'readonly',
+        droneRoute: planData ? planData.preview.selection.scenario.drone_route ?? 'direct' : null,
       }
       break
     default:

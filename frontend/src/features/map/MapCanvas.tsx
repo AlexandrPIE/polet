@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom'
 import { useShallow } from 'zustand/react/shallow'
 import type { Point, Reference } from '@/api/queries'
 import { subscribeCameraPadding, useCameraPadding } from '@/features/workspace/panels'
+import { formatDistance } from '@/shared/lib/format'
 import { motionDuration, useReducedMotion } from '@/shared/lib/motion'
 import { customGeometryKey, playRouteAnimation, routeAnimationKey, shouldAnimate, shouldFitCustom, type RouteAnimation } from './animation'
 import { fitCoordinates, paddingClearsOverlays, type FitResult } from './camera'
@@ -37,9 +38,9 @@ import {
 } from './config'
 import { pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
 import { useLabelSide } from './labels'
-import { addHatchImage, EMPTY_FC, HATCH_IMAGE, OVERLAY, setOverlayData, type OverlaySourceId } from './layers'
+import { addHatchImage, AIR_ALT_HIT_LAYER, EMPTY_FC, HATCH_IMAGE, OVERLAY, setOverlayData, type OverlaySourceId } from './layers'
 import { maplibregl } from './maplibre'
-import { PlannedMarker, PointMarker, RouteVehicleMarker, VehicleMarker, ZoneLabel } from './markers'
+import { BranchLabel, PlannedMarker, PointMarker, RouteVehicleMarker, VehicleMarker, ZoneLabel } from './markers'
 import { readMapPalette } from './palette'
 import type { SceneRoute } from './route'
 import {
@@ -94,7 +95,12 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
   const padding = useCameraPadding()
 
   // ── Данные наших слоёв (переживают пересборку стиля) ──
-  const overlay = useRef<Overlay>({ [OVERLAY.zones]: EMPTY_FC, [OVERLAY.road]: EMPTY_FC, [OVERLAY.air]: EMPTY_FC })
+  const overlay = useRef<Overlay>({
+    [OVERLAY.zones]: EMPTY_FC,
+    [OVERLAY.road]: EMPTY_FC,
+    [OVERLAY.air]: EMPTY_FC,
+    [OVERLAY.airAlt]: EMPTY_FC,
+  })
   const push = (id: OverlaySourceId, fc: FeatureCollection) => {
     overlay.current[id] = fc
     const m = mapRef.current?.getMap()
@@ -166,6 +172,14 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
       if (e.originalEvent) markCameraTouched()
     })
     m.on('webglcontextlost', () => onFatal())
+    // Нажатие по серой ветке маршрута дрона выбирает её (если выбор можно менять).
+    m.on('click', AIR_ALT_HIT_LAYER, () => branchAction.current?.())
+    m.on('mouseenter', AIR_ALT_HIT_LAYER, () => {
+      if (branchAction.current) m.getCanvas().style.cursor = 'pointer'
+    })
+    m.on('mouseleave', AIR_ALT_HIT_LAYER, () => {
+      m.getCanvas().style.cursor = ''
+    })
     onStyleReady(m)
     setMap(m)
   }
@@ -186,6 +200,54 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
   useEffect(() => {
     push(OVERLAY.zones, showZones ? zonesFC(reference) : EMPTY_FC)
   }, [map, reference, showZones])
+
+  // ── Ветки маршрута дрона: выбранная — линия маршрута (синяя), другая — серая, нажатие выбирает ──
+  const branches = scene.routeGeometry ? null : route.branches
+  const inactiveChoice = branches ? (branches.active === 'detour' ? 'direct' : 'detour') : null
+  const inactiveLine = branches ? (inactiveChoice === 'detour' ? branches.detour : branches.direct) : null
+  const altCoords = (inactiveLine?.geometry.coordinates as LngLat[] | undefined) ?? null
+  const choose = scene.onDroneRouteChange
+  const branchAction = useRef<(() => void) | null>(null)
+  branchAction.current = branches && inactiveChoice && choose ? () => choose(inactiveChoice, branches.direct) : null
+  useEffect(() => {
+    push(OVERLAY.airAlt, lineFC(altCoords, { choice: inactiveChoice }))
+  }, [map, altCoords, inactiveChoice])
+  const branchLabels = useMemo(() => {
+    if (!branches) return []
+    const seg = branches.direct.comm_segments[0]
+    const directAt = pointAtFraction(branches.direct.geometry.coordinates as LngLat[], seg ? seg.from_fraction / 2 : 0.3)
+    const detourAt = pointAtFraction(
+      branches.detour.geometry.coordinates as LngLat[],
+      seg ? (seg.from_fraction + seg.to_fraction) / 2 : 0.6,
+    )
+    // Подписи — по разные стороны: обход уходит на запад — его подпись левее линии, прямой — правее (и наоборот).
+    const directMid = pointAtFraction(branches.direct.geometry.coordinates as LngLat[], seg ? (seg.from_fraction + seg.to_fraction) / 2 : 0.5)
+    const west = Boolean(detourAt && directMid && detourAt[0] < directMid[0])
+    return [
+      {
+        choice: 'direct' as const,
+        at: directAt,
+        anchor: west ? ('left' as const) : ('right' as const),
+        title: 'Напрямую',
+        route: branches.direct,
+        risk: 'риск: нет связи',
+      },
+      {
+        choice: 'detour' as const,
+        at: detourAt,
+        anchor: west ? ('right' as const) : ('left' as const),
+        title: 'В обход зоны',
+        route: branches.detour,
+        risk: null,
+      },
+    ]
+  }, [branches])
+  // Смена ветки — та же пара точек: линия перерисовывается сразу, без облёта и прорисовки.
+  const activeBranch = branches?.active ?? null
+  useEffect(() => {
+    if (map && activeBranch && !animating.current) drawLine(current.current.coords)
+    // drawLine читает текущую геометрию из current
+  }, [map, activeBranch])
 
   // ── Маршрут и анимация ──
   const routeVehicle = useRef<MaplibreMarker | null>(null)
@@ -322,6 +384,8 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
           if (token !== flight.current) return
           animating.current = false
           anim.current = null
+          // Во время прорисовки могли выбрать другую ветку маршрута дрона — показать текущую линию.
+          drawLine(current.current.coords)
           // Транспорт виден только во время прорисовки: в конце он закрыл бы маркер пункта назначения.
           setRouteMarkerAt(null)
           if (pendingRefit.current) {
@@ -432,6 +496,20 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
           <ZoneLabel />
         </Marker>
       ))}
+      {branches &&
+        branchLabels.map((b) =>
+          b.at ? (
+            <Marker key={b.choice} longitude={b.at[0]} latitude={b.at[1]} anchor={b.anchor} offset={[b.anchor === 'left' ? 10 : -10, 0]} style={{ zIndex: 1 }}>
+              <BranchLabel
+                title={b.title}
+                distance={formatDistance(b.route.distance_m)}
+                risk={b.risk}
+                active={branches.active === b.choice}
+                onChoose={choose ? () => choose(b.choice, branches.direct) : null}
+              />
+            </Marker>
+          ) : null,
+        )}
       {points.map((p) => (
         <Marker key={p.id} longitude={p.lon} latitude={p.lat} anchor="center" style={{ zIndex: p.id === destination ? 3 : 2 }}>
           <PointMarker

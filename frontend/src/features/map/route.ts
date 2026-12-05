@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { retryRoadRoute, useAirRoute, useRoadRoute, type AirRoute, type RoadRoute } from '@/api/queries'
 import { isApiError } from '@/api/client'
+import type { DroneRouteChoice } from '@/features/planning/draft'
 import { formatMeters } from '@/shared/lib/format'
 import type { Mode } from '@/shared/ui'
 import type { GeometryReadiness } from './animation'
@@ -17,6 +18,16 @@ import type { LngLat } from './geometry'
 import type { Endpoints } from './scene'
 
 export type RouteKind = 'air' | 'road'
+
+/**
+ * Две ветки маршрута дрона: прямой пересекает зону без связи, обход её огибает (строит backend).
+ * `active` — выбранная ветка: её линия — `coordinates`, её длина — `distanceM`.
+ */
+export interface DroneBranches {
+  active: DroneRouteChoice
+  direct: AirRoute
+  detour: AirRoute
+}
 
 export interface SceneRoute {
   /** Пункты выбраны и различаются. */
@@ -31,6 +42,8 @@ export interface SceneRoute {
   distanceM: number | null
   air: AirRoute | null
   road: RoadRoute | null
+  /** Ветки маршрута дрона; `null` — ветка одна (не дрон, зону не пересекает, выбор не показывается). */
+  branches: DroneBranches | null
   /** Почему нет дорожного маршрута (для плашки «Маршрут по дорогам не найден»). */
   failure: string | null
   retry: (() => void) | null
@@ -68,7 +81,13 @@ export function roadFailureReason(road: RoadRoute | null, error: unknown): strin
   return null
 }
 
-export function useSceneRoute(endpoints: Endpoints | null, mode: Mode): SceneRoute {
+/** Ветки дрона: только у дрона, при показанном выборе и построенном обходе. */
+export function droneBranchesOf(air: AirRoute | null, mode: Mode, choice: DroneRouteChoice | null): DroneBranches | null {
+  if (mode !== 'drone' || choice === null || !air?.detour) return null
+  return { active: choice, direct: air, detour: air.detour }
+}
+
+export function useSceneRoute(endpoints: Endpoints | null, mode: Mode, droneRoute: DroneRouteChoice | null = null): SceneRoute {
   const o = endpoints?.originId ?? null
   const d = endpoints?.destinationId ?? null
   const active = Boolean(o && d && o !== d)
@@ -99,6 +118,7 @@ export function useSceneRoute(endpoints: Endpoints | null, mode: Mode): SceneRou
       distanceM: null,
       air: null,
       road: null,
+      branches: null,
       failure: null,
       retry: null,
       retrying: false,
@@ -106,7 +126,9 @@ export function useSceneRoute(endpoints: Endpoints | null, mode: Mode): SceneRou
   }
 
   if (kind === 'air') {
-    const coords = (airData?.geometry.coordinates as LngLat[] | undefined) ?? null
+    const branches = droneBranchesOf(airData, mode, droneRoute)
+    const line = branches?.active === 'detour' ? branches.detour : airData
+    const coords = (line?.geometry.coordinates as LngLat[] | undefined) ?? null
     const pending = !airData && (air.isPending || air.isFetching)
     return {
       active,
@@ -114,9 +136,10 @@ export function useSceneRoute(endpoints: Endpoints | null, mode: Mode): SceneRou
       kind,
       readiness: coords && coords.length >= 2 ? 'ready' : pending ? 'pending' : 'none',
       coordinates: coords,
-      distanceM: airData?.distance_m ?? null,
+      distanceM: line?.distance_m ?? null,
       air: airData,
       road: null,
+      branches,
       failure: !airData && air.isError ? 'Не удалось получить модельную линию маршрута' : null,
       retry: null,
       retrying: false,
@@ -135,6 +158,7 @@ export function useSceneRoute(endpoints: Endpoints | null, mode: Mode): SceneRou
     distanceM: ok ? roadData!.distance_m : null,
     air: null,
     road: roadData,
+    branches: null,
     failure: fetching ? null : failure,
     retry,
     retrying: fetching && (road.isError || (roadData !== null && !ok)),

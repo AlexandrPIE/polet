@@ -105,6 +105,8 @@ def evaluate_vehicle(resolved: ResolvedParams, mode: Mode) -> VehicleResult:
         road_findings = checks.check_road_route(resolved.road_route)
         findings += road_findings
         leg_m = resolved.road_route.distance_m if not road_findings else None
+    elif mode == "drone":
+        leg_m = resolved.drone_air_route.distance_m
     else:
         leg_m = resolved.air_route.distance_m
 
@@ -125,7 +127,7 @@ def evaluate_vehicle(resolved: ResolvedParams, mode: Mode) -> VehicleResult:
         findings += checks.check_weather(weather, vehicle.weather_limits, resolved.near_limit_ratio)
     findings += checks.check_tariffs(vehicle.tariffs)
     if mode == "drone":
-        findings += checks.check_comms(resolved.air_route, infra.connectivity)
+        findings += checks.check_comms(resolved.drone_air_route, infra.connectivity)
 
     status = checks.status_of(findings)
     if status != "pass" or leg_m is None or cargo.forward is None or cargo.cycles is None:

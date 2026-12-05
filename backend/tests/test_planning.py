@@ -87,7 +87,9 @@ def scenario(reference: Reference, forward: Request | None = None, **infra: Any)
     origin = point_by_id(reference, f.origin_id)
     destination = point_by_id(reference, f.destination_id)
     assert origin is not None and destination is not None
-    sc = default_scenario(reference, origin, destination, resolve.air_route_for(reference, origin, destination))
+    # Контрольный сценарий §15.8 посчитан по прямой линии: обход зон без связи (умолчание) убран.
+    air = resolve.air_route_for(reference, origin, destination).model_copy(update={"detour": None})
+    sc = default_scenario(reference, origin, destination, air)
     if infra:
         sc = sc.model_copy(update={"infrastructure": sc.infrastructure.model_copy(update=infra)})
     return sc
@@ -374,3 +376,14 @@ def test_fingerprint_is_deterministic_and_sensitive(reference: Reference) -> Non
     assert len(fp) == 64
     assert fp != _fingerprint(reference, w1.result, w1, version=2)
     assert fp != _fingerprint(reference, late.result, late)
+
+
+def test_default_scenario_prefers_detour_around_comms_gap(reference: Reference) -> None:
+    """Прямой маршрут пересекает зону без связи — по умолчанию обход, связь по нему; без зоны — напрямую."""
+    base, north, east = (point_by_id(reference, i) for i in ("base", "pad-north", "pad-east"))
+    assert base is not None and north is not None and east is not None
+    sc = default_scenario(reference, base, north, resolve.air_route_for(reference, base, north))
+    assert sc.drone_route == "detour"
+    assert sc.infrastructure.connectivity == "full"
+    sc = default_scenario(reference, base, east, resolve.air_route_for(reference, base, east))
+    assert sc.drone_route == "direct"
