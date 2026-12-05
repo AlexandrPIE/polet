@@ -200,6 +200,9 @@ def test_partial_message_needs_clarification_and_no_invented_values(client: Test
     missing = {m["field"] for m in d["missing"]}
     assert {"origin_id", "weight_kg", "ready_at", "priority", "causes_downtime"} <= missing
     assert open_requests(client) and all(r["incident_id"] is None for r in open_requests(client))
+    # Вопросы модели не дублируются в сообщении: их задаёт строка ввода по одному полю.
+    assistant = [m["text"] for m in d["messages"] if m["role"] == "assistant"]
+    assert assistant == ["Принято."]
 
 
 def test_dialog_completes_one_incident_and_survives_reload(client: TestClient, tmp_path: Path) -> None:

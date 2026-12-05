@@ -63,7 +63,7 @@ from app.storage import ai_repo, requests_repo
 from app.storage.db import connection
 from app.storage.plans_repo import immediate
 
-PROMPT_VERSION = "incident-3"
+PROMPT_VERSION = "incident-4"
 CONFIRMED = ("user_message", "human_confirmed", "derived")
 
 LABELS: dict[str, str] = {
@@ -538,7 +538,8 @@ SYSTEM_PROMPT = """Ты — помощник логиста в демонстр�
 - divisible: true, только если пользователь сказал, что груз можно везти частями за несколько рейсов;
 - causes_downtime: true, если пользователь сказал, что производство/скважина/оборудование простаивает;
 - return_cargo — что можно забрать обратно, словами пользователя;
-- reply — 1–2 предложения пользователю по-русски; questions — не больше 3 коротких вопросов о недостающем.
+- reply — одно короткое предложение пользователю по-русски: что понято из сообщения; вопросов в reply не задавай —
+  недостающее интерфейс спрашивает сам по одному полю; questions — не больше 3 коротких вопросов о недостающем.
 
 Ответь ТОЛЬКО одним объектом json без пояснений вокруг:
 {"fields": {"what_happened": {"value": "...", "evidence": "...", "stated": true},
@@ -614,9 +615,8 @@ def process(
             fields = merge(row.fields, extraction["fields"], reference, user_texts, clock)
             missing = missing_fields(fields)
             wall = clock_service.wall_now()
+            # Вопросы модели в сообщение не дописываются: недостающее спрашивает строка ввода, по одному полю.
             text = extraction["reply"] or ("Сведений достаточно." if not missing else "Нужно уточнить несколько сведений.")
-            if row.status == "needs_clarification" and missing and extraction["questions"]:
-                text += "\n" + "\n".join(f"— {q}" for q in extraction["questions"])
             ai_repo.insert_message(conn, incident_id, "assistant", text, wall)
             ai_repo.update_incident(
                 conn,
