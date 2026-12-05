@@ -276,7 +276,6 @@ export function useMapScene(): ResolvedScene {
         onDroneRouteChange: chooseDraftDroneRoute,
       }
       break
-    case 'compare':
     case 'orderMonitor':
       base = {
         ...common,

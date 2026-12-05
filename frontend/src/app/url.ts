@@ -54,7 +54,6 @@ export type AppView =
   | { kind: 'queue'; requestId: number | null }
   | { kind: 'planPreview'; requestId: number }
   | { kind: 'calc'; orderId: string | null }
-  | { kind: 'compare'; orderId: string }
   | { kind: 'orderMonitor'; orderId: string }
   | { kind: 'plan'; planId: number }
   | { kind: 'planMonitor'; planId: number }
@@ -85,8 +84,6 @@ export function viewFromPath(pathname: string): AppView {
   if (m('/calc')) return { kind: 'calc', orderId: null }
   r = m('/orders/:id')
   if (r) return { kind: 'calc', orderId: r.params.id ?? null }
-  r = m('/orders/:id/compare')
-  if (r?.params.id) return { kind: 'compare', orderId: r.params.id }
   r = m('/orders/:id/monitor')
   if (r?.params.id) return { kind: 'orderMonitor', orderId: r.params.id }
   r = m('/plans/:id')

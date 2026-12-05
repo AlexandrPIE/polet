@@ -34,7 +34,7 @@ describe('режим по адресу', () => {
     ['/requests/101/plan', { kind: 'planPreview', requestId: 101 }],
     ['/calc', { kind: 'calc', orderId: null }],
     ['/orders/abc', { kind: 'calc', orderId: 'abc' }],
-    ['/orders/abc/compare', { kind: 'compare', orderId: 'abc' }],
+    ['/orders/abc/compare', { kind: 'other' }],
     ['/orders/abc/monitor', { kind: 'orderMonitor', orderId: 'abc' }],
     ['/plans/7', { kind: 'plan', planId: 7 }],
     ['/plans/7/monitor', { kind: 'planMonitor', planId: 7 }],

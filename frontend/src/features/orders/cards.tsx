@@ -245,7 +245,7 @@ export function OrderCard({
           onConfirm={onConfirm}
           onCancel={onCancelConfirm}
         >
-          Сценарии и журнал симуляции этого расчёта будут удалены. Отменить удаление нельзя.
+          Расчёт и журнал его симуляции будут удалены. Отменить удаление нельзя.
         </InlineConfirm>
       ) : confirm?.kind === 'discard' ? (
         <InlineConfirm

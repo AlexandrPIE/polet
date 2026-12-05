@@ -3,7 +3,7 @@ import type { ShellGeometry } from '@/shared/lib/layout'
 import { useSlotRef } from './slots'
 
 /**
- * Широкий лист по центру (сравнение сценариев, «О проекте»): карта под ним затемнена.
+ * Широкий лист по центру («О проекте»): карта под ним затемнена.
  * Ширину (960 / 720 px) и стекло задаёт содержимое слота `center`.
  */
 export function CenterStage({ present, geometry }: { present: boolean; geometry: ShellGeometry }) {

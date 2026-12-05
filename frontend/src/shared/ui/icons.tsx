@@ -114,17 +114,6 @@ export function NavOrdersIcon(props: IconProps) {
   )
 }
 
-export function NavScenariosIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base(props)}>
-      <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
-        <rect x="3.5" y="4" width="7" height="16" rx="1.5" />
-        <rect x="13.5" y="4" width="7" height="16" rx="1.5" />
-      </g>
-    </svg>
-  )
-}
-
 export function NavMonitorIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" {...base(props)}>

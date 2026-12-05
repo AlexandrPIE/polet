@@ -9,7 +9,7 @@ import { Button, type ButtonVariant } from '@/shared/ui'
 export interface InlineConfirmProps {
   /** Вопрос: «Удалить расчёт?». */
   title: ReactNode
-  /** Последствия: «Сценарии и журнал симуляции будут удалены. Отменить удаление нельзя». */
+  /** Последствия: «Расчёт и журнал его симуляции будут удалены. Отменить удаление нельзя». */
   children?: ReactNode
   confirmLabel: string
   cancelLabel?: string

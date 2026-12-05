@@ -12,7 +12,6 @@ import { PlanningRoute } from '@/features/planning/PlanningRoute'
 import { PlanPreviewRoute } from '@/features/plans/PlanPreviewRoute'
 import { PlanRoute } from '@/features/plans/PlanRoute'
 import { IncidentRoute, QueueRoute } from '@/features/requests/QueueRoute'
-import { ScenariosRoute } from '@/features/scenarios/ScenariosRoute'
 import { AppShell } from './AppShell'
 import { NotFound } from './NotFound'
 
@@ -41,7 +40,6 @@ export const routes: RouteObject[] = [
       // Планирование, вкладка «Расчёт»: свободный расчёт
       { path: 'calc', Component: PlanningRoute },
       { path: 'orders/:id', Component: PlanningRoute },
-      { path: 'orders/:id/compare', Component: ScenariosRoute },
       { path: 'orders/:id/monitor', Component: MonitoringRoute },
       { path: 'journal', Component: JournalRoute },
       // Аналитика полётов: отчёт за период и подробности рейса (ARCHITECTURE §16)

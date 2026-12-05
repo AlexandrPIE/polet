@@ -7,7 +7,6 @@ import { PlanningRoute } from '@/features/planning/PlanningRoute'
 import { PlanPreviewRoute } from '@/features/plans/PlanPreviewRoute'
 import { PlanRoute } from '@/features/plans/PlanRoute'
 import { QueueRoute } from '@/features/requests/QueueRoute'
-import { ScenariosRoute } from '@/features/scenarios/ScenariosRoute'
 import { AboutRoute } from '@/features/about/AboutRoute'
 import { NotFound } from './NotFound'
 import { routes } from './router'
@@ -24,7 +23,7 @@ describe('маршруты ARCHITECTURE §13.1', () => {
     ['/plans/1/monitor', MonitoringRoute],
     ['/calc', PlanningRoute],
     ['/orders/abc', PlanningRoute],
-    ['/orders/abc/compare', ScenariosRoute],
+    ['/orders/abc/compare', NotFound],
     ['/orders/abc/monitor', MonitoringRoute],
     ['/journal', JournalRoute],
     ['/about', AboutRoute],

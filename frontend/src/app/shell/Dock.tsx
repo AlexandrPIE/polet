@@ -9,7 +9,6 @@ import {
   NavMonitorIcon,
   NavOrdersIcon,
   NavPlanIcon,
-  NavScenariosIcon,
   Tooltip,
 } from '@/shared/ui'
 
@@ -65,15 +64,14 @@ function DockItem({ item }: { item: Item }) {
   )
 }
 
-const NO_ORDER = 'Сначала сохраните расчёт: сценарии строятся по сохранённому расчёту'
 const NO_FLIGHT = 'Мониторинг открывается для сохранённого расчёта или подтверждённого плана'
 
 /** Адреса режима «Планирование»: обе вкладки, план рейса и подтверждённый план. */
 const PLANNING_PATHS = ['/', '/requests/:id', '/requests/:id/plan', '/calc', '/orders/:id', '/plans/:id']
 
 /**
- * Навигация по режимам (DESIGN §2): Планирование · Журнал · Аналитика · Сценарии · Мониторинг; внизу колонки — О проекте.
- * «Сценарии» недоступны без сохранённого расчёта, «Мониторинг» — без расчёта или подтверждённого плана.
+ * Навигация по режимам (DESIGN §2): Планирование · Журнал · Аналитика · Мониторинг; внизу колонки — О проекте.
+ * «Мониторинг» недоступен без расчёта или подтверждённого плана.
  * Id расчёта — из адреса, иначе последний сохранённый/открытый в рабочем пространстве (`useWorkspace().orderId`);
  * id подтверждённого плана — из адреса.
  */
@@ -101,15 +99,6 @@ export function Dock({ compact }: { compact: boolean }) {
       to: '/analytics',
       Icon: ChartBar,
       active: !!(at('/analytics') || at('/analytics/flights/:id')),
-    },
-    {
-      key: 'compare',
-      label: 'Сценарии',
-      title: 'Сценарии',
-      to: orderId ? `/orders/${orderId}/compare` : null,
-      Icon: NavScenariosIcon,
-      active: !!at('/orders/:id/compare'),
-      disabledReason: NO_ORDER,
     },
     {
       key: 'monitor',
