@@ -183,6 +183,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{order_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Order
+         * @description Подтвердить расчёт — записать в журнал. Нужен актуальный результат базового сценария, иначе 409.
+         *     Пересчёт с другими входами снимает подтверждение.
+         */
+        post: operations["confirm_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{order_id}/scenarios": {
         parameters: {
             query?: never;
@@ -800,6 +821,11 @@ export interface components {
             /** Recommended Mode */
             recommended_mode: ("drone" | "car" | "helicopter") | null;
             vehicles: components["schemas"]["VehicleBriefs"];
+            /**
+             * Drone Route
+             * @description Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было
+             */
+            drone_route?: ("direct" | "detour") | null;
         };
         /** CargoPreset */
         CargoPreset: {
@@ -1303,7 +1329,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "calculated";
+            status: "draft" | "calculated" | "confirmed";
             /**
              * Created At
              * Format: date-time
@@ -1365,7 +1391,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "calculated";
+            status: "draft" | "calculated" | "confirmed";
             /** Origin Id */
             origin_id: string | null;
             /** Destination Id */
@@ -1510,6 +1536,11 @@ export interface components {
             cost_total_rub: number | null;
             /** Vehicle Free At */
             vehicle_free_at: string | null;
+            /**
+             * Drone Route
+             * @description Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном
+             */
+            drone_route?: ("direct" | "detour") | null;
             simulation: components["schemas"]["SimulationSummary"] | null;
             /**
              * Created At
@@ -1630,6 +1661,11 @@ export interface components {
             cost_total_rub: number | null;
             /** Vehicle Free At */
             vehicle_free_at: string | null;
+            /**
+             * Drone Route
+             * @description Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном
+             */
+            drone_route?: ("direct" | "detour") | null;
             simulation: components["schemas"]["SimulationSummary"] | null;
             /**
              * Created At
@@ -2734,7 +2770,7 @@ export interface components {
             as_of: string | null;
             /**
              * Used For
-             * @description Для чего используется в Polet, по-русски
+             * @description Для чего используется в Pilot, по-русски
              */
             used_for: string;
         };
@@ -3575,6 +3611,64 @@ export interface operations {
             };
             /** @description Не найдено (`not_found`) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -4,7 +4,7 @@
  */
 import type { Point, Reference } from '@/api/queries'
 import { formatMass, NBSP, NO_DATA } from '@/shared/lib/format'
-import type { PlanSummary } from './api'
+import type { OrderSummary, PlanSummary } from './api'
 
 export type PlanStatus = PlanSummary['status']
 
@@ -13,6 +13,22 @@ export const PLAN_STATUS_TEXT: Record<PlanStatus, string> = {
   in_progress: 'Выполняется',
   completed: 'Завершён',
   cancelled: 'Отменён',
+}
+
+export type DroneRouteChoice = NonNullable<PlanSummary['drone_route']>
+
+/** Выбранный маршрут дрона (если был выбор) — как подписи веток на карте. */
+export const DRONE_ROUTE_TEXT: Record<DroneRouteChoice, string> = {
+  detour: 'в обход зоны без связи',
+  direct: 'напрямую через зону без связи',
+}
+
+/**
+ * В журнале — подтверждённые расчёты, черновики (их сохраняют явно) и демо-пример.
+ * Рассчитанный, но не подтверждённый расчёт в журнал не попадает.
+ */
+export function isJournalOrder(order: Pick<OrderSummary, 'status' | 'is_demo'>): boolean {
+  return order.status !== 'calculated' || order.is_demo
 }
 
 /**

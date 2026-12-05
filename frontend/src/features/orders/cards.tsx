@@ -11,7 +11,16 @@ import { formatAt, formatDateTime, NO_DATA } from '@/shared/lib/format'
 import { Banner, Button, Card, MODE_NAME, ModeIcon, SimulationTag, StatusChip, type Mode } from '@/shared/ui'
 import type { OrderSummary, PlanSummary } from './api'
 import { InlineConfirm } from './InlineConfirm'
-import { forwardLine, PLAN_STATUS_TEXT, returnLine, routeLine, vehicleName, type PlanStatus } from './labels'
+import {
+  DRONE_ROUTE_TEXT,
+  forwardLine,
+  PLAN_STATUS_TEXT,
+  returnLine,
+  routeLine,
+  vehicleName,
+  type DroneRouteChoice,
+  type PlanStatus,
+} from './labels'
 
 /** Маршрут карточки для подсветки на карте. */
 export interface RoutePreview {
@@ -69,6 +78,17 @@ function CardHead({ id, title, aside }: { id: string; title: ReactNode; aside?: 
   )
 }
 
+/** Выбранный маршрут дрона — только если был выбор; «напрямую» отмечен риском (через зону без связи). */
+function DroneRouteLine({ route }: { route: DroneRouteChoice | null | undefined }) {
+  if (!route) return null
+  return (
+    <p className="text-[13px] leading-[18px] text-ink-2">
+      Маршрут дрона:{' '}
+      <span className={cn('font-semibold', route === 'direct' ? 'text-risk' : 'text-ink')}>{DRONE_ROUTE_TEXT[route]}</span>
+    </p>
+  )
+}
+
 function Mono({ at }: { at: string | null | undefined }) {
   return (
     <time dateTime={at ?? undefined} className="type-mono text-ink">
@@ -108,6 +128,7 @@ export function PlanCard({
         <li>{forwardLine(plan.forward)}</li>
         <li className={cn(!plan.return_request && plan.chosen !== 'with_return' && 'text-ink-2')}>{back}</li>
       </ul>
+      <DroneRouteLine route={plan.drone_route} />
       <p className="text-[13px] leading-[18px] text-ink-2">
         Старт <Mono at={plan.start_at} /> · транспорт свободен в <Mono at={plan.vehicle_free_at} />
       </p>
@@ -202,6 +223,7 @@ export function OrderCard({
       ) : (
         <p className="text-[13px] leading-[18px] text-ink-3">Черновик · расчёта ещё не было</p>
       )}
+      <DroneRouteLine route={calc?.drone_route} />
       <p className="text-[12px] leading-4 text-ink-3">
         Изменён <time dateTime={order.updated_at}>{formatDateTime(order.updated_at)}</time>
       </p>

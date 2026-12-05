@@ -55,6 +55,7 @@ const plans = [
     return_request: null,
     cost_total_rub: 4128.7,
     vehicle_free_at: null,
+    drone_route: null,
     simulation: null,
   },
   {
@@ -68,6 +69,7 @@ const plans = [
     return_request: request(102, 'Пробы нефти', 2, 'pad-north', 'base'),
     cost_total_rub: 6500,
     vehicle_free_at: '2026-12-07T10:05:00+09:00',
+    drone_route: 'detour',
     simulation: { id: 'sim-1', scenario_id: null, plan_id: 1, status: 'running', updated_at: '2026-12-05T01:00:00Z' },
   },
 ]
@@ -79,7 +81,7 @@ const orders = [
     id: 'user-1',
     title: 'Мой расчёт',
     is_demo: false,
-    status: 'calculated',
+    status: 'confirmed',
     origin_id: 'base',
     destination_id: 'pad-east',
     created_at: '2026-12-05T01:00:00Z',
@@ -90,6 +92,7 @@ const orders = [
       formula_version: '1.0.0',
       recommended_mode: null,
       vehicles: { drone: brief('fail'), car: brief('pass'), helicopter: brief('pass') },
+      drone_route: 'direct',
     },
     last_simulation: null,
   },
@@ -110,6 +113,26 @@ const orders = [
       vehicles: { drone: brief('pass'), car: brief('pass'), helicopter: brief('pass') },
     },
     last_simulation: { id: 'sim-d', scenario_id: 's-demo', plan_id: null, status: 'paused', updated_at: '2026-12-05T01:00:00Z' },
+  },
+  {
+    // Рассчитан, но не подтверждён — в журнал не попадает.
+    id: 'user-2',
+    title: 'Неподтверждённый расчёт',
+    is_demo: false,
+    status: 'calculated',
+    origin_id: 'base',
+    destination_id: 'pad-north',
+    created_at: '2026-12-05T01:00:00Z',
+    updated_at: '2026-12-05T01:00:00Z',
+    last_calculation: {
+      scenario_id: 's-2',
+      calculated_at: '2026-12-05T01:00:00Z',
+      formula_version: '1.0.0',
+      recommended_mode: 'drone',
+      vehicles: { drone: brief('pass'), car: brief('pass'), helicopter: brief('pass') },
+      drone_route: 'detour',
+    },
+    last_simulation: null,
   },
 ]
 
@@ -208,11 +231,13 @@ describe('Журнал: планы рейсов', () => {
     expect(within(p1).getByText('Выполняется')).toBeTruthy()
     expect(within(p1).getByText('Туда · № 101 · Датчик давления · 4 кг')).toBeTruthy()
     expect(within(p1).getByText('Обратно · № 102 · Пробы нефти · 2 кг')).toBeTruthy()
+    expect(within(p1).getByText('в обход зоны без связи')).toBeTruthy()
     expect(within(p1).getByText('10:05')).toBeTruthy()
 
     const p2 = cardOf('План № 2')
     expect(within(p2).getByText('Подтверждён')).toBeTruthy()
     expect(within(p2).getByText('Обратно · порожний')).toBeTruthy()
+    expect(within(p2).queryByText(/Маршрут дрона/)).toBeNull()
     // время освобождения неизвестно — «Нет данных», а не прочерк
     expect(within(p2).getByText('Нет данных')).toBeTruthy()
     expect(within(p2).queryByRole('button', { name: /Мониторинг/ })).toBeNull()
@@ -225,7 +250,7 @@ describe('Журнал: планы рейсов', () => {
     server = defaultHandler({ plans: [], orders: [] })
     renderJournal()
     expect(await screen.findByText('Подтверждённых планов пока нет')).toBeTruthy()
-    expect(await screen.findByText('Сохранённых расчётов пока нет')).toBeTruthy()
+    expect(await screen.findByText('Подтверждённых расчётов пока нет')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Новый расчёт' })).toBeTruthy()
   })
 })
@@ -240,6 +265,12 @@ describe('Журнал: расчёты', () => {
 
     const mine = cardOf('Мой расчёт')
     expect(within(mine).getByRole('button', { name: 'Удалить расчёт «Мой расчёт»' })).toBeTruthy()
+    // Выбранный маршрут дрона записан в журнал; у демо выбора не было — строки нет.
+    expect(within(mine).getByText('напрямую через зону без связи')).toBeTruthy()
+    expect(within(demo).queryByText(/Маршрут дрона/)).toBeNull()
+    // Рассчитанный, но не подтверждённый расчёт в журнале не показывается.
+    expect(screen.queryByRole('article', { name: 'Неподтверждённый расчёт' })).toBeNull()
+    expect(screen.getByText('2 расчёта')).toBeTruthy()
     expect(within(mine).queryByRole('button', { name: /Мониторинг/ })).toBeNull()
     expect(within(mine).getByText('База → Площадка «Восточная»')).toBeTruthy()
     // рекомендация null — «Нет данных»

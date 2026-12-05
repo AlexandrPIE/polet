@@ -76,6 +76,13 @@ def calculate_order(
     return service.calculate_order(settings, reference, order_id, body.inputs, transport)
 
 
+@router.post("/{order_id}/confirm", responses=error_responses(404, 409, 422))
+def confirm_order(order_id: OrderId, settings: SettingsDep) -> OrderDetail:
+    """Подтвердить расчёт — записать в журнал. Нужен актуальный результат базового сценария, иначе 409.
+    Пересчёт с другими входами снимает подтверждение."""
+    return service.confirm_order(settings, order_id)
+
+
 @router.post(
     "/{order_id}/scenarios",
     status_code=status.HTTP_201_CREATED,

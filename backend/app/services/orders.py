@@ -34,6 +34,7 @@ from app.domain.models import (
     CalculationResult,
     CalculationSummary,
     ErrorField,
+    chosen_drone_route,
     OrderCreate,
     OrderDetail,
     OrderDraft,
@@ -269,6 +270,7 @@ def _summary(conn: Any, order: repo.OrderRow) -> OrderSummary:
             formula_version=result.formula_version,
             recommended_mode=result.recommendation.mode,
             vehicles=_brief(result),
+            drone_route=chosen_drone_route(result),
         )
     return OrderSummary(
         id=order.id,
@@ -410,6 +412,19 @@ def calculate_order(
     return _save_result(settings, order_id, base.id, inputs, result, is_base=True)
 
 
+def confirm_order(settings: Settings, order_id: str) -> OrderDetail:
+    """Подтвердить расчёт: записать в журнал. Нужен актуальный результат базового сценария — иначе 409."""
+    now = repo.utc_now()
+    with connection(settings.db_path) as conn:
+        order = _require_order(conn, order_id)
+        base = _scenario_model(_require_base(conn, order_id))
+        if base.result is None or not base.result_matches_inputs:
+            raise conflict("Сначала рассчитайте: подтвердить можно только актуальный расчёт")
+        if order.status != "confirmed":
+            repo.update_order(conn, order.id, now, status="confirmed")
+        return _detail(conn, _require_order(conn, order_id))
+
+
 def _save_result(
     settings: Settings,
     order_id: str,
@@ -423,7 +438,15 @@ def _save_result(
     now = repo.utc_now()
     data = _inputs_json(inputs)
     with connection(settings.db_path) as conn:
-        _require_order(conn, order_id)
+        order = _require_order(conn, order_id)
+        previous = repo.get_scenario(conn, order_id, scenario_id)
+        # Подтверждение относится к конкретному расчёту: пересчёт с теми же входами его сохраняет, с другими — снимает.
+        keep_confirmed = (
+            is_base
+            and order.status == "confirmed"
+            and previous is not None
+            and _normalized(previous.result_inputs) == _normalized(data)
+        )
         repo.save_scenario_result(
             conn,
             scenario_id,
@@ -434,7 +457,8 @@ def _save_result(
             now=now,
             name=name,
         )
-        repo.update_order(conn, order_id, now, status="calculated" if is_base else None)
+        status = ("confirmed" if keep_confirmed else "calculated") if is_base else None
+        repo.update_order(conn, order_id, now, status=status)
         return _detail(conn, _require_order(conn, order_id))
 
 

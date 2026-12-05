@@ -1,5 +1,5 @@
 /**
- * Строка над карточками (DESIGN §3.1): «Предварительный расчёт» · «Расчёт сохранён · формула 1.0.0» ·
+ * Строка над карточками (DESIGN §3.1): «Предварительный расчёт» · «Расчёт выполнен · формула 1.0.0» ·
  * «Есть несохранённые изменения» и «Сохранить». Индикатор пересчёта появляется через 400 мс (DESIGN §7).
  * Время сохранения не показывается: оно по часам компьютера и рядом с часами сценария читалось бы как модельное.
  */
@@ -41,7 +41,7 @@ export function ResultStatus({ state, formulaVersion, pending, onSave, saving, c
   const slow = useDelayedFlag(Boolean(pending))
   let text: ReactNode = children
   if (!text) {
-    if (state === 'saved') text = `Расчёт сохранён · формула ${formulaVersion ?? 'нет данных'}`
+    if (state === 'saved') text = `Расчёт выполнен · формула ${formulaVersion ?? 'нет данных'}`
     else if (state === 'dirty') text = 'Есть несохранённые изменения'
     else if (state === 'preview') text = 'Предварительный расчёт'
     else text = 'Расчёта пока нет'

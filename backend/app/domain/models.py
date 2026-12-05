@@ -1,4 +1,4 @@
-"""Контракт API: все Pydantic-модели Polet (ARCHITECTURE §6, §9, §10, §12, §15).
+"""Контракт API: все Pydantic-модели Pilot (ARCHITECTURE §6, §9, §10, §12, §15).
 
 Соглашения, общие для всех моделей:
 
@@ -53,6 +53,10 @@ DRONE_ROUTE_DESCRIPTION = (
     "Маршрут дрона: direct — напрямую (через зоны без связи, с риском), detour — в обход зон по кратчайшей "
     "траектории. Если обход не построен, расчёт идёт по прямому"
 )
+CHOSEN_DRONE_ROUTE_DESCRIPTION = (
+    "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); "
+    "null — выбора не было"
+)
 ProvenanceKind = Literal["verified", "synthetic", "user_input", "unknown"]
 PointRole = Literal["base", "site"]
 WeatherPresetId = Literal["favorable", "cautious", "adverse"]
@@ -65,7 +69,8 @@ PhaseKind = Literal[
     "service",
 ]
 RoadRouteStatus = Literal["ok", "not_found", "snap_too_far", "unavailable"]
-OrderStatus = Literal["draft", "calculated"]
+OrderStatus = Literal["draft", "calculated", "confirmed"]
+"""``confirmed`` — расчёт подтверждён логистом и записан в журнал; пересчёт с другими входами снимает подтверждение."""
 ScenarioKind = Literal["base", "cautious"]
 
 FindingCode = Literal[
@@ -401,7 +406,7 @@ class Source(StrictModel):
     url: str | None
     license: str | None
     as_of: date | None
-    used_for: str = Field(description="Для чего используется в Polet, по-русски")
+    used_for: str = Field(description="Для чего используется в Pilot, по-русски")
 
 
 class UnitInfo(StrictModel):
@@ -1006,6 +1011,7 @@ class CalculationSummary(StrictModel):
     formula_version: str
     recommended_mode: Mode | None
     vehicles: VehicleBriefs
+    drone_route: DroneRouteChoice | None = Field(default=None, description=CHOSEN_DRONE_ROUTE_DESCRIPTION)
 
 
 class SimulationSummary(StrictModel):
@@ -1050,6 +1056,13 @@ class Scenario(StrictModel):
     formula_version: str | None
     calculated_at: datetime | None
     updated_at: datetime
+
+
+def chosen_drone_route(result: "CalculationResult") -> DroneRouteChoice | None:
+    """Маршрут дрона, выбранный в расчёте, — только если был выбор (обход зоны без связи построен)."""
+    if result.resolved.air_route.detour is None:
+        return None
+    return result.resolved.scenario.drone_route
 
 
 class OrderDetail(StrictModel):
@@ -1518,6 +1531,9 @@ class PlanSummary(StrictModel):
     return_request: Request | None
     cost_total_rub: float | None
     vehicle_free_at: ScenarioDateTime | None
+    drone_route: DroneRouteChoice | None = Field(
+        default=None, description=CHOSEN_DRONE_ROUTE_DESCRIPTION + "; только у плана с дроном"
+    )
     simulation: SimulationSummary | None
     created_at: ScenarioDateTime
     updated_at: ScenarioDateTime

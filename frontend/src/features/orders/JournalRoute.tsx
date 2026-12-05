@@ -30,6 +30,7 @@ import {
 } from '@/shared/ui'
 import { fetchOrderDetail, useDeleteOrder, useOrdersList, usePlansList, type OrderSummary } from './api'
 import { OrderCard, PlanCard, type OrderCardConfirm, type RoutePreview } from './cards'
+import { isJournalOrder } from './labels'
 import { InlineConfirm } from './InlineConfirm'
 
 export function JournalRoute() {
@@ -211,7 +212,8 @@ function OrdersSection({ onPreview }: { onPreview: (route: RoutePreview | null) 
     navigate('/calc')
   }
 
-  const count = orders.data?.length ?? 0
+  const journal = orders.data?.filter(isJournalOrder)
+  const count = journal?.length ?? 0
   const newButton = (
     <Button
       variant="secondary"
@@ -225,7 +227,7 @@ function OrdersSection({ onPreview }: { onPreview: (route: RoutePreview | null) 
   return (
     <section aria-label="Расчёты" className="grid gap-2.5">
       <SectionTitle
-        hint={orders.data && count > 0 ? `${count} ${plural(count, ['расчёт', 'расчёта', 'расчётов'])}` : undefined}
+        hint={journal && count > 0 ? `${count} ${plural(count, ['расчёт', 'расчёта', 'расчётов'])}` : undefined}
         aside={count > 0 && !confirmNew ? newButton : undefined}
       >
         Расчёты
@@ -251,14 +253,14 @@ function OrdersSection({ onPreview }: { onPreview: (route: RoutePreview | null) 
       ) : count === 0 ? (
         <EmptyState
           icon={<ScrollText aria-hidden className="size-5" />}
-          title="Сохранённых расчётов пока нет"
+          title="Подтверждённых расчётов пока нет"
           action={confirmNew ? null : newButton}
         >
-          Сохранённый расчёт или черновик появится здесь.
+          Расчёт появится здесь после «Подтвердить расчёт»; черновик — после «Сохранить черновик».
         </EmptyState>
       ) : (
         <ul className="grid gap-2" aria-label="Расчёты">
-          {orders.data.map((order) => {
+          {(journal ?? []).map((order) => {
             const st = stateOf(order.id)
             return (
               <li key={order.id}>

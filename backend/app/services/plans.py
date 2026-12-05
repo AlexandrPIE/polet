@@ -64,6 +64,7 @@ from app.domain.models import (
     SimulationSummary,
     VehicleOverrides,
     WeatherPresetId,
+    chosen_drone_route,
 )
 from app.services import clock as clock_service
 from app.services import resolve
@@ -468,6 +469,7 @@ def _detail(conn: sqlite3.Connection, row: plans_repo.PlanRow) -> PlanDetail:
         return_request=return_request,
         cost_total_rub=summary.cost_total_rub if summary is not None else None,
         vehicle_free_at=summary.vehicle_free_at if summary is not None else None,
+        drone_route=chosen_drone_route(chosen_variant(preview, row.chosen).result) if row.mode == "drone" else None,
         simulation=_simulation(conn, row.id),
         created_at=row.created_at,
         updated_at=row.updated_at,

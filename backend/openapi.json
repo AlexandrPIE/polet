@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Polet API",
+    "title": "Pilot API",
     "description": "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт.",
     "version": "0.1.0"
   },
@@ -608,6 +608,81 @@
           },
           "404": {
             "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{order_id}/confirm": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Confirm Order",
+        "description": "Подтвердить расчёт — записать в журнал. Нужен актуальный результат базового сценария, иначе 409.\nПересчёт с другими входами снимает подтверждение.",
+        "operationId": "confirm_order",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3089,6 +3164,22 @@
           },
           "vehicles": {
             "$ref": "#/components/schemas/VehicleBriefs"
+          },
+          "drone_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "detour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone Route",
+            "description": "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было"
           }
         },
         "additionalProperties": false,
@@ -4312,7 +4403,8 @@
             "type": "string",
             "enum": [
               "draft",
-              "calculated"
+              "calculated",
+              "confirmed"
             ],
             "title": "Status"
           },
@@ -4529,7 +4621,8 @@
             "type": "string",
             "enum": [
               "draft",
-              "calculated"
+              "calculated",
+              "confirmed"
             ],
             "title": "Status"
           },
@@ -4932,6 +5025,22 @@
             ],
             "title": "Vehicle Free At"
           },
+          "drone_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "detour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone Route",
+            "description": "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном"
+          },
           "simulation": {
             "anyOf": [
               {
@@ -5269,6 +5378,22 @@
               }
             ],
             "title": "Vehicle Free At"
+          },
+          "drone_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "detour"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone Route",
+            "description": "Выбранный маршрут дрона, если был выбор (прямая линия пересекает зону без связи и построен обход); null — выбора не было; только у плана с дроном"
           },
           "simulation": {
             "anyOf": [
@@ -8196,7 +8321,7 @@
           "used_for": {
             "type": "string",
             "title": "Used For",
-            "description": "Для чего используется в Polet, по-русски"
+            "description": "Для чего используется в Pilot, по-русски"
           }
         },
         "additionalProperties": false,

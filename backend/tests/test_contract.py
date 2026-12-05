@@ -28,6 +28,7 @@ CONTRACT_ROUTES = {
     ("put", "/api/orders/{order_id}"),
     ("delete", "/api/orders/{order_id}"),
     ("post", "/api/orders/{order_id}/calculate"),
+    ("post", "/api/orders/{order_id}/confirm"),
     ("post", "/api/orders/{order_id}/scenarios"),
     ("put", "/api/orders/{order_id}/scenarios/{scenario_id}"),
     ("get", "/api/orders/{order_id}/scenarios/diff"),

@@ -68,6 +68,18 @@ export function useSaveCalculation() {
   })
 }
 
+/** «Подтвердить расчёт»: записать актуальный расчёт в журнал (`status = confirmed`). */
+export function useConfirmCalculation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (orderId: string) => api.post('/api/orders/{order_id}/confirm', { params: { order_id: orderId } }),
+    onSuccess: (detail) => {
+      client.setQueryData(queryKeys.order(detail.id), detail)
+      void client.invalidateQueries({ queryKey: queryKeys.orders })
+    },
+  })
+}
+
 /** «Сохранить черновик»: без расчёта, неполный черновик допустим. */
 export function useSaveDraft() {
   const client = useQueryClient()

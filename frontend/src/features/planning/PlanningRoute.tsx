@@ -7,8 +7,10 @@
  * «Рассчитать стоимость и доставку»: полная проверка → при ошибках фокус на первом ошибочном поле, запрос
  * не уходит; иначе расчёт сохраняется (`POST /orders` или `POST /orders/{id}/calculate`), адрес становится
  * `/orders/:id`, панели сворачиваются. «Сохранить» — то же без сворачивания; «Сохранить черновик» — без расчёта.
+ * В журнал расчёт попадает только после «Подтвердить расчёт» (`POST /orders/{id}/confirm`) — вместе с выбранным
+ * маршрутом дрона; пересчёт с другими входами снимает подтверждение.
  */
-import { Calculator, FileQuestion, Scale } from 'lucide-react'
+import { Calculator, CircleCheck, FileQuestion, Scale } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { isApiError, type ApiError } from '@/api/client'
@@ -47,10 +49,48 @@ import {
   toast,
   type Mode,
 } from '@/shared/ui'
-import { useSaveCalculation, useSaveDraft } from './api'
+import { useConfirmCalculation, useSaveCalculation, useSaveDraft } from './api'
 import { CalcForm } from './CalcForm'
 import { buildCalcInputs } from './draft'
 import { useCalcWorkspace } from './useCalcWorkspace'
+
+/**
+ * «Подтвердить расчёт» — внизу правой панели, видна, как только есть результат. Несохранённый или изменённый
+ * расчёт кнопка сначала рассчитывает и сохраняет, затем подтверждает.
+ */
+function ConfirmCalc({
+  confirmed,
+  pending,
+  error,
+  onConfirm,
+}: {
+  confirmed: boolean
+  pending: boolean
+  error: unknown
+  onConfirm: () => void
+}) {
+  if (confirmed) {
+    return (
+      <p role="status" className="flex items-center gap-1.5 type-secondary text-ok">
+        <CircleCheck aria-hidden className="size-4 shrink-0" />
+        Расчёт подтверждён и записан в журнал
+      </p>
+    )
+  }
+  return (
+    <div className="grid gap-1.5">
+      <Button variant="primary" size="l" block loading={pending} onClick={onConfirm} icon={<CircleCheck aria-hidden className="size-4" />}>
+        Подтвердить расчёт
+      </Button>
+      <p className="text-center text-[12px] leading-4 text-ink-3">Запишется в журнал вместе с выбранным маршрутом дрона</p>
+      {error ? (
+        <p role="alert" className="text-[12px] leading-4 font-[550] text-fail">
+          {isApiError(error) ? error.message : 'Не удалось подтвердить расчёт'}
+        </p>
+      ) : null}
+    </div>
+  )
+}
 
 export function PlanningRoute() {
   const { id } = useParams()
@@ -61,6 +101,7 @@ export function PlanningRoute() {
   const setDraft = useWorkspace((s) => s.setDraft)
   const saveCalc = useSaveCalculation()
   const saveDraft = useSaveDraft()
+  const confirmCalc = useConfirmCalculation()
   const [formMessage, setFormMessage] = useState<string | null>(null)
   const [sheetTab, setSheetTab] = useState<DetailsTab>('compare')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -114,7 +155,22 @@ export function PlanningRoute() {
     setFormMessage(describeError(error))
   }
 
-  function calculate(collapse: boolean) {
+  function confirmSaved(orderId: string) {
+    confirmCalc.mutate(orderId, {
+      onSuccess: (detail) => {
+        useWorkspace.getState().markSaved(detail.id, detail.updated_at)
+        toast({ title: 'Расчёт подтверждён', description: 'Записан в журнал' })
+      },
+    })
+  }
+
+  /** «Подтвердить расчёт»: актуальный сохранённый — сразу; иначе сначала рассчитать и сохранить. */
+  function confirmCalculation() {
+    if (statusState === 'saved' && w.orderId) confirmSaved(w.orderId)
+    else calculate(false, confirmSaved)
+  }
+
+  function calculate(collapse: boolean, then?: (orderId: string) => void) {
     const b = validateForSubmit()
     if (!b || !b.ok) return
     const orderId = useWorkspace.getState().orderId
@@ -127,8 +183,14 @@ export function PlanningRoute() {
           setNetworkError(false)
           if (routeOrderId !== detail.id) navigate(`/orders/${detail.id}`)
           if (collapse) panelsActions.calculated()
+          if (then) {
+            then(detail.id)
+            return
+          }
           const saved = detail.scenarios.find((s) => s.kind === 'base')?.result ?? null
-          toast({ title: 'Расчёт сохранён', description: droneAdvantageSummary(saved) ?? undefined, duration: 6000 })
+          const summary = droneAdvantageSummary(saved)
+          const next = detail.status === 'confirmed' ? 'Подтверждение сохранено.' : 'Чтобы записать в журнал, подтвердите расчёт.'
+          toast({ title: 'Расчёт выполнен', description: summary ? `${summary} ${next}` : next, duration: 6000 })
         },
         onError: onSaveError,
       },
@@ -165,7 +227,9 @@ export function PlanningRoute() {
     : w.dirty
       ? 'Есть несохранённые изменения'
       : w.source === 'saved'
-        ? 'Расчёт сохранён'
+        ? w.order.data?.status === 'confirmed'
+          ? 'Расчёт подтверждён'
+          : 'Расчёт не подтверждён'
         : 'Черновик сохранён'
 
   // Записи справочника для листа тарифов (без переопределений).
@@ -348,6 +412,16 @@ export function PlanningRoute() {
             </div>
           ) : null}
         </PanelBody>
+        {!notFound && !loading && (result || w.orderId) ? (
+          <PanelFooter className="border-t border-sep">
+            <ConfirmCalc
+              confirmed={statusState === 'saved' && w.order.data?.status === 'confirmed'}
+              pending={confirmCalc.isPending || saveCalc.isPending}
+              error={confirmCalc.error}
+              onConfirm={confirmCalculation}
+            />
+          </PanelFooter>
+        ) : null}
       </Slot>
 
       <Slot name="bottom">
