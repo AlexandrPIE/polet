@@ -1,5 +1,5 @@
 /**
- * Какая оценка Qwen показана на экране расчёта и к каким входам она относится.
+ * Какая оценка DeepSeek показана на экране расчёта и к каким входам она относится.
  *
  * - `inputsKey` — содержимое входов, отправленных в запросе. Входы формы изменились — оценка «устарела»
  *   (показывается приглушённо, в сравнение не попадает), пока пользователь не запросит новую.
@@ -70,7 +70,7 @@ export const useEstimateStore = create<EstimateState>()(
       clear: () => set({ shown: null, useInComparison: false }),
     }),
     {
-      name: 'pilot-qwen-estimate',
+      name: 'pilot-deepseek-estimate',
       version: 1,
       storage: createJSONStorage(() =>
         typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : memoryStorage(),

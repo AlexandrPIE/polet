@@ -15,7 +15,7 @@ import pytest
 from app.config import Settings
 from app.main import create_app
 from tests.conftest import SCENARIO_CLOCK
-from tests.qwen_stub import FakeQwen, completion
+from tests.deepseek_stub import FakeDeepSeek, completion
 
 FULL = (
     "Аварийная: на Северной остановился насос, производство стоит, простой 10 000 рублей в минуту. "
@@ -88,22 +88,22 @@ class Script:
         return reply(fields, ["Откуда отправить датчик?", "Когда груз будет готов?"])
 
 
-def qwen_settings(tmp_path: Path) -> Settings:
+def deepseek_settings(tmp_path: Path) -> Settings:
     return Settings(
         db_path=tmp_path / "inc.db", routing_mode="off", scenario_clock=SCENARIO_CLOCK,
-        qwen_base_url="https://qwen.test/v1", qwen_api_key="sk-secret-incidents", qwen_model="qwen-test",
+        deepseek_base_url="https://deepseek.test/v1", deepseek_api_key="sk-secret-incidents", deepseek_model="deepseek-test",
     )
 
 
 @pytest.fixture
-def fake() -> FakeQwen:
-    return FakeQwen(Script())
+def fake() -> FakeDeepSeek:
+    return FakeDeepSeek(Script())
 
 
 @pytest.fixture
-def client(tmp_path: Path, fake: FakeQwen) -> Iterator[TestClient]:
-    app = create_app(qwen_settings(tmp_path))
-    app.state.qwen_transport = fake.transport
+def client(tmp_path: Path, fake: FakeDeepSeek) -> Iterator[TestClient]:
+    app = create_app(deepseek_settings(tmp_path))
+    app.state.deepseek_transport = fake.transport
     with TestClient(app) as c:
         yield c
 
@@ -169,14 +169,14 @@ def test_dialog_completes_one_incident_and_survives_reload(client: TestClient, t
     assert d["request"]["downtime_rate_rub_per_min"] is None  # ставку не называли — «Нет данных», не ноль
     assert len(client.get("/api/incidents").json()["items"]) == 1
     # «Обновление страницы»: новое приложение на той же базе (п. 3).
-    app = create_app(qwen_settings(tmp_path))
+    app = create_app(deepseek_settings(tmp_path))
     with TestClient(app) as c2:
         again = c2.get(f"/api/incidents/{inc['id']}").json()
     roles = [m["role"] for m in again["messages"]]
     assert roles.count("user") == 3 and roles[-1] == "system" and again["request_id"] == d["request_id"]
 
 
-def test_repeat_and_parallel_do_not_duplicate(client: TestClient, fake: FakeQwen) -> None:
+def test_repeat_and_parallel_do_not_duplicate(client: TestClient, fake: FakeDeepSeek) -> None:
     a = post(client, FULL, "op-rep-0001")
     b = post(client, FULL, "op-rep-0001")
     assert a["id"] == b["id"] and len(b["messages"]) == 1
@@ -208,8 +208,8 @@ def test_model_failure_keeps_message_and_retry_works(tmp_path: Path, response: h
     def flaky(body: dict[str, Any]) -> Any:
         return response if state["fail"] else Script()(body)
 
-    app = create_app(qwen_settings(tmp_path))
-    app.state.qwen_transport = FakeQwen(flaky).transport
+    app = create_app(deepseek_settings(tmp_path))
+    app.state.deepseek_transport = FakeDeepSeek(flaky).transport
     with TestClient(app) as c:
         inc = post(c, FULL, "op-fail-0001")
         d = c.post(f"/api/incidents/{inc['id']}/process").json()
@@ -251,7 +251,7 @@ def test_human_corrections_convert_and_are_kept(client: TestClient) -> None:
 
 def test_existing_database_keeps_user_data(tmp_path: Path) -> None:
     """П. 13: база, созданная без новых таблиц, открывается; пользовательская заявка на месте."""
-    settings = qwen_settings(tmp_path)
+    settings = deepseek_settings(tmp_path)
     with TestClient(create_app(settings)) as c:
         body = {
             "origin_id": "base", "destination_id": "pad-south", "cargo": {"name": "Фильтр", "kind": "part", "units": 1,
@@ -264,7 +264,7 @@ def test_existing_database_keeps_user_data(tmp_path: Path) -> None:
     conn.executescript("DROP TABLE incident_messages; DROP TABLE incidents; DROP TABLE ai_estimates;")
     conn.close()
     app = create_app(settings)
-    app.state.qwen_transport = FakeQwen(Script()).transport
+    app.state.deepseek_transport = FakeDeepSeek(Script()).transport
     with TestClient(app) as c:
         row = c.get(f"/api/requests/{created['id']}").json()
         assert row["cargo"]["name"] == "Фильтр" and row["incident_id"] is None

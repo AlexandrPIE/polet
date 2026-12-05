@@ -1991,7 +1991,7 @@ class AnalyticsReport(StrictModel):
 
 
 # ---------------------------------------------------------------------------
-# Помощник Qwen: модельные сценарии, оценка по набору, сообщения о происшествии (ARCHITECTURE §17)
+# Помощник DeepSeek: модельные сценарии, оценка по набору, сообщения о происшествии (ARCHITECTURE §17)
 # ---------------------------------------------------------------------------
 
 AiCallStatus = Literal["not_configured", "unavailable", "timeout", "invalid_response"]
@@ -2157,10 +2157,10 @@ class EstimateFlightCheck(StrictModel):
 
 
 class EstimateComparisonRow(StrictModel):
-    """Строка сравнения транспорта: показатели по формуле или с оценкой Qwen для дрона."""
+    """Строка сравнения транспорта: показатели по формуле или с оценкой DeepSeek для дрона."""
 
     mode: Mode
-    source: Literal["formula", "qwen_estimate"]
+    source: Literal["formula", "deepseek_estimate"]
     status: VehicleStatus
     delivery_duration_s: NonNegative | None
     cost_rub: float | None
@@ -2170,7 +2170,7 @@ class EstimateComparisonRow(StrictModel):
 
 
 class EstimateComparison(StrictModel):
-    """Сравнение транспорта, где у дрона время и стоимость — из оценки Qwen; простой — по правилу §7.6."""
+    """Сравнение транспорта, где у дрона время и стоимость — из оценки DeepSeek; простой — по правилу §7.6."""
 
     rows: list[EstimateComparisonRow]
     downtime_applies: bool
@@ -2184,14 +2184,14 @@ AiEstimateStatus = Literal["ok", "partial", "rejected", "not_configured", "unava
 
 
 class AiEstimateCreate(StrictModel):
-    """``POST /api/ai/estimates``: оценка Qwen для входов свободного расчёта."""
+    """``POST /api/ai/estimates``: оценка DeepSeek для входов свободного расчёта."""
 
     inputs: CalcInputs
     order_id: Id | None = Field(default=None, description="Сохранённый расчёт, к которому относится оценка")
 
 
 class AiEstimate(StrictModel):
-    """Оценка Qwen по набору модельных сценариев со снимком входа и проверкой ответа на сервере.
+    """Оценка DeepSeek по набору модельных сценариев со снимком входа и проверкой ответа на сервере.
 
     ``estimate`` — значения, прошедшие проверку (тип, единицы, диапазон использованных записей, ссылки только
     на переданные записи); ``model_values`` — что ответила модель до проверки. Расстояние маршрута считает

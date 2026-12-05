@@ -107,6 +107,6 @@
     "url": null,
     "license": null,
     "as_of": "2026-12-05",
-    "used_for": "Набор для оценки Qwen: 270 сценариев, посчитанных расчётным ядром по воспроизводимой сетке (backend/scripts/generate_model_scenarios.py); не история полётов"
+    "used_for": "Набор для оценки DeepSeek: 270 сценариев, посчитанных расчётным ядром по воспроизводимой сетке (backend/scripts/generate_model_scenarios.py); не история полётов"
   }
 ]

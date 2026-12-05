@@ -1,4 +1,4 @@
-"""Помощник Qwen: состояние подключения, набор модельных сценариев, оценка по набору (ARCHITECTURE §17)."""
+"""Помощник DeepSeek: состояние подключения, набор модельных сценариев, оценка по набору (ARCHITECTURE §17)."""
 
 from typing import Annotated
 
@@ -9,24 +9,24 @@ from app.api.deps import ReferenceDep, SettingsDep
 from app.api.errors import error_responses
 from app.api.routes_routes import OsrmTransportDep
 from app.domain.models import AiEstimate, AiEstimateCreate, AiProviderInfo, ScenarioDatasetInfo
-from app.services import ai_estimate, qwen_client, scenario_data
+from app.services import ai_estimate, deepseek_client, scenario_data
 
 router = APIRouter(tags=["ai"])
 
 
-def get_qwen_transport(request: Request) -> httpx.BaseTransport | None:
+def get_deepseek_transport(request: Request) -> httpx.BaseTransport | None:
     """Транспорт ``httpx`` к провайдеру модели: ``None`` — сеть; тесты подставляют свой в ``app.state``."""
-    return getattr(request.app.state, "qwen_transport", None)
+    return getattr(request.app.state, "deepseek_transport", None)
 
 
-QwenTransportDep = Annotated[httpx.BaseTransport | None, Depends(get_qwen_transport)]
+DeepSeekTransportDep = Annotated[httpx.BaseTransport | None, Depends(get_deepseek_transport)]
 EstimateId = Annotated[str, Path(min_length=1, max_length=64)]
 
 
 @router.get("/ai/status")
 def get_ai_status(settings: SettingsDep) -> AiProviderInfo:
     """Настроена ли модель: какие переменные не заданы, имя модели, хост провайдера. Ключ не возвращается."""
-    return qwen_client.provider_info(settings)
+    return deepseek_client.provider_info(settings)
 
 
 @router.get("/ai/dataset")
@@ -41,11 +41,11 @@ def create_estimate(
     settings: SettingsDep,
     reference: ReferenceDep,
     osrm: OsrmTransportDep,
-    qwen: QwenTransportDep,
+    deepseek: DeepSeekTransportDep,
 ) -> AiEstimate:
-    """Оценка Qwen по набору для входов свободного расчёта. Ответ модели проверяется на сервере; сбой модели — не
+    """Оценка DeepSeek по набору для входов свободного расчёта. Ответ модели проверяется на сервере; сбой модели — не
     ошибка HTTP, а оценка со статусом причины и «Нет данных». Результат сохраняется со снимком входа."""
-    return ai_estimate.create_estimate(settings, reference, body, osrm_transport=osrm, qwen_transport=qwen)
+    return ai_estimate.create_estimate(settings, reference, body, osrm_transport=osrm, deepseek_transport=deepseek)
 
 
 @router.get("/ai/estimates/{estimate_id}", responses=error_responses(404, 422))

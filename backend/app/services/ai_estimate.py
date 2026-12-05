@@ -1,4 +1,4 @@
-"""Оценка Qwen по набору модельных сценариев (ARCHITECTURE §17.3).
+"""Оценка DeepSeek по набору модельных сценариев (ARCHITECTURE §17.3).
 
 1. Тем же ядром, что ``POST /calculate``, считаются маршрут и проверка рейса: длина маршрута дрона — по геометрии,
    которая на карте (прямой или обход), модель её не меняет; статус проверки модели сохраняется как есть.
@@ -42,12 +42,12 @@ from app.domain.models import (
     VehicleResult,
 )
 from app.services import orders as orders_service
-from app.services import qwen_client, scenario_data
-from app.services.qwen_client import QwenError
+from app.services import deepseek_client, scenario_data
+from app.services.deepseek_client import DeepSeekError
 from app.storage import ai_repo
 from app.storage.db import connection
 
-PROMPT_VERSION = "estimate-1"
+PROMPT_VERSION = "estimate-2"
 
 COST_TOLERANCE = 0.25
 DURATION_TOLERANCE = 0.25
@@ -71,7 +71,7 @@ SYSTEM_PROMPT = """Ты — помощник логиста в демонстр�
 - оценка не является разрешением на полёт и не отменяет результат проверки рейса;
 - пиши по-русски, коротко.
 
-Ответь ТОЛЬКО JSON-объектом:
+Ответь ТОЛЬКО одним объектом json без пояснений вокруг:
 {"cost_rub": число|null, "delivery_duration_s": число|null, "usable_range_m": число|null,
  "used_record_ids": ["MS-0001", ...], "explanation": "1–3 предложения", "limitations": ["..."],
  "missing_data": ["..."]}"""
@@ -111,9 +111,9 @@ def _flight_check(result: CalculationResult) -> EstimateFlightCheck:
     if drone.status == "pass":
         message = "Рейс дрона проходит проверку модели. Это не допуск к полёту"
     elif drone.status == "fail":
-        message = "Рейс дрона не проходит проверку модели. Оценка Qwen этот результат не отменяет и в расчёт не подставляется"
+        message = "Рейс дрона не проходит проверку модели. Оценка DeepSeek этот результат не отменяет и в расчёт не подставляется"
     else:
-        message = "Для проверки рейса дрона недостаточно данных. Оценка Qwen этот результат не отменяет и в расчёт не подставляется"
+        message = "Для проверки рейса дрона недостаточно данных. Оценка DeepSeek этот результат не отменяет и в расчёт не подставляется"
     return EstimateFlightCheck(
         drone_id=drone.vehicle_id,
         status=drone.status,
@@ -335,7 +335,7 @@ def _row(mode: Mode, source: str, r: VehicleResult) -> EstimateComparisonRow:
 
 
 def comparison(result: CalculationResult, values: EstimateValues) -> EstimateComparison:
-    """Дрон с временем и стоимостью Qwen, простой — по правилу §7.6 (``costs.downtime``); остальное — формула."""
+    """Дрон с временем и стоимостью DeepSeek, простой — по правилу §7.6 (``costs.downtime``); остальное — формула."""
     assert values.cost_rub is not None and values.delivery_duration_s is not None
     resolved = result.resolved
     v = result.vehicles
@@ -352,7 +352,7 @@ def comparison(result: CalculationResult, values: EstimateValues) -> EstimateCom
     return EstimateComparison(
         rows=[
             _row("drone", "formula", v.drone),
-            _row("drone", "qwen_estimate", drone_ai),
+            _row("drone", "deepseek_estimate", drone_ai),
             _row("car", "formula", v.car),
             _row("helicopter", "formula", v.helicopter),
         ],
@@ -361,10 +361,10 @@ def comparison(result: CalculationResult, values: EstimateValues) -> EstimateCom
         recommendation_formula=result.recommendation,
         recommendation_with_estimate=with_ai,
         used_metrics=[
-            "Дрон: время доставки и стоимость перевозки — оценка Qwen",
-            "Дрон: потери от простоя — по правилу модели (минуты вверх × ставка) от времени Qwen",
+            "Дрон: время доставки и стоимость перевозки — оценка DeepSeek",
+            "Дрон: потери от простоя — по правилу модели (минуты вверх × ставка) от времени DeepSeek",
             "Автомобиль и вертолёт — расчёт по формуле без изменений",
-            "Проверка рейса дрона — по формуле; оценка Qwen её не отменяет",
+            "Проверка рейса дрона — по формуле; оценка DeepSeek её не отменяет",
         ],
     )
 
@@ -380,7 +380,7 @@ def create_estimate(
     body: AiEstimateCreate,
     *,
     osrm_transport: httpx.BaseTransport | None = None,
-    qwen_transport: httpx.BaseTransport | None = None,
+    deepseek_transport: httpx.BaseTransport | None = None,
 ) -> AiEstimate:
     inputs = body.inputs
     result = orders_service.calculate_inputs(settings, reference, inputs, transport=osrm_transport)
@@ -401,7 +401,7 @@ def create_estimate(
     base: dict[str, Any] = {
         "id": str(uuid.uuid4()),
         "created_at": _now(),
-        "provider_host": qwen_client.provider_host(settings),
+        "provider_host": deepseek_client.provider_host(settings),
         "prompt_version": PROMPT_VERSION,
         "formula_version": engine.FORMULA_VERSION,
         "dataset_version": dataset.info.version,
@@ -420,13 +420,13 @@ def create_estimate(
         {"role": "user", "content": json.dumps(_context(inputs, result, retrieval, missing), ensure_ascii=False)},
     ]
     try:
-        reply = qwen_client.chat_json(settings, messages, transport=qwen_transport)
-    except QwenError as exc:
+        reply = deepseek_client.chat_json(settings, messages, transport=deepseek_transport)
+    except DeepSeekError as exc:
         estimate = AiEstimate(
             **base,
             status=exc.status,
             status_message=exc.message,
-            model=settings.qwen_model,
+            model=settings.deepseek_model,
             model_values=None,
             estimate=empty,
             used_record_ids=[],
@@ -475,5 +475,5 @@ def get_estimate(settings: Settings, estimate_id: str) -> AiEstimate:
     with connection(settings.db_path) as conn:
         estimate = ai_repo.get_estimate(conn, estimate_id)
     if estimate is None:
-        raise not_found("Оценка Qwen не найдена")
+        raise not_found("Оценка DeepSeek не найдена")
     return estimate

@@ -1,13 +1,13 @@
 /**
- * «Оценка Qwen» на экране расчёта (ARCHITECTURE §17.4).
+ * «Оценка DeepSeek» на экране расчёта (ARCHITECTURE §17.4).
  *
- * Запрос — только по кнопке «Получить оценку Qwen». Backend ищет похожие модельные сценарии, отправляет их
+ * Запрос — только по кнопке «Получить оценку DeepSeek». Backend ищет похожие модельные сценарии, отправляет их
  * модели и проверяет ответ; здесь — показ: значения, прошедшие проверку, ID использованных записей, объяснение,
  * ограничения, итог проверки рейса формулой. Расчёт по формуле остаётся на экране в любом случае.
  *
  * - Входы формы изменились — оценка помечается устаревшей и в сравнение не попадает.
  * - Поздний ответ на прежний запрос не заменяет более новый (`estimateStore`).
- * - Сравнение с оценкой Qwen (время и стоимость дрона, простой по правилу) считает backend; здесь — таблица.
+ * - Сравнение с оценкой DeepSeek (время и стоимость дрона, простой по правилу) считает backend; здесь — таблица.
  */
 import { Sparkles } from 'lucide-react'
 import { useId } from 'react'
@@ -19,7 +19,7 @@ import { Banner, Button, Card, MODE_NAME, ProvenanceTag, Skeleton, StatusChip, S
 import { useAiStatus, useCreateEstimate, useEstimate, type AiEstimate } from './api'
 import { inputsKey, useEstimateStore } from './estimateStore'
 
-export interface QwenEstimateCardProps {
+export interface DeepSeekEstimateCardProps {
   /** Проверенные входы формы; `null` — форма неполна, оценку запросить нельзя. */
   inputs: CalcInputs | null
   orderId: string | null
@@ -29,7 +29,7 @@ const FAILED_STATUSES: ReadonlySet<AiEstimate['status']> = new Set(['rejected', 
 
 const WEATHER_TEXT: Record<string, string> = { favorable: 'благоприятная', cautious: 'осторожная', adverse: 'неблагоприятная', custom: 'своя' }
 
-export function QwenEstimateCard({ inputs, orderId }: QwenEstimateCardProps) {
+export function DeepSeekEstimateCard({ inputs, orderId }: DeepSeekEstimateCardProps) {
   const titleId = useId()
   const status = useAiStatus()
   const create = useCreateEstimate()
@@ -63,7 +63,7 @@ export function QwenEstimateCard({ inputs, orderId }: QwenEstimateCardProps) {
       <div className="flex items-center justify-between gap-3">
         <h3 id={titleId} className="flex items-center gap-2 type-section text-ink">
           <Sparkles aria-hidden className="size-4 text-blue" />
-          Оценка Qwen
+          Оценка DeepSeek
         </h3>
         <ProvenanceTag kind="synthetic" note="Оценка языковой модели по модельным сценариям. Не допуск к полёту" />
       </div>
@@ -78,7 +78,7 @@ export function QwenEstimateCard({ inputs, orderId }: QwenEstimateCardProps) {
         onClick={request}
         icon={<Sparkles aria-hidden className="size-4" />}
       >
-        {data && stale ? 'Обновить оценку Qwen' : 'Получить оценку Qwen'}
+        {data && stale ? 'Обновить оценку DeepSeek' : 'Получить оценку DeepSeek'}
       </Button>
       {!inputs ? <p className="type-hint">Заполните форму расчёта — оценка запрашивается для текущих параметров.</p> : null}
       {create.isError ? (
@@ -132,7 +132,7 @@ export function QwenEstimateCard({ inputs, orderId }: QwenEstimateCardProps) {
                 disabled={stale}
                 onCheckedChange={setUseInComparison}
                 label="Учесть оценку в сравнении"
-                description={stale ? 'Недоступно: оценка устарела' : 'Время и стоимость дрона — из оценки Qwen, простой — по правилу расчёта'}
+                description={stale ? 'Недоступно: оценка устарела' : 'Время и стоимость дрона — из оценки DeepSeek, простой — по правилу расчёта'}
               />
               {comparisonOn ? <Comparison comparison={data.comparison} /> : null}
             </div>
@@ -164,7 +164,7 @@ function ProviderNote({ provider, loading }: { provider: ReturnType<typeof useAi
   if (!provider.configured) {
     return (
       <p className="text-[12px] leading-4 text-ink-3">
-        Модель не настроена: не заданы {provider.missing.join(', ')}. Расчёт по формуле работает без неё.
+        Модель не настроена — нет настроек: {provider.missing.join(', ')} (файл backend/.env.local). Расчёт по формуле работает без неё.
       </p>
     )
   }
@@ -184,7 +184,7 @@ function FlightCheck({ data }: { data: AiEstimate }) {
       <StatusChip status={check.status} />
       {check.status !== 'pass' ? (
         <p role="note" className="w-full text-[12px] leading-4 font-[550] text-fail">
-          {check.message} Оценка Qwen эту проверку не отменяет.
+          {check.message} Оценка DeepSeek эту проверку не отменяет.
         </p>
       ) : null}
     </div>
@@ -194,23 +194,23 @@ function FlightCheck({ data }: { data: AiEstimate }) {
 function Values({ data }: { data: AiEstimate }) {
   const e = data.estimate
   const f = data.flight_check
-  const rows: { label: string; qwen: string; formula: string; hint?: string }[] = [
-    { label: 'Стоимость доставки', qwen: formatRub(e.cost_rub), formula: formatRub(f.formula_cost_rub) },
-    { label: 'Время доставки', qwen: formatDuration(e.delivery_duration_s), formula: formatDuration(f.formula_delivery_duration_s) },
+  const rows: { label: string; deepseek: string; formula: string; hint?: string }[] = [
+    { label: 'Стоимость доставки', deepseek: formatRub(e.cost_rub), formula: formatRub(f.formula_cost_rub) },
+    { label: 'Время доставки', deepseek: formatDuration(e.delivery_duration_s), formula: formatDuration(f.formula_delivery_duration_s) },
     {
       label: 'Дальность на заряде',
-      qwen: formatDistance(e.usable_range_m),
+      deepseek: formatDistance(e.usable_range_m),
       formula: formatDistance(f.formula_usable_range_m),
       hint: 'Оценка модели, не допуск к полёту',
     },
   ]
   return (
     <table className="w-full text-[13px] leading-[18px]">
-      <caption className="sr-only">Оценка Qwen и расчёт по формуле</caption>
+      <caption className="sr-only">Оценка DeepSeek и расчёт по формуле</caption>
       <thead>
         <tr className="text-left text-[12px] leading-4 text-ink-3">
           <th scope="col" className="pb-1 font-[450]">Показатель</th>
-          <th scope="col" className="pb-1 text-right font-[450]">Qwen</th>
+          <th scope="col" className="pb-1 text-right font-[450]">DeepSeek</th>
           <th scope="col" className="pb-1 text-right font-[450]">Формула</th>
         </tr>
       </thead>
@@ -221,8 +221,8 @@ function Values({ data }: { data: AiEstimate }) {
               {r.label}
               {r.hint ? <span className="block text-[11px] leading-4 text-ink-3">{r.hint}</span> : null}
             </th>
-            <td className={cn('py-1 text-right font-semibold tabular-nums', r.qwen === NO_DATA ? 'font-[450] text-ink-3' : 'text-blue')}>
-              {r.qwen}
+            <td className={cn('py-1 text-right font-semibold tabular-nums', r.deepseek === NO_DATA ? 'font-[450] text-ink-3' : 'text-blue')}>
+              {r.deepseek}
             </td>
             <td className="py-1 pl-2 text-right tabular-nums text-ink-2">{r.formula}</td>
           </tr>
@@ -332,7 +332,7 @@ function Comparison({ comparison }: { comparison: NonNullable<AiEstimate['compar
   return (
     <div className="grid gap-2">
       <table className="w-full text-[12px] leading-4">
-        <caption className="sr-only">Сравнение транспорта с оценкой Qwen для дрона</caption>
+        <caption className="sr-only">Сравнение транспорта с оценкой DeepSeek для дрона</caption>
         <thead>
           <tr className="text-left text-ink-3">
             <th scope="col" className="pb-1 font-[450]">Транспорт</th>
@@ -347,7 +347,7 @@ function Comparison({ comparison }: { comparison: NonNullable<AiEstimate['compar
             <tr key={`${row.mode}-${row.source}`} className="border-t border-sep">
               <th scope="row" className="py-1 text-left font-[550] text-ink">
                 {MODE_NAME[row.mode]}
-                <span className="block text-[11px] font-[450] text-ink-3">{row.source === 'qwen_estimate' ? 'оценка Qwen' : 'формула'}</span>
+                <span className="block text-[11px] font-[450] text-ink-3">{row.source === 'deepseek_estimate' ? 'оценка DeepSeek' : 'формула'}</span>
               </th>
               <td className="py-1 text-right tabular-nums">{formatDuration(row.delivery_duration_s)}</td>
               <td className="py-1 text-right tabular-nums">{formatRub(row.cost_rub)}</td>
@@ -358,7 +358,7 @@ function Comparison({ comparison }: { comparison: NonNullable<AiEstimate['compar
         </tbody>
       </table>
       <p className="text-[12px] leading-4 text-ink-2">
-        С оценкой Qwen: <b className="font-semibold text-ink">{rec.mode ? MODE_NAME[rec.mode] : NO_DATA}</b> — {rec.reason}
+        С оценкой DeepSeek: <b className="font-semibold text-ink">{rec.mode ? MODE_NAME[rec.mode] : NO_DATA}</b> — {rec.reason}
         {base.mode !== rec.mode ? ` По формуле: ${base.mode ? MODE_NAME[base.mode].toLowerCase() : 'нет рекомендации'}.` : ''}
       </p>
       <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-4 text-ink-3">

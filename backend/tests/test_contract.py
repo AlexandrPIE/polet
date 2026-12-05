@@ -58,7 +58,7 @@ CONTRACT_ROUTES = {
     ("post", "/api/demo/reset"),
     ("get", "/api/analytics"),
     ("get", "/api/analytics/flights/{flight_id}"),
-    # Помощник Qwen (§17)
+    # Помощник DeepSeek (§17)
     ("get", "/api/ai/status"),
     ("get", "/api/ai/dataset"),
     ("post", "/api/ai/estimates"),

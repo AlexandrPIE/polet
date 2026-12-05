@@ -48,7 +48,7 @@ export const FIELD_LABEL: Record<FieldKey, string> = {
 
 export const SOURCE_TEXT: Record<IncidentFieldSource, string> = {
   user_message: 'Из сообщения',
-  model_suggestion: 'Предположение Qwen',
+  model_suggestion: 'Предположение DeepSeek',
   human_confirmed: 'Подтверждено',
   derived: 'По правилу',
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { inputsKey, useEstimateStore } from './estimateStore'
 
-describe('оценка Qwen: устаревание и поздние ответы', () => {
+describe('оценка DeepSeek: устаревание и поздние ответы', () => {
   beforeEach(() => {
     useEstimateStore.setState({ shown: null, useInComparison: false, ticket: 0 })
   })

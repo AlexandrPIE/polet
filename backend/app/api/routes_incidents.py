@@ -1,4 +1,4 @@
-"""Сообщения о происшествии: чат с Qwen и запись очереди «Требует уточнения» (ARCHITECTURE §17.4)."""
+"""Сообщения о происшествии: чат с DeepSeek и запись очереди «Требует уточнения» (ARCHITECTURE §17.4)."""
 
 from typing import Annotated
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Path, Query, Response, status
 
 from app.api.deps import ReferenceDep, SettingsDep
 from app.api.errors import error_responses
-from app.api.routes_ai import QwenTransportDep
+from app.api.routes_ai import DeepSeekTransportDep
 from app.domain.models import (
     IncidentCreate,
     IncidentDetail,
@@ -70,12 +70,12 @@ def process_incident(
     incident_id: IncidentId,
     settings: SettingsDep,
     reference: ReferenceDep,
-    qwen: QwenTransportDep,
+    deepseek: DeepSeekTransportDep,
     force: Annotated[bool, Query(description="Разобрать заново, даже если всё уже разобрано")] = False,
 ) -> IncidentDetail:
     """Разобрать историю моделью. Сбой модели — 200 с ``processing = failed`` и причиной; сообщения сохраняются.
     Если обязательных сведений достаточно — создаётся одна открытая заявка."""
-    return incidents.process(settings, reference, incident_id, transport=qwen, force=force)
+    return incidents.process(settings, reference, incident_id, transport=deepseek, force=force)
 
 
 @router.patch("/incidents/{incident_id}/fields", responses=error_responses(404, 409, 422))

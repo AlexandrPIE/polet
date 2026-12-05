@@ -1,6 +1,6 @@
-"""Подставной провайдер модели для тестов — граница клиента Qwen.
+"""Подставной провайдер модели для тестов — граница клиента DeepSeek.
 
-- ``FakeQwen`` — ``httpx.MockTransport``: отдаёт заданные ответы и запоминает запросы (тело, заголовки).
+- ``FakeDeepSeek`` — ``httpx.MockTransport``: отдаёт заданные ответы и запоминает запросы (тело, заголовки).
 - ``StubServer`` — настоящий HTTP-сервер на 127.0.0.1 с OpenAI-совместимым ``/chat/completions``: проверяет, что
   клиент работает по сети (адрес, заголовки, тайм-аут), а не только с подменённым транспортом.
 
@@ -19,7 +19,7 @@ import httpx
 Responder = Callable[[dict[str, Any]], dict[str, Any] | httpx.Response]
 
 
-def completion(content: dict[str, Any] | str, model: str = "qwen-test") -> dict[str, Any]:
+def completion(content: dict[str, Any] | str, model: str = "deepseek-test") -> dict[str, Any]:
     text = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
     return {
         "id": "chatcmpl-test",
@@ -29,7 +29,7 @@ def completion(content: dict[str, Any] | str, model: str = "qwen-test") -> dict[
     }
 
 
-class FakeQwen:
+class FakeDeepSeek:
     def __init__(self, responder: Responder | dict[str, Any] | str):
         self.responder = responder
         self.requests: list[dict[str, Any]] = []

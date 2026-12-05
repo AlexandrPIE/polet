@@ -1,4 +1,4 @@
-"""Оценки Qwen и сообщения о происшествии в SQLite (ARCHITECTURE §11, §17).
+"""Оценки DeepSeek и сообщения о происшествии в SQLite (ARCHITECTURE §11, §17).
 
 Оценка хранится целиком (``AiEstimate`` JSON): снимок входа, найденные записи, ответ модели, итог проверки.
 Происшествие — строка ``incidents`` (поля JSON, состояние обработки, ссылка на заявку) и сообщения чата.
@@ -41,7 +41,11 @@ def insert_estimate(conn: sqlite3.Connection, estimate: AiEstimate) -> None:
 
 def get_estimate(conn: sqlite3.Connection, estimate_id: str) -> AiEstimate | None:
     row = conn.execute("SELECT record_json FROM ai_estimates WHERE id = ?", (estimate_id,)).fetchone()
-    return None if row is None else AiEstimate.model_validate_json(row["record_json"])
+    if row is None:
+        return None
+    # Оценки, сохранённые до перехода на DeepSeek, помечали строку дрона как «qwen_estimate».
+    raw = str(row["record_json"]).replace('"source":"qwen_estimate"', '"source":"deepseek_estimate"')
+    return AiEstimate.model_validate_json(raw)
 
 
 # ── Происшествия ─────────────────────────────────────────────────────────

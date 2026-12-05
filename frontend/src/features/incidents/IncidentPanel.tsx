@@ -2,8 +2,8 @@
  * Чат сообщения о происшествии — правая панель очереди (`/incidents/new`, `/incidents/:id`; ARCHITECTURE §17.5).
  *
  * - Первое сообщение сразу сохраняется в очереди со статусом «Требует уточнения» (до ответа модели).
- * - Затем сообщение разбирает Qwen; сбой модели показан с причиной, сообщение остаётся, разбор можно повторить.
- * - Извлечённые сведения — с источником: из сообщения, предположение Qwen, подтверждено человеком, по правилу.
+ * - Затем сообщение разбирает DeepSeek; сбой модели показан с причиной, сообщение остаётся, разбор можно повторить.
+ * - Извлечённые сведения — с источником: из сообщения, предположение DeepSeek, подтверждено человеком, по правилу.
  *   Человек может исправить любое поле — оно становится «подтверждено».
  * - Когда обязательных сведений достаточно, сервер сам создаёт одну открытую заявку; здесь — её номер и переход
  *   к плану рейса. Неполное происшествие в план не попадает: заявки ещё нет.
@@ -169,11 +169,11 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
         <p className="text-[12px] leading-4 text-ink-3">
           {provider?.configured ? (
             <>
-              Сообщения разбирает модель Qwen: текст переписки, список точек и часы сценария отправляются API-провайдеру{' '}
+              Сообщения разбирает модель DeepSeek: текст переписки, список точек и часы сценария отправляются API-провайдеру{' '}
               <b className="font-semibold text-ink-2">{provider.provider_host}</b> ({provider.model}).
             </>
           ) : provider ? (
-            <>Модель не настроена ({provider.missing.join(', ')}). Сообщение сохранится в очереди, сведения можно заполнить вручную.</>
+            <>Модель не настроена — нет настроек: {provider.missing.join(', ')}. Сообщение сохранится в очереди, сведения можно заполнить вручную.</>
           ) : (
             'Сообщение сохранится в очереди со статусом «Требует уточнения» сразу после отправки.'
           )}
@@ -317,7 +317,7 @@ function Messages({ detail, processing }: { detail: IncidentDetail; processing: 
             )}
           >
             <span className="text-[11px] leading-4 text-ink-3">
-              {m.role === 'user' ? 'Вы' : m.role === 'assistant' ? 'Qwen' : 'Pilot'} ·{' '}
+              {m.role === 'user' ? 'Вы' : m.role === 'assistant' ? 'DeepSeek' : 'Pilot'} ·{' '}
               <time dateTime={m.created_at} title="Когда отправлено (настенные часы, UTC+9); часы сценария стоят">
                 {formatAt(m.created_at)}
               </time>
@@ -327,7 +327,7 @@ function Messages({ detail, processing }: { detail: IncidentDetail; processing: 
         ))}
         {processing ? (
           <li className="justify-self-start rounded-[12px] border border-sep px-3 py-2 text-[12px] leading-4 text-ink-3" aria-busy>
-            Qwen разбирает сообщение…
+            DeepSeek разбирает сообщение…
           </li>
         ) : null}
         <li ref={endRef} aria-hidden className="h-0" />
@@ -396,7 +396,7 @@ function FieldsView({ detail, points, onEdit }: { detail: IncidentDetail; points
       ) : null}
       {detail.part_suggestions.length ? (
         <div className="grid gap-1 border-t border-sep pt-2">
-          <h4 className="type-label">Возможные детали — предположение Qwen, не подтверждено</h4>
+          <h4 className="type-label">Возможные детали — предположение DeepSeek, не подтверждено</h4>
           <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-4 text-ink-2">
             {detail.part_suggestions.map((s) => (
               <li key={s}>{s}</li>

@@ -29,7 +29,7 @@ import {
   type DetailsTab,
   type Vehicle,
 } from '@/features/results'
-import { QwenEstimateCard } from '@/features/ai/QwenEstimateCard'
+import { DeepSeekEstimateCard } from '@/features/ai/DeepSeekEstimateCard'
 import { fieldErrorsActions } from '@/features/workspace/fieldErrors'
 import { panelsActions } from '@/features/workspace/panels'
 import { useWorkspace } from '@/features/workspace/store'
@@ -385,7 +385,7 @@ export function PlanningRoute() {
                 pending={w.pending}
                 sources={sources}
               />
-              <QwenEstimateCard inputs={w.build.ok && !w.fieldsInvalid ? w.build.inputs : null} orderId={w.orderId} />
+              <DeepSeekEstimateCard inputs={w.build.ok && !w.fieldsInvalid ? w.build.inputs : null} orderId={w.orderId} />
               <ConditionsCard
                 weather={w.draft.weather ?? null}
                 infrastructure={w.draft.infrastructure ?? null}

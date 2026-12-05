@@ -771,7 +771,7 @@ export interface paths {
         put?: never;
         /**
          * Create Estimate
-         * @description Оценка Qwen по набору для входов свободного расчёта. Ответ модели проверяется на сервере; сбой модели — не
+         * @description Оценка DeepSeek по набору для входов свободного расчёта. Ответ модели проверяется на сервере; сбой модели — не
          *     ошибка HTTP, а оценка со статусом причины и «Нет данных». Результат сохраняется со снимком входа.
          */
         post: operations["create_estimate"];
@@ -928,7 +928,7 @@ export interface components {
         };
         /**
          * AiEstimate
-         * @description Оценка Qwen по набору модельных сценариев со снимком входа и проверкой ответа на сервере.
+         * @description Оценка DeepSeek по набору модельных сценариев со снимком входа и проверкой ответа на сервере.
          *
          *     ``estimate`` — значения, прошедшие проверку (тип, единицы, диапазон использованных записей, ссылки только
          *     на переданные записи); ``model_values`` — что ответила модель до проверки. Расстояние маршрута считает
@@ -1000,7 +1000,7 @@ export interface components {
         };
         /**
          * AiEstimateCreate
-         * @description ``POST /api/ai/estimates``: оценка Qwen для входов свободного расчёта.
+         * @description ``POST /api/ai/estimates``: оценка DeepSeek для входов свободного расчёта.
          */
         AiEstimateCreate: {
             inputs: components["schemas"]["CalcInputs"];
@@ -1655,7 +1655,7 @@ export interface components {
         };
         /**
          * EstimateComparison
-         * @description Сравнение транспорта, где у дрона время и стоимость — из оценки Qwen; простой — по правилу §7.6.
+         * @description Сравнение транспорта, где у дрона время и стоимость — из оценки DeepSeek; простой — по правилу §7.6.
          */
         EstimateComparison: {
             /** Rows */
@@ -1674,7 +1674,7 @@ export interface components {
         };
         /**
          * EstimateComparisonRow
-         * @description Строка сравнения транспорта: показатели по формуле или с оценкой Qwen для дрона.
+         * @description Строка сравнения транспорта: показатели по формуле или с оценкой DeepSeek для дрона.
          */
         EstimateComparisonRow: {
             /**
@@ -1686,7 +1686,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "formula" | "qwen_estimate";
+            source: "formula" | "deepseek_estimate";
             /**
              * Status
              * @enum {string}

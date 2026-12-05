@@ -128,10 +128,10 @@ CREATE TABLE IF NOT EXISTS flight_records (
     created_at    TEXT NOT NULL
 );
 
--- Помощник Qwen (ARCHITECTURE §17). Таблицы добавлены без смены schema_version: CREATE IF NOT EXISTS создаёт их
+-- Помощник DeepSeek (ARCHITECTURE §17). Таблицы добавлены без смены schema_version: CREATE IF NOT EXISTS создаёт их
 -- и в существующей базе, существующие таблицы и данные не меняются.
 
--- Оценки Qwen: снимок входа, контекст, ответ модели и результат проверки — целиком в record_json (AiEstimate).
+-- Оценки DeepSeek: снимок входа, контекст, ответ модели и результат проверки — целиком в record_json (AiEstimate).
 CREATE TABLE IF NOT EXISTS ai_estimates (
     id           TEXT PRIMARY KEY,
     created_at   TEXT NOT NULL,

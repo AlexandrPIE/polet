@@ -9,17 +9,18 @@
 | ROAD_SNAP_MAX_M  | 500                                           |
 | ROUTING_MODE     | live (live | cache_only | off)                |
 | SCENARIO_CLOCK   | не задано — часы сценария из БД (§15.2)       |
-| QWEN_BASE_URL    | не задано — адрес OpenAI-совместимого API     |
-| QWEN_API_KEY     | не задано — ключ провайдера (только окружение)|
-| QWEN_MODEL       | не задано — имя модели Qwen у провайдера      |
-| QWEN_TIMEOUT_S   | 30                                            |
-| QWEN_RESPONSE_FORMAT | json_object (json_object | none)          |
+| DEEPSEEK_BASE_URL    | https://api.deepseek.com (OpenAI-совместимый API) |
+| DEEPSEEK_API_KEY     | не задано — ключ платформы DeepSeek             |
+| DEEPSEEK_MODEL       | deepseek-chat                                   |
+| DEEPSEEK_TIMEOUT_S   | 60                                              |
+| DEEPSEEK_RESPONSE_FORMAT | json_object (json_object | none)            |
 
 ``SCENARIO_CLOCK`` — момент ISO 8601 со смещением, например ``2026-12-05T09:00:00+09:00``;
 переопределяет часы сценария, записанные в БД. Тесты задают его явно (``Settings.scenario_clock``).
 
-Переменные ``QWEN_*`` читаются из окружения процесса и из файла ``backend/.env.local`` (он не попадает в git;
-образец — ``backend/.env.example``). Значения из окружения процесса важнее файла. Ключ ``QWEN_API_KEY``
+Переменные ``DEEPSEEK_*`` читаются из окружения процесса и из файла ``backend/.env.local`` (он не попадает в git;
+образец — ``backend/.env.example``). Значения из окружения процесса важнее файла. Обязателен только ключ; адрес и модель
+по умолчанию — официальный API DeepSeek. Ключ ``DEEPSEEK_API_KEY``
 не выводится в ``repr`` настроек, логи и ответы API.
 """
 
@@ -43,8 +44,11 @@ ENV_LOCAL_PATH = BACKEND_DIR / ".env.local"
 """Локальные настройки владельца (ключ провайдера модели). Вне git."""
 
 RoutingMode = Literal["live", "cache_only", "off"]
-QwenResponseFormat = Literal["json_object", "none"]
-_QWEN_RESPONSE_FORMATS: tuple[QwenResponseFormat, ...] = ("json_object", "none")
+DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+DEFAULT_DEEPSEEK_MODEL = "deepseek-chat"
+DEFAULT_DEEPSEEK_TIMEOUT_S = 60.0
+DeepSeekResponseFormat = Literal["json_object", "none"]
+_DEEPSEEK_RESPONSE_FORMATS: tuple[DeepSeekResponseFormat, ...] = ("json_object", "none")
 _ROUTING_MODES: tuple[RoutingMode, ...] = ("live", "cache_only", "off")
 
 
@@ -58,13 +62,13 @@ class Settings:
     routing_mode: RoutingMode = "live"
     scenario_clock: datetime | None = None
     """Переопределение часов сценария (aware, приводится к +09:00); ``None`` — часы из БД."""
-    qwen_base_url: str | None = None
+    deepseek_base_url: str | None = None
     """Адрес OpenAI-совместимого API провайдера модели (без ``/chat/completions``)."""
-    qwen_api_key: str | None = field(default=None, repr=False)
+    deepseek_api_key: str | None = field(default=None, repr=False)
     """Ключ провайдера. Никогда не попадает в repr, логи и ответы."""
-    qwen_model: str | None = None
-    qwen_timeout_s: float = 30.0
-    qwen_response_format: QwenResponseFormat = "json_object"
+    deepseek_model: str | None = None
+    deepseek_timeout_s: float = DEFAULT_DEEPSEEK_TIMEOUT_S
+    deepseek_response_format: DeepSeekResponseFormat = "json_object"
     """``json_object`` — просить у провайдера JSON-режим (``response_format``); ``none`` — только инструкцией."""
 
     def __post_init__(self) -> None:
@@ -113,7 +117,7 @@ def read_env_file(path: Path) -> dict[str, str]:
     return out
 
 
-def _qwen_env(name: str, file_env: dict[str, str]) -> str | None:
+def _deepseek_env(name: str, file_env: dict[str, str]) -> str | None:
     raw = os.environ.get(name)
     if raw is None or raw.strip() == "":
         raw = file_env.get(name)
@@ -123,17 +127,17 @@ def _qwen_env(name: str, file_env: dict[str, str]) -> str | None:
 
 def load_settings(env_file: Path = ENV_LOCAL_PATH) -> Settings:
     file_env = read_env_file(env_file)
-    timeout_raw = _qwen_env("QWEN_TIMEOUT_S", file_env)
+    timeout_raw = _deepseek_env("DEEPSEEK_TIMEOUT_S", file_env)
     try:
-        qwen_timeout_s = float(timeout_raw) if timeout_raw else 30.0
+        deepseek_timeout_s = float(timeout_raw) if timeout_raw else DEFAULT_DEEPSEEK_TIMEOUT_S
     except ValueError as exc:
-        raise ValueError(f"QWEN_TIMEOUT_S должен быть числом, получено {timeout_raw!r}") from exc
-    if qwen_timeout_s <= 0:
-        raise ValueError("QWEN_TIMEOUT_S должен быть больше нуля")
-    response_format = _qwen_env("QWEN_RESPONSE_FORMAT", file_env) or "json_object"
-    if response_format not in _QWEN_RESPONSE_FORMATS:
+        raise ValueError(f"DEEPSEEK_TIMEOUT_S должен быть числом, получено {timeout_raw!r}") from exc
+    if deepseek_timeout_s <= 0:
+        raise ValueError("DEEPSEEK_TIMEOUT_S должен быть больше нуля")
+    response_format = _deepseek_env("DEEPSEEK_RESPONSE_FORMAT", file_env) or "json_object"
+    if response_format not in _DEEPSEEK_RESPONSE_FORMATS:
         raise ValueError(
-            f"QWEN_RESPONSE_FORMAT должен быть одним из {', '.join(_QWEN_RESPONSE_FORMATS)}, получено {response_format!r}"
+            f"DEEPSEEK_RESPONSE_FORMAT должен быть одним из {', '.join(_DEEPSEEK_RESPONSE_FORMATS)}, получено {response_format!r}"
         )
     db_raw = os.environ.get("DB_PATH", "").strip()
     cors_raw = os.environ.get("CORS_ORIGINS", "").strip()
@@ -149,9 +153,9 @@ def load_settings(env_file: Path = ENV_LOCAL_PATH) -> Settings:
         road_snap_max_m=_env_float("ROAD_SNAP_MAX_M", 500.0),
         routing_mode=cast(RoutingMode, mode),
         scenario_clock=parse_scenario_clock(clock_raw) if clock_raw else None,
-        qwen_base_url=_qwen_env("QWEN_BASE_URL", file_env),
-        qwen_api_key=_qwen_env("QWEN_API_KEY", file_env),
-        qwen_model=_qwen_env("QWEN_MODEL", file_env),
-        qwen_timeout_s=qwen_timeout_s,
-        qwen_response_format=cast(QwenResponseFormat, response_format),
+        deepseek_base_url=_deepseek_env("DEEPSEEK_BASE_URL", file_env) or DEFAULT_DEEPSEEK_BASE_URL,
+        deepseek_api_key=_deepseek_env("DEEPSEEK_API_KEY", file_env),
+        deepseek_model=_deepseek_env("DEEPSEEK_MODEL", file_env) or DEFAULT_DEEPSEEK_MODEL,
+        deepseek_timeout_s=deepseek_timeout_s,
+        deepseek_response_format=cast(DeepSeekResponseFormat, response_format),
     )

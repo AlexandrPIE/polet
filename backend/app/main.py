@@ -67,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description=(
             "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). "
             "Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт. "
-            "Оценки и разбор сообщений выполняет модель Qwen через API провайдера; ответы проверяются сервером."
+            "Оценки и разбор сообщений выполняет модель DeepSeek через API провайдера; ответы проверяются сервером."
         ),
         lifespan=lifespan,
         generate_unique_id_function=_operation_id,
@@ -76,7 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.reference = reference
     app.state.osrm_transport = None  # httpx-транспорт OSRM; тесты подставляют httpx.MockTransport
-    app.state.qwen_transport = None  # httpx-транспорт провайдера модели Qwen; тесты подставляют свой
+    app.state.deepseek_transport = None  # httpx-транспорт провайдера модели DeepSeek; тесты подставляют свой
 
     app.add_middleware(
         CORSMiddleware,

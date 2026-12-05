@@ -1,4 +1,4 @@
-"""Сообщение о происшествии через чат с Qwen (ARCHITECTURE §17.4).
+"""Сообщение о происшествии через чат с DeepSeek (ARCHITECTURE §17.4).
 
 Поток:
 
@@ -58,13 +58,13 @@ from app.domain.models import (
     RequestCreate,
 )
 from app.services import clock as clock_service
-from app.services import qwen_client
-from app.services.qwen_client import QwenError
+from app.services import deepseek_client
+from app.services.deepseek_client import DeepSeekError
 from app.storage import ai_repo, requests_repo
 from app.storage.db import connection
 from app.storage.plans_repo import immediate
 
-PROMPT_VERSION = "incident-1"
+PROMPT_VERSION = "incident-2"
 CONFIRMED = ("user_message", "human_confirmed", "derived")
 
 LABELS: dict[str, str] = {
@@ -275,14 +275,14 @@ def _candidate(name: str, raw: dict[str, Any], reference: Reference, user_texts:
 def parse_extraction(data: dict[str, Any]) -> dict[str, Any]:
     fields = data.get("fields")
     if not isinstance(fields, dict):
-        raise QwenError("invalid_response", "В ответе модели нет объекта fields")
+        raise DeepSeekError("invalid_response", "В ответе модели нет объекта fields")
 
     def strings(key: str, limit: int, size: int) -> list[str]:
         raw = data.get(key)
         if raw is None:
             return []
         if not isinstance(raw, list):
-            raise QwenError("invalid_response", f"Поле {key} в ответе модели — не список")
+            raise DeepSeekError("invalid_response", f"Поле {key} в ответе модели — не список")
         return [s.strip()[:size] for s in raw if isinstance(s, str) and s.strip()][:limit]
 
     reply = data.get("reply")
@@ -450,7 +450,7 @@ def _detail(settings: Settings, conn: sqlite3.Connection, row: ai_repo.IncidentR
         request=queue.to_row(request, now) if request else None,
         model=row.model,
         clock=clock_service.to_model(now),
-        provider=qwen_client.provider_info(settings),
+        provider=deepseek_client.provider_info(settings),
     )
 
 
@@ -551,7 +551,7 @@ SYSTEM_PROMPT = """Ты — помощник логиста в демонстр�
 - return_cargo — что можно забрать обратно, словами пользователя;
 - reply — 1–2 предложения пользователю по-русски; questions — не больше 3 коротких вопросов о недостающем.
 
-Ответь ТОЛЬКО JSON-объектом:
+Ответь ТОЛЬКО одним объектом json без пояснений вокруг:
 {"fields": {"what_happened": {"value": "...", "evidence": "...", "stated": true},
   "site_id": {...}, "origin_id": {...}, "cargo_name": {...}, "cargo_kind": {...}, "units": {...},
   "weight_kg": {...}, "divisible": {...},
@@ -610,9 +610,9 @@ def process(
         return _load(settings, incident_id)
 
     try:
-        reply = qwen_client.chat_json(settings, _prompt(reference, row, messages, clock), transport=transport)
+        reply = deepseek_client.chat_json(settings, _prompt(reference, row, messages, clock), transport=transport)
         extraction = parse_extraction(reply.data)
-    except QwenError as exc:
+    except DeepSeekError as exc:
         _record_failure(settings, incident_id, target, exc.to_model())
         return _load(settings, incident_id)
 
