@@ -150,6 +150,63 @@
   --map-stub-light-hi: #c9d3e0; /* светлая заглушка для проверки читаемости стекла */
   --map-stub-light-lo: #8fa3bf;
 
+
+  /* ── Раздел «Аналитика полётов» (DESIGN §5.5): фон — стекло шапки, данные — на белых карточках ──
+   * На карточках тёмный текст #252B33 и акцент #2563EB (контраст на белом 5,2:1); на стекле `.report-glass`
+   * (styles/global.css) те же токены переключаются на светлый текст. Статусы — текстом и знаком, цвет лишь дублирует. */
+  --report-surface: rgba(246, 248, 251, 0.97);
+  --paper-ink: #252b33;
+  --paper-ink-2: #49525e;
+  --paper-ink-3: #636c78; /* подписи: 5,3:1 на белом */
+  --paper-line: #dbe2ea;
+  --paper-sep: #e7ecf2;
+  --paper-hover: #f2f6fc;
+  --paper-accent: #2563eb;
+  --paper-accent-hover: #1d4fd7;
+  --paper-accent-soft: rgba(37, 99, 235, 0.08);
+  --paper-accent-line: rgba(37, 99, 235, 0.4);
+  --paper-ok: #157347;
+  --paper-ok-bg: #e6f4ec;
+  --paper-late: #8a5300;
+  --paper-late-bg: #fcf1df;
+  --paper-fail: #b42330;
+  --paper-fail-bg: #fbe9ea;
+  --paper-flight: #1d4fd7;
+  --paper-flight-bg: #e8effd;
+  --paper-sim: #7a4d00;
+  --paper-sim-bg: #fff3d9;
+  --paper-sim-line: #f0cf8c;
+  /* заливки круговой диаграммы итогов (проверено validate_palette: CVD ≥ 6,5, всегда с подписью и знаком) */
+  --report-chart-ok: #16a34a;
+  --report-chart-late: #e3a008;
+  --report-chart-fail: #9f1d2a;
+  --report-chart-flight: #2563eb;
+  --report-card: #ffffff;
+  --report-line: var(--paper-line);
+  --report-sep: var(--paper-sep);
+  --report-ink: var(--paper-ink);
+  --report-ink-2: var(--paper-ink-2);
+  --report-ink-3: var(--paper-ink-3);
+  --report-accent: var(--paper-accent);
+  --report-accent-hover: var(--paper-accent-hover);
+  --report-accent-soft: var(--paper-accent-soft);
+  --report-accent-line: var(--paper-accent-line);
+  --paper-track: #edf1f6;
+  --report-track: var(--paper-track);
+  --report-hover: var(--paper-hover);
+  --report-ok: var(--paper-ok);
+  --report-ok-bg: var(--paper-ok-bg);
+  --report-late: var(--paper-late);
+  --report-late-bg: var(--paper-late-bg);
+  --report-fail: var(--paper-fail);
+  --report-fail-bg: var(--paper-fail-bg);
+  --report-flight: var(--paper-flight);
+  --report-flight-bg: var(--paper-flight-bg);
+  --report-sim: var(--paper-sim);
+  --report-sim-bg: var(--paper-sim-bg);
+  --report-sim-line: var(--paper-sim-line);
+  --report-shadow: 0 18px 48px rgba(2, 5, 10, 0.45);
+
   /* ── 5.3. Форма и движение ────────────────────────────────── */
   --radius-panel: 0;
   --radius-card: 0;

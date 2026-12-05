@@ -56,6 +56,19 @@ CONTRACT_ROUTES = {
     ("post", "/api/plans/{plan_id}/simulation"),
     ("post", "/api/orders/{order_id}/requests"),
     ("post", "/api/demo/reset"),
+    ("get", "/api/analytics"),
+    ("get", "/api/analytics/flights/{flight_id}"),
+    # Помощник Qwen (§17)
+    ("get", "/api/ai/status"),
+    ("get", "/api/ai/dataset"),
+    ("post", "/api/ai/estimates"),
+    ("get", "/api/ai/estimates/{estimate_id}"),
+    ("get", "/api/incidents"),
+    ("post", "/api/incidents"),
+    ("get", "/api/incidents/{incident_id}"),
+    ("post", "/api/incidents/{incident_id}/messages"),
+    ("post", "/api/incidents/{incident_id}/process"),
+    ("patch", "/api/incidents/{incident_id}/fields"),
 }
 
 # Схемы §6, §15, которые обязаны попасть в OpenAPI (источник TS-типов).

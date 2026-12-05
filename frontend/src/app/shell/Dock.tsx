@@ -1,3 +1,4 @@
+import { ChartBar } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Link, matchPath, useLocation } from 'react-router'
 import { useWorkspace } from '@/features/workspace/store'
@@ -71,7 +72,7 @@ const NO_FLIGHT = 'Мониторинг открывается для сохра
 const PLANNING_PATHS = ['/', '/requests/:id', '/requests/:id/plan', '/calc', '/orders/:id', '/plans/:id']
 
 /**
- * Навигация по режимам (DESIGN §2): Планирование · Журнал · Сценарии · Мониторинг; внизу колонки — О проекте.
+ * Навигация по режимам (DESIGN §2): Планирование · Журнал · Аналитика · Сценарии · Мониторинг; внизу колонки — О проекте.
  * «Сценарии» недоступны без сохранённого расчёта, «Мониторинг» — без расчёта или подтверждённого плана.
  * Id расчёта — из адреса, иначе последний сохранённый/открытый в рабочем пространстве (`useWorkspace().orderId`);
  * id подтверждённого плана — из адреса.
@@ -93,6 +94,14 @@ export function Dock({ compact }: { compact: boolean }) {
       active: PLANNING_PATHS.some((p) => at(p)),
     },
     { key: 'journal', label: 'Журнал', title: 'Журнал', to: '/journal', Icon: NavOrdersIcon, active: !!at('/journal') },
+    {
+      key: 'analytics',
+      label: 'Аналитика',
+      title: 'Аналитика полётов',
+      to: '/analytics',
+      Icon: ChartBar,
+      active: !!(at('/analytics') || at('/analytics/flights/:id')),
+    },
     {
       key: 'compare',
       label: 'Сценарии',

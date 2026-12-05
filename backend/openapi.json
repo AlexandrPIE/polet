@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pilot API",
-    "description": "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт.",
+    "description": "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт. Оценки и разбор сообщений выполняет модель Qwen через API провайдера; ответы проверяются сервером.",
     "version": "0.1.0"
   },
   "paths": {
@@ -2813,10 +2813,1146 @@
           }
         }
       }
+    },
+    "/api/analytics": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Get Analytics",
+        "description": "Сводные показатели, итоги рейсов, диаграмма грузов, модельный эффект и история рейсов дронов за один период\nпо дате отправления: последние ``days`` суток до часов сценария или календарные даты ``from``…``to``.",
+        "operationId": "get_analytics",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "description": "Длина периода в сутках до часов сценария",
+              "default": 30,
+              "title": "Days"
+            },
+            "description": "Длина периода в сутках до часов сценария"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Дата начала (местная, +09:00); вместе с to заменяет days",
+              "title": "From"
+            },
+            "description": "Дата начала (местная, +09:00); вместе с to заменяет days"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Дата конца включительно; позже часов сценария — обрезается",
+              "title": "To"
+            },
+            "description": "Дата конца включительно; позже часов сценария — обрезается"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analytics/flights/{flight_id}": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Get Flight",
+        "description": "Подробности рейса: маршрут, связанные заявки, плановое и фактическое время, итог каждого груза, события.",
+        "operationId": "get_flight",
+        "parameters": [
+          {
+            "name": "flight_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "id рейса: archive-NN или plan-N",
+              "title": "Flight Id"
+            },
+            "description": "id рейса: archive-NN или plan-N"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlightDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/status": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Get Ai Status",
+        "description": "Настроена ли модель: какие переменные не заданы, имя модели, хост провайдера. Ключ не возвращается.",
+        "operationId": "get_ai_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProviderInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/dataset": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Get Ai Dataset",
+        "description": "Сведения о наборе модельных сценариев: как создан, сколько записей, диапазоны.",
+        "operationId": "get_ai_dataset",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioDatasetInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/estimates": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Create Estimate",
+        "description": "Оценка Qwen по набору для входов свободного расчёта. Ответ модели проверяется на сервере; сбой модели — не\nошибка HTTP, а оценка со статусом причины и «Нет данных». Результат сохраняется со снимком входа.",
+        "operationId": "create_estimate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiEstimateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiEstimate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/estimates/{estimate_id}": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Get Estimate",
+        "description": "Сохранённая оценка со своими исходными данными.",
+        "operationId": "get_estimate",
+        "parameters": [
+          {
+            "name": "estimate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Estimate Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiEstimate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "List Incidents",
+        "description": "Происшествия, новые сверху; ``status=needs_clarification`` — те, что ждут уточнения.",
+        "operationId": "list_incidents",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "needs_clarification",
+                    "converted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Create Incident",
+        "description": "Первое сообщение: сразу сохраняется и появляется в очереди. Модель не вызывается — обработка отдельным\nзапросом ``/process``. Повтор с тем же ``operation_id`` — 200 и то же происшествие.",
+        "operationId": "create_incident",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Повтор: то же происшествие",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}": {
+      "get": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Get Incident",
+        "operationId": "get_incident",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Номер происшествия",
+              "title": "Incident Id"
+            },
+            "description": "Номер происшествия"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/messages": {
+      "post": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Add Message",
+        "description": "Ответ пользователя в том же происшествии. Повтор с тем же ``operation_id`` — 200 без второго сообщения.",
+        "operationId": "add_message",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Номер происшествия",
+              "title": "Incident Id"
+            },
+            "description": "Номер происшествия"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentMessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Повтор сообщения",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/process": {
+      "post": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Process Incident",
+        "description": "Разобрать историю моделью. Сбой модели — 200 с ``processing = failed`` и причиной; сообщения сохраняются.\nЕсли обязательных сведений достаточно — создаётся одна открытая заявка.",
+        "operationId": "process_incident",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Номер происшествия",
+              "title": "Incident Id"
+            },
+            "description": "Номер происшествия"
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Разобрать заново, даже если всё уже разобрано",
+              "default": false,
+              "title": "Force"
+            },
+            "description": "Разобрать заново, даже если всё уже разобрано"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/fields": {
+      "patch": {
+        "tags": [
+          "incidents"
+        ],
+        "summary": "Update Fields",
+        "description": "Исправить или подтвердить поля (источник — «подтверждено человеком»).",
+        "operationId": "update_fields",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Номер происшествия",
+              "title": "Incident Id"
+            },
+            "description": "Номер происшествия"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentFieldsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено (`not_found`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка проверки (`validation_error`), пути полей в `fields`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка (`internal`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AiCallError": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_configured",
+              "unavailable",
+              "timeout",
+              "invalid_response"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "at"
+        ],
+        "title": "AiCallError",
+        "description": "Ошибка вызова модели — для показа пользователю. Ключ провайдера и тело запроса сюда не попадают."
+      },
+      "AiEstimate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "partial",
+              "rejected",
+              "not_configured",
+              "unavailable",
+              "timeout",
+              "invalid_response"
+            ],
+            "title": "Status"
+          },
+          "status_message": {
+            "type": "string",
+            "title": "Status Message"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Host"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version"
+          },
+          "dataset_version": {
+            "type": "string",
+            "title": "Dataset Version"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/CalcInputs"
+          },
+          "inputs_hash": {
+            "type": "string",
+            "title": "Inputs Hash"
+          },
+          "route_distance_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Route Distance M",
+            "description": "Длина маршрута дрона по геометрии карты (прямой или обход)"
+          },
+          "drone_route": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "detour"
+            ],
+            "title": "Drone Route"
+          },
+          "flight_check": {
+            "$ref": "#/components/schemas/EstimateFlightCheck"
+          },
+          "retrieval": {
+            "$ref": "#/components/schemas/EstimateRetrieval"
+          },
+          "sent_to_provider": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sent To Provider",
+            "description": "Какие данные переданы провайдеру модели"
+          },
+          "model_values": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstimateValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/EstimateValues"
+          },
+          "used_record_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Used Record Ids"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "missing_data": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Data"
+          },
+          "validation_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Validation Issues"
+          },
+          "usable_in_calculation": {
+            "type": "boolean",
+            "title": "Usable In Calculation"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EstimateComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiCallError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "status",
+          "status_message",
+          "model",
+          "provider_host",
+          "prompt_version",
+          "formula_version",
+          "dataset_version",
+          "order_id",
+          "inputs",
+          "inputs_hash",
+          "route_distance_m",
+          "drone_route",
+          "flight_check",
+          "retrieval",
+          "sent_to_provider",
+          "model_values",
+          "estimate",
+          "used_record_ids",
+          "explanation",
+          "limitations",
+          "missing_data",
+          "validation_issues",
+          "usable_in_calculation",
+          "comparison",
+          "error"
+        ],
+        "title": "AiEstimate",
+        "description": "Оценка Qwen по набору модельных сценариев со снимком входа и проверкой ответа на сервере.\n\n``estimate`` — значения, прошедшие проверку (тип, единицы, диапазон использованных записей, ссылки только\nна переданные записи); ``model_values`` — что ответила модель до проверки. Расстояние маршрута считает\nbackend по той же геометрии, что на карте; модель его не меняет."
+      },
+      "AiEstimateCreate": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/CalcInputs"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "Сохранённый расчёт, к которому относится оценка"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "inputs"
+        ],
+        "title": "AiEstimateCreate",
+        "description": "``POST /api/ai/estimates``: оценка Qwen для входов свободного расчёта."
+      },
+      "AiProviderInfo": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Имена незаданных переменных окружения"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "provider_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Host",
+            "description": "Хост API провайдера, которому уходят данные запроса"
+          },
+          "timeout_s": {
+            "type": "number",
+            "title": "Timeout S"
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "json_object",
+              "none"
+            ],
+            "title": "Response Format"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "configured",
+          "missing",
+          "model",
+          "provider_host",
+          "timeout_s",
+          "response_format",
+          "note"
+        ],
+        "title": "AiProviderInfo",
+        "description": "``GET /api/ai/status``: настроена ли модель. Ключ никогда не возвращается — только факт его наличия."
+      },
       "AirRoute": {
         "properties": {
           "origin_id": {
@@ -2933,6 +4069,265 @@
         ],
         "title": "AirWaypoints",
         "description": "Промежуточные точки модельного воздушного маршрута для пары (в обратном направлении — в обратном порядке)."
+      },
+      "AnalyticsPeriod": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "last_days",
+              "dates"
+            ],
+            "title": "Kind"
+          },
+          "from_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "From At"
+          },
+          "to_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "To At"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date",
+            "description": "Дата начала периода по местному времени"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date",
+            "description": "Дата конца периода по местному времени"
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "Длина периода: суток (last_days) или календарных дней (dates)"
+          },
+          "earliest_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Date",
+            "description": "Дата самого раннего рейса до часов сценария; null — рейсов нет"
+          },
+          "clock": {
+            "$ref": "#/components/schemas/Clock"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "from_at",
+          "to_at",
+          "from_date",
+          "to_date",
+          "days",
+          "earliest_date",
+          "clock",
+          "note"
+        ],
+        "title": "AnalyticsPeriod",
+        "description": "Период отчёта: ``[from_at, to_at]`` по дате отправления.\n\n``last_days`` — последние ``days`` суток до часов сценария; ``dates`` — календарные даты ``from_date``…``to_date``\nпо местному времени (+09:00), конец не позже часов сценария."
+      },
+      "AnalyticsReport": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/AnalyticsPeriod"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AnalyticsSummary"
+          },
+          "outcome_chart": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeCount"
+            },
+            "type": "array",
+            "title": "Outcome Chart",
+            "description": "Рейсы периода по итогам — все четыре итога, в том числе нулевые"
+          },
+          "cargo_chart": {
+            "items": {
+              "$ref": "#/components/schemas/CargoCategoryCount"
+            },
+            "type": "array",
+            "title": "Cargo Chart"
+          },
+          "effect": {
+            "$ref": "#/components/schemas/EmergencyEffect"
+          },
+          "flights": {
+            "items": {
+              "$ref": "#/components/schemas/FlightRow"
+            },
+            "type": "array",
+            "title": "Flights",
+            "description": "Рейсы дронов периода, новые сверху"
+          },
+          "later_flights_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Later Flights Count",
+            "description": "Рейсы с отправлением позже часов сценария — в период не входят"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "period",
+          "summary",
+          "outcome_chart",
+          "cargo_chart",
+          "effect",
+          "flights",
+          "later_flights_count"
+        ],
+        "title": "AnalyticsReport",
+        "description": "``GET /api/analytics``: все блоки раздела по одному периоду."
+      },
+      "AnalyticsSummary": {
+        "properties": {
+          "flights_sent": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Sent"
+          },
+          "flights_finished": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Finished"
+          },
+          "flights_in_flight": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights In Flight"
+          },
+          "flights_success": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Success"
+          },
+          "flights_late": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Late"
+          },
+          "flights_failed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Failed"
+          },
+          "flights_delivered": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Delivered",
+            "description": "Успешные + с опозданием"
+          },
+          "flights_delivered_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flights Delivered Share",
+            "description": "flights_delivered / flights_finished"
+          },
+          "orders_delivered": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Orders Delivered"
+          },
+          "orders_on_time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Orders On Time"
+          },
+          "orders_on_time_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders On Time Share"
+          },
+          "returns_finished": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Returns Finished",
+            "description": "Завершённые рейсы — каждый закончился возвратом на базу"
+          },
+          "returns_with_cargo": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Returns With Cargo",
+            "description": "Из них с переданным на базе обратным грузом"
+          },
+          "returns_with_cargo_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returns With Cargo Share"
+          },
+          "delivered_weight_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Delivered Weight Kg",
+            "description": "Все места, переданные получателям в рейсах периода"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "flights_sent",
+          "flights_finished",
+          "flights_in_flight",
+          "flights_success",
+          "flights_late",
+          "flights_failed",
+          "flights_delivered",
+          "flights_delivered_share",
+          "orders_delivered",
+          "orders_on_time",
+          "orders_on_time_share",
+          "returns_finished",
+          "returns_with_cargo",
+          "returns_with_cargo_share",
+          "delivered_weight_kg"
+        ],
+        "title": "AnalyticsSummary",
+        "description": "Сводные показатели. Доли — ``null``, если знаменатель равен нулю (процент не считается)."
       },
       "Anchor": {
         "properties": {
@@ -3188,6 +4583,38 @@
         ],
         "title": "CalculationSummary",
         "description": "Сводка последнего расчёта базового сценария для списка расчётов."
+      },
+      "CargoCategoryCount": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "emergency_part",
+              "planned_part",
+              "consumable",
+              "sample",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "orders_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Orders Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "label",
+          "orders_count"
+        ],
+        "title": "CargoCategoryCount"
       },
       "CargoPreset": {
         "properties": {
@@ -3795,6 +5222,75 @@
         "title": "DroneVs",
         "description": "Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.\n\n``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по\n``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки, ``downtime_saving_rub`` — по потерям\nот простоя. Каждое поле — только при обоих значениях."
       },
+      "EmergencyEffect": {
+        "properties": {
+          "candidates_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Candidates Count",
+            "description": "Аварийные заказы, доставленные дроном за период"
+          },
+          "orders_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Orders Count",
+            "description": "Вошли в сравнение"
+          },
+          "waiting_saved_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Saved S"
+          },
+          "total_saving_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Saving Rub"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FlightEffect"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidates_count",
+          "orders_count",
+          "waiting_saved_s",
+          "total_saving_rub",
+          "items",
+          "missing",
+          "note"
+        ],
+        "title": "EmergencyEffect",
+        "description": "Модельный эффект срочных (аварийных) доставок за период. ``null`` у сумм — сравнивать нечего."
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -3871,6 +5367,530 @@
         "title": "ErrorResponse",
         "description": "Единый формат ошибок API, сообщения по-русски."
       },
+      "EstimateAverages": {
+        "properties": {
+          "cost_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Rub"
+          },
+          "delivery_duration_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Duration S"
+          },
+          "usable_range_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable Range M"
+          },
+          "cost_per_km_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Km Rub"
+          },
+          "records_with_values_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Records With Values Count",
+            "description": "Модельные сценарии с показателями (проходят проверку)"
+          },
+          "team_cost_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Cost Rub",
+            "description": "Средняя стоимость найденных записей набора команды"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cost_rub",
+          "delivery_duration_s",
+          "usable_range_m",
+          "cost_per_km_rub",
+          "records_with_values_count",
+          "team_cost_rub"
+        ],
+        "title": "EstimateAverages",
+        "description": "Средние по найденным записям. ``null`` — ни у одной записи нет значения."
+      },
+      "EstimateComparison": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateComparisonRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "downtime_applies": {
+            "type": "boolean",
+            "title": "Downtime Applies"
+          },
+          "downtime_rate_rub_per_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Rate Rub Per Min"
+          },
+          "recommendation_formula": {
+            "$ref": "#/components/schemas/Recommendation"
+          },
+          "recommendation_with_estimate": {
+            "$ref": "#/components/schemas/Recommendation"
+          },
+          "used_metrics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used Metrics",
+            "description": "Какие показатели взяты из оценки, какие — из формулы"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "downtime_applies",
+          "downtime_rate_rub_per_min",
+          "recommendation_formula",
+          "recommendation_with_estimate",
+          "used_metrics"
+        ],
+        "title": "EstimateComparison",
+        "description": "Сравнение транспорта, где у дрона время и стоимость — из оценки Qwen; простой — по правилу §7.6."
+      },
+      "EstimateComparisonRow": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "drone",
+              "car",
+              "helicopter"
+            ],
+            "title": "Mode"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "formula",
+              "qwen_estimate"
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "delivery_duration_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Duration S"
+          },
+          "cost_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Rub"
+          },
+          "downtime_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Min"
+          },
+          "downtime_loss_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Loss Rub"
+          },
+          "total_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Rub"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "source",
+          "status",
+          "delivery_duration_s",
+          "cost_rub",
+          "downtime_min",
+          "downtime_loss_rub",
+          "total_rub"
+        ],
+        "title": "EstimateComparisonRow",
+        "description": "Строка сравнения транспорта: показатели по формуле или с оценкой Qwen для дрона."
+      },
+      "EstimateFlightCheck": {
+        "properties": {
+          "drone_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Drone Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Findings",
+            "description": "Причины fail / insufficient"
+          },
+          "formula_delivery_duration_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Delivery Duration S"
+          },
+          "formula_cost_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Cost Rub"
+          },
+          "formula_usable_range_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Usable Range M"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drone_id",
+          "status",
+          "findings",
+          "formula_delivery_duration_s",
+          "formula_cost_rub",
+          "formula_usable_range_m",
+          "message"
+        ],
+        "title": "EstimateFlightCheck",
+        "description": "Существующая проверка рейса дрона ядром. Оценка модели её не отменяет."
+      },
+      "EstimateMatch": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Record Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "model_scenario",
+              "team_cost"
+            ],
+            "title": "Kind"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Score",
+            "description": "Расстояние по признакам: меньше — ближе"
+          },
+          "distance_delta_m": {
+            "type": "number",
+            "title": "Distance Delta M"
+          },
+          "weight_delta_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Delta Kg",
+            "description": "null — в записи нет массы (набор команды)"
+          },
+          "same_weather": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same Weather",
+            "description": "null — в записи нет погоды (набор команды)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "kind",
+          "score",
+          "distance_delta_m",
+          "weight_delta_kg",
+          "same_weather"
+        ],
+        "title": "EstimateMatch",
+        "description": "Найденная запись и чем она отличается от текущей заявки."
+      },
+      "EstimateRetrieval": {
+        "properties": {
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features",
+            "description": "Какие признаки использованы для поиска"
+          },
+          "query_distance_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Query Distance M"
+          },
+          "query_weight_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Query Weight Kg"
+          },
+          "query_drone_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Query Drone Id"
+          },
+          "query_weather": {
+            "$ref": "#/components/schemas/Weather"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/EstimateMatch"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/ModelScenarioRecord"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "team_records": {
+            "items": {
+              "$ref": "#/components/schemas/TeamCostRecord"
+            },
+            "type": "array",
+            "title": "Team Records"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          },
+          "averages": {
+            "$ref": "#/components/schemas/EstimateAverages"
+          },
+          "out_of_range": {
+            "type": "boolean",
+            "title": "Out Of Range"
+          },
+          "few_matches": {
+            "type": "boolean",
+            "title": "Few Matches"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "features",
+          "query_distance_m",
+          "query_weight_kg",
+          "query_drone_id",
+          "query_weather",
+          "matches",
+          "records",
+          "team_records",
+          "count",
+          "averages",
+          "out_of_range",
+          "few_matches",
+          "warnings"
+        ],
+        "title": "EstimateRetrieval",
+        "description": "Прозрачный поиск похожих сценариев: признаки, найденные записи, средние, предупреждения о покрытии."
+      },
+      "EstimateValues": {
+        "properties": {
+          "cost_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Rub"
+          },
+          "delivery_duration_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Duration S"
+          },
+          "usable_range_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable Range M"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cost_rub",
+          "delivery_duration_s",
+          "usable_range_m"
+        ],
+        "title": "EstimateValues",
+        "description": "Числовая оценка: метры, секунды, рубли. ``null`` — нет данных или не прошла проверку."
+      },
       "Finding": {
         "properties": {
           "code": {
@@ -3939,6 +5959,841 @@
         ],
         "title": "Finding",
         "description": "Причина или риск. ``message`` — по-русски, с числами; ``data`` — параметры (параметр, значение, предел…)."
+      },
+      "FlightCargo": {
+        "properties": {
+          "request_ref": {
+            "type": "string",
+            "title": "Request Ref"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "forward",
+              "return"
+            ],
+            "title": "Direction"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "part",
+              "consumable",
+              "sample",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "emergency",
+              "urgent",
+              "routine"
+            ],
+            "title": "Priority"
+          },
+          "recipient_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Unit"
+          },
+          "order_units": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Order Units"
+          },
+          "order_weight_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Order Weight Kg"
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deadline At"
+          },
+          "causes_downtime": {
+            "type": "boolean",
+            "title": "Causes Downtime"
+          },
+          "downtime_rate_rub_per_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Rate Rub Per Min"
+          },
+          "units_planned": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Units Planned"
+          },
+          "weight_planned_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Weight Planned Kg"
+          },
+          "planned_delivery_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Delivery At"
+          },
+          "units_delivered": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Units Delivered"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At",
+            "description": "Передача последнего места этого рейса; null — не передано"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "emergency_part",
+              "planned_part",
+              "consumable",
+              "sample",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "delivered_on_time",
+              "delivered_late",
+              "partial",
+              "not_delivered",
+              "in_transit"
+            ],
+            "title": "Outcome"
+          },
+          "late_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late S",
+            "description": "Опоздание последнего переданного места; null — не передано"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_ref",
+          "request_id",
+          "direction",
+          "name",
+          "kind",
+          "priority",
+          "recipient_unit",
+          "order_units",
+          "order_weight_kg",
+          "deadline_at",
+          "causes_downtime",
+          "downtime_rate_rub_per_min",
+          "units_planned",
+          "weight_planned_kg",
+          "planned_delivery_at",
+          "units_delivered",
+          "delivered_at",
+          "category",
+          "outcome",
+          "late_s"
+        ],
+        "title": "FlightCargo",
+        "description": "Груз рейса с итогом: категория диаграммы, итог в рейсе, опоздание к сроку заявки."
+      },
+      "FlightDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "plan_simulation",
+              "synthetic_archive"
+            ],
+            "title": "Source"
+          },
+          "source_label": {
+            "type": "string",
+            "title": "Source Label"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Vehicle Id"
+          },
+          "vehicle_name": {
+            "type": "string",
+            "title": "Vehicle Name"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "origin_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Origin Id"
+          },
+          "origin_name": {
+            "type": "string",
+            "title": "Origin Name"
+          },
+          "destination_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Destination Id"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "forward": {
+            "items": {
+              "$ref": "#/components/schemas/FlightCargo"
+            },
+            "type": "array",
+            "title": "Forward"
+          },
+          "return_cargo": {
+            "items": {
+              "$ref": "#/components/schemas/FlightCargo"
+            },
+            "type": "array",
+            "title": "Return Cargo",
+            "description": "Обратный груз; пусто — не планировался"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "late",
+              "failed",
+              "in_flight"
+            ],
+            "title": "Outcome"
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At",
+            "description": "Фактическая передача прямого груза; null — нет данных"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "link": {
+            "$ref": "#/components/schemas/FlightLink"
+          },
+          "planned_end_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned End At"
+          },
+          "ended_early": {
+            "type": "boolean",
+            "title": "Ended Early"
+          },
+          "end_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Note"
+          },
+          "simulation_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "created",
+                  "running",
+                  "paused",
+                  "completed",
+                  "stopped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Simulation Status"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/FlightEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "route_geometry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineString"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effects": {
+            "items": {
+              "$ref": "#/components/schemas/FlightEffect"
+            },
+            "type": "array",
+            "title": "Effects"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "source",
+          "source_label",
+          "plan_id",
+          "vehicle_id",
+          "vehicle_name",
+          "departure_at",
+          "origin_id",
+          "origin_name",
+          "destination_id",
+          "destination_name",
+          "forward",
+          "return_cargo",
+          "outcome",
+          "outcome_reason",
+          "delivered_at",
+          "ended_at",
+          "link",
+          "planned_end_at",
+          "ended_early",
+          "end_note",
+          "simulation_status",
+          "events",
+          "route_geometry",
+          "effects"
+        ],
+        "title": "FlightDetail",
+        "description": "Подробности рейса: все грузы, плановое и фактическое время, события, линия маршрута, эффект."
+      },
+      "FlightEffect": {
+        "properties": {
+          "request_ref": {
+            "type": "string",
+            "title": "Request Ref"
+          },
+          "included": {
+            "type": "boolean",
+            "title": "Included"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Каких сведений не хватает для сравнения"
+          },
+          "drone_wait_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone Wait S",
+            "description": "Фактическое ожидание детали: старт рейса → передача"
+          },
+          "car_wait_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Car Wait S"
+          },
+          "waiting_saved_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Saved S"
+          },
+          "drone_total_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drone Total Rub",
+            "description": "Перевозка дроном (модель) + простой по фактическому ожиданию"
+          },
+          "car_total_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Car Total Rub"
+          },
+          "total_saving_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Saving Rub",
+            "description": "Автомобиль минус дрон; > 0 — дрон дешевле"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_ref",
+          "included",
+          "missing",
+          "drone_wait_s",
+          "car_wait_s",
+          "waiting_saved_s",
+          "drone_total_rub",
+          "car_total_rub",
+          "total_saving_rub"
+        ],
+        "title": "FlightEffect",
+        "description": "Модельный эффект аварийной доставки рейса по сравнению с автомобилем (§16.5)."
+      },
+      "FlightEvent": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "simulation_started",
+              "simulation_paused",
+              "simulation_resumed",
+              "simulation_restarted",
+              "simulation_stopped",
+              "cycle_started",
+              "phase_started",
+              "forward_delivered",
+              "return_loaded",
+              "return_handed_over",
+              "comm_zone_entered",
+              "comm_zone_exited",
+              "flight_completed",
+              "link_lost",
+              "link_restored",
+              "departure_delayed",
+              "flight_aborted",
+              "returned_to_base",
+              "return_not_loaded"
+            ],
+            "title": "Type"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "maximum": 180.0,
+                    "minimum": -180.0
+                  },
+                  {
+                    "type": "number",
+                    "maximum": 90.0,
+                    "minimum": -90.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "type",
+          "message",
+          "late",
+          "position"
+        ],
+        "title": "FlightEvent",
+        "description": "Событие истории рейса. ``at`` — момент сценария (старт плана + модельное время).\n``late = true`` — событие получено с опозданием (возникло при потерянной связи).\n``position`` — у ``link_lost``: последнее известное положение; иначе ``null``."
+      },
+      "FlightLink": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "online",
+              "lost"
+            ],
+            "title": "State"
+          },
+          "lost_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Lost Count",
+            "description": "Сколько раз связь терялась за рейс"
+          },
+          "last_position": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "maximum": 180.0,
+                    "minimum": -180.0
+                  },
+                  {
+                    "type": "number",
+                    "maximum": 90.0,
+                    "minimum": -90.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Position"
+          },
+          "last_update_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Update At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "lost_count",
+          "last_position",
+          "last_update_at"
+        ],
+        "title": "FlightLink",
+        "description": "Связь в рейсе. При ``lost`` — последнее известное положение и момент последнего обновления, если они есть."
+      },
+      "FlightRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "plan_simulation",
+              "synthetic_archive"
+            ],
+            "title": "Source"
+          },
+          "source_label": {
+            "type": "string",
+            "title": "Source Label"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Vehicle Id"
+          },
+          "vehicle_name": {
+            "type": "string",
+            "title": "Vehicle Name"
+          },
+          "departure_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Departure At"
+          },
+          "origin_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Origin Id"
+          },
+          "origin_name": {
+            "type": "string",
+            "title": "Origin Name"
+          },
+          "destination_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Destination Id"
+          },
+          "destination_name": {
+            "type": "string",
+            "title": "Destination Name"
+          },
+          "forward": {
+            "items": {
+              "$ref": "#/components/schemas/FlightCargo"
+            },
+            "type": "array",
+            "title": "Forward"
+          },
+          "return_cargo": {
+            "items": {
+              "$ref": "#/components/schemas/FlightCargo"
+            },
+            "type": "array",
+            "title": "Return Cargo",
+            "description": "Обратный груз; пусто — не планировался"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "late",
+              "failed",
+              "in_flight"
+            ],
+            "title": "Outcome"
+          },
+          "outcome_reason": {
+            "type": "string",
+            "title": "Outcome Reason"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At",
+            "description": "Фактическая передача прямого груза; null — нет данных"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "link": {
+            "$ref": "#/components/schemas/FlightLink"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "source",
+          "source_label",
+          "plan_id",
+          "vehicle_id",
+          "vehicle_name",
+          "departure_at",
+          "origin_id",
+          "origin_name",
+          "destination_id",
+          "destination_name",
+          "forward",
+          "return_cargo",
+          "outcome",
+          "outcome_reason",
+          "delivered_at",
+          "ended_at",
+          "link"
+        ],
+        "title": "FlightRow",
+        "description": "Строка истории рейсов."
       },
       "ForwardCargo": {
         "properties": {
@@ -4082,6 +6937,1260 @@
           "server_time"
         ],
         "title": "Health"
+      },
+      "IncidentBoolField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentBoolField"
+      },
+      "IncidentCargoKindField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "part",
+                  "consumable",
+                  "sample",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentCargoKindField"
+      },
+      "IncidentCreate": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "operation_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Operation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "operation_id"
+        ],
+        "title": "IncidentCreate",
+        "description": "``POST /api/incidents``: первое сообщение. ``operation_id`` — ключ идемпотентности от клиента."
+      },
+      "IncidentDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "needs_clarification",
+              "converted"
+            ],
+            "title": "Status"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "failed"
+            ],
+            "title": "Processing"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "cargo_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cargo Name"
+          },
+          "missing_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Missing Count"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiCallError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/IncidentFields"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentMissing"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "part_suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Part Suggestions",
+            "description": "Предположения модели о детали — не подтверждены"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "clock": {
+            "$ref": "#/components/schemas/Clock"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/AiProviderInfo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "processing",
+          "title",
+          "site_id",
+          "cargo_name",
+          "missing_count",
+          "request_id",
+          "last_error",
+          "created_at",
+          "updated_at",
+          "fields",
+          "missing",
+          "part_suggestions",
+          "questions",
+          "messages",
+          "request",
+          "model",
+          "clock",
+          "provider"
+        ],
+        "title": "IncidentDetail",
+        "description": "Происшествие: история чата, извлечённые поля, недостающие сведения, связь с заявкой."
+      },
+      "IncidentFields": {
+        "properties": {
+          "what_happened": {
+            "$ref": "#/components/schemas/IncidentTextField"
+          },
+          "site_id": {
+            "$ref": "#/components/schemas/IncidentPointField",
+            "description": "Затронутая площадка — пункт назначения доставки"
+          },
+          "origin_id": {
+            "$ref": "#/components/schemas/IncidentPointField",
+            "description": "Пункт отправления"
+          },
+          "cargo_name": {
+            "$ref": "#/components/schemas/IncidentTextField"
+          },
+          "cargo_kind": {
+            "$ref": "#/components/schemas/IncidentCargoKindField"
+          },
+          "units": {
+            "$ref": "#/components/schemas/IncidentIntField"
+          },
+          "weight_kg": {
+            "$ref": "#/components/schemas/IncidentNumberField"
+          },
+          "divisible": {
+            "$ref": "#/components/schemas/IncidentBoolField"
+          },
+          "ready_at": {
+            "$ref": "#/components/schemas/IncidentTimeField"
+          },
+          "deadline_at": {
+            "$ref": "#/components/schemas/IncidentTimeField"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IncidentPriorityField"
+          },
+          "causes_downtime": {
+            "$ref": "#/components/schemas/IncidentBoolField"
+          },
+          "downtime_rate_rub_per_min": {
+            "$ref": "#/components/schemas/IncidentNumberField"
+          },
+          "return_cargo": {
+            "$ref": "#/components/schemas/IncidentTextField",
+            "description": "Сведения об обратном грузе — справочно, заявку не создают"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "what_happened",
+          "site_id",
+          "origin_id",
+          "cargo_name",
+          "cargo_kind",
+          "units",
+          "weight_kg",
+          "divisible",
+          "ready_at",
+          "deadline_at",
+          "priority",
+          "causes_downtime",
+          "downtime_rate_rub_per_min",
+          "return_cargo"
+        ],
+        "title": "IncidentFields",
+        "description": "Сведения, извлечённые из диалога. У каждого поля — значение, источник и цитата."
+      },
+      "IncidentFieldsPatch": {
+        "properties": {
+          "what_happened": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "What Happened"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "origin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Id"
+          },
+          "cargo_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cargo Name"
+          },
+          "cargo_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "part",
+                  "consumable",
+                  "sample",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cargo Kind"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "divisible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divisible"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "emergency",
+                  "urgent",
+                  "routine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "causes_downtime": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Causes Downtime"
+          },
+          "downtime_rate_rub_per_min": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Downtime Rate Rub Per Min"
+          },
+          "return_cargo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Cargo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "IncidentFieldsPatch",
+        "description": "Исправления человека: переданное поле получает источник «подтверждено человеком». ``null`` — стереть."
+      },
+      "IncidentFieldsUpdate": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/IncidentFieldsPatch"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "fields"
+        ],
+        "title": "IncidentFieldsUpdate",
+        "description": "``PATCH /api/incidents/{id}/fields``."
+      },
+      "IncidentIntField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentIntField"
+      },
+      "IncidentList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IncidentList"
+      },
+      "IncidentMessage": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant",
+              "system"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "operation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "text",
+          "created_at",
+          "operation_id"
+        ],
+        "title": "IncidentMessage"
+      },
+      "IncidentMessageCreate": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "operation_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "title": "Operation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "operation_id"
+        ],
+        "title": "IncidentMessageCreate",
+        "description": "``POST /api/incidents/{id}/messages``: ответ пользователя в том же происшествии."
+      },
+      "IncidentMissing": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "reason"
+        ],
+        "title": "IncidentMissing"
+      },
+      "IncidentNumberField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentNumberField"
+      },
+      "IncidentPointField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentPointField"
+      },
+      "IncidentPriorityField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "emergency",
+                  "urgent",
+                  "routine"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentPriorityField"
+      },
+      "IncidentSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "needs_clarification",
+              "converted"
+            ],
+            "title": "Status"
+          },
+          "processing": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done",
+              "failed"
+            ],
+            "title": "Processing"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "cargo_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cargo Name"
+          },
+          "missing_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Missing Count"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiCallError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "status",
+          "processing",
+          "title",
+          "site_id",
+          "cargo_name",
+          "missing_count",
+          "request_id",
+          "last_error",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "IncidentSummary",
+        "description": "Строка очереди: происшествие, которое ещё требует уточнения (или уже стало заявкой)."
+      },
+      "IncidentTextField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value"
+        ],
+        "title": "IncidentTextField"
+      },
+      "IncidentTimeField": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "user_message",
+                  "model_suggestion",
+                  "human_confirmed",
+                  "derived"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "null — значения нет"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence",
+            "description": "Цитата из сообщения пользователя, на которую опирается значение"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "assumed_date": {
+            "type": "boolean",
+            "title": "Assumed Date",
+            "description": "Дата не названа и принята по часам сценария — проверьте её"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "evidence",
+          "note",
+          "value",
+          "assumed_date"
+        ],
+        "title": "IncidentTimeField"
       },
       "Infrastructure": {
         "properties": {
@@ -4354,6 +8463,130 @@
         ],
         "title": "ManualReturn",
         "description": "Ручной обратный груз плана: поля ``RequestCreate`` без точек — они равны Б и А прямой заявки."
+      },
+      "ModelScenarioRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Synthetic"
+          },
+          "drone": {
+            "$ref": "#/components/schemas/ScenarioDrone"
+          },
+          "route_distance_m": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Route Distance M"
+          },
+          "cargo_weight_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Cargo Weight Kg"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/Weather"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "finding_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finding Codes"
+          },
+          "model_delivery_duration_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Delivery Duration S",
+            "description": "От начала подготовки до передачи груза"
+          },
+          "model_cycle_duration_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Cycle Duration S",
+            "description": "Полный цикл до готовности дрона к новому рейсу"
+          },
+          "model_cost_rub": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Cost Rub"
+          },
+          "model_usable_range_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Usable Range M",
+            "description": "Доступная дальность на одном заряде при условиях сценария"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/ScenarioConditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "provenance",
+          "synthetic",
+          "drone",
+          "route_distance_m",
+          "cargo_weight_kg",
+          "weather",
+          "status",
+          "finding_codes",
+          "model_delivery_duration_s",
+          "model_cycle_duration_s",
+          "model_cost_rub",
+          "model_usable_range_m",
+          "conditions"
+        ],
+        "title": "ModelScenarioRecord",
+        "description": "Модельный сценарий доставки дроном: вход и результат расчётного ядра. Не история фактических полётов.\n\nПоказатели — только при ``status = pass`` (как в ядре); ``model_usable_range_m`` есть всегда, когда\nдальность вычислима (дальность × запас × погодный коэффициент)."
       },
       "OrderCalculateRequest": {
         "properties": {
@@ -4750,6 +8983,50 @@
         "type": "object",
         "title": "OrderUpdate",
         "description": "``PUT /api/orders/{id}``: новое название и/или черновик базового сценария (без пересчёта)."
+      },
+      "OutcomeCount": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "late",
+              "failed",
+              "in_flight"
+            ],
+            "title": "Outcome"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "flights_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flights Count"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "label",
+          "flights_count",
+          "share"
+        ],
+        "title": "OutcomeCount",
+        "description": "Итог рейсов периода для круговой диаграммы. ``share`` — доля от отправленных; ``null``, если рейсов нет."
       },
       "Phase": {
         "properties": {
@@ -6193,6 +10470,19 @@
             "title": "Source Order Id",
             "description": "Расчёт, из которого создана заявка (P1, §15.10)"
           },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id",
+            "description": "Сообщение о происшествии, из которого создана заявка (§17.4); у снимков старых планов — null"
+          },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
           },
@@ -6597,6 +10887,19 @@
             ],
             "title": "Source Order Id",
             "description": "Расчёт, из которого создана заявка (P1, §15.10)"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id",
+            "description": "Сообщение о происшествии, из которого создана заявка (§17.4); у снимков старых планов — null"
           },
           "provenance": {
             "$ref": "#/components/schemas/Provenance"
@@ -7523,6 +11826,142 @@
         "title": "Scenario",
         "description": "Сценарий расчёта: входы + результат.\n\n``inputs`` — текущие входы (у черновика могут быть неполными). Входы, по которым посчитан результат,\nхранятся вместе с ним (``scenarios.result_inputs_json``); ``result_matches_inputs = false`` — входы\nизменены после расчёта, результат устарел."
       },
+      "ScenarioConditions": {
+        "properties": {
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version"
+          },
+          "infrastructure": {
+            "$ref": "#/components/schemas/Infrastructure"
+          },
+          "cargo_units": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Cargo Units"
+          },
+          "ready_after_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Ready After S"
+          },
+          "road_route": {
+            "type": "string",
+            "const": "not_used",
+            "title": "Road Route",
+            "description": "Автомобиль в сценарии не рассчитывается"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "formula_version",
+          "infrastructure",
+          "cargo_units",
+          "ready_after_s",
+          "road_route",
+          "note"
+        ],
+        "title": "ScenarioConditions",
+        "description": "Условия, при которых модельный сценарий посчитан ядром."
+      },
+      "ScenarioDatasetInfo": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "generated_by": {
+            "type": "string",
+            "title": "Generated By"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "records_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Records Count"
+          },
+          "team_records_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Team Records Count"
+          },
+          "drones": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Drones"
+          },
+          "weather_presets": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "favorable",
+                "cautious",
+                "adverse"
+              ]
+            },
+            "type": "array",
+            "title": "Weather Presets"
+          },
+          "distance_min_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Distance Min M"
+          },
+          "distance_max_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Distance Max M"
+          },
+          "weight_min_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Weight Min Kg"
+          },
+          "weight_max_kg": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Weight Max Kg"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "seed",
+          "generated_by",
+          "description",
+          "records_count",
+          "team_records_count",
+          "drones",
+          "weather_presets",
+          "distance_min_m",
+          "distance_max_m",
+          "weight_min_kg",
+          "weight_max_kg",
+          "provenance"
+        ],
+        "title": "ScenarioDatasetInfo",
+        "description": "Сведения о наборе модельных сценариев (``GET /api/ai/dataset``)."
+      },
       "ScenarioDiff": {
         "properties": {
           "a_id": {
@@ -7564,6 +12003,55 @@
         ],
         "title": "ScenarioDiff",
         "description": "Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``: различия текущих входов и разности итогов дрона."
+      },
+      "ScenarioDrone": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "payload_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Payload Kg"
+          },
+          "speed_kmh": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Speed Kmh"
+          },
+          "range_km": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Range Km"
+          },
+          "reserve_factor": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Reserve Factor"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "payload_kg",
+          "speed_kmh",
+          "range_km",
+          "reserve_factor"
+        ],
+        "title": "ScenarioDrone",
+        "description": "Модельные характеристики дрона, по которым посчитан сценарий (копия справочника на момент генерации)."
       },
       "ScenarioParams": {
         "properties": {
@@ -8401,6 +12889,59 @@
         ],
         "title": "Tariffs",
         "description": "Тарифы. ``null`` — тариф отсутствует (стоимость будет «Нет данных»), ``0`` — заданный ноль."
+      },
+      "TeamCostRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id",
+            "description": "team-costs#<номер записи в файле, с 1>"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Synthetic"
+          },
+          "transport_type": {
+            "type": "string",
+            "title": "Transport Type"
+          },
+          "drone_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Drone Id",
+            "description": "Дрон справочника, которому соответствует класс аппарата"
+          },
+          "distance_m": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Distance M"
+          },
+          "cost_rub": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Cost Rub"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "provenance",
+          "synthetic",
+          "transport_type",
+          "drone_id",
+          "distance_m",
+          "cost_rub"
+        ],
+        "title": "TeamCostRecord",
+        "description": "Запись синтетического набора команды (``team_delivery_costs_synthetic.json``) — без изменений, кроме единиц.\n\nВ наборе только вид транспорта, расстояние и стоимость: веса, погоды и длительности нет."
       },
       "Telemetry": {
         "properties": {

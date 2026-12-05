@@ -71,6 +71,30 @@
   --color-sim-tag-ink: var(--sim-tag-ink);
   --color-sim-tag-bg: var(--sim-tag-bg);
   --color-sim-tag-line: var(--sim-tag-line);
+  --color-report-surface: var(--report-surface);
+  --color-report-card: var(--report-card);
+  --color-report-line: var(--report-line);
+  --color-report-sep: var(--report-sep);
+  --color-report-ink: var(--report-ink);
+  --color-report-ink-2: var(--report-ink-2);
+  --color-report-ink-3: var(--report-ink-3);
+  --color-report-accent: var(--report-accent);
+  --color-report-accent-hover: var(--report-accent-hover);
+  --color-report-accent-soft: var(--report-accent-soft);
+  --color-report-accent-line: var(--report-accent-line);
+  --color-report-track: var(--report-track);
+  --color-report-hover: var(--report-hover);
+  --color-report-ok: var(--report-ok);
+  --color-report-ok-bg: var(--report-ok-bg);
+  --color-report-late: var(--report-late);
+  --color-report-late-bg: var(--report-late-bg);
+  --color-report-fail: var(--report-fail);
+  --color-report-fail-bg: var(--report-fail-bg);
+  --color-report-flight: var(--report-flight);
+  --color-report-flight-bg: var(--report-flight-bg);
+  --color-report-sim: var(--report-sim);
+  --color-report-sim-bg: var(--report-sim-bg);
+  --color-report-sim-line: var(--report-sim-line);
 
   --color-mode-drone: var(--mode-drone);
   --color-mode-car: var(--mode-car);
@@ -181,6 +205,63 @@
   &:focus-visible,
   [data-force-focus] & {
     box-shadow: var(--focus-ring);
+  }
+}
+
+/* ── Отчёт «Аналитика полётов» DESIGN §5.5 ─────────────────────────
+ * Фон отчёта — то же стекло, что у шапки (`.glass`). На стекле токены `--report-*` переключаются на светлый текст
+ * и синий для тёмного фона; белые карточки (`.report-paper`) возвращают тёмный текст #252B33 и акцент #2563EB. */
+@layer components {
+  .report-glass {
+    --report-ink: var(--ink);
+    --report-ink-2: var(--ink-2);
+    --report-ink-3: var(--ink-3);
+    --report-line: var(--glass-line);
+    --report-sep: var(--sep);
+    --report-hover: rgba(190, 210, 240, 0.08);
+    --report-accent: var(--blue);
+    --report-accent-hover: var(--blue-hover);
+    --report-accent-soft: var(--blue-soft);
+    --report-accent-line: var(--blue-ring);
+    --report-ok: var(--ok);
+    --report-ok-bg: var(--ok-bg);
+    --report-late: var(--risk);
+    --report-late-bg: var(--risk-bg);
+    --report-fail: var(--fail);
+    --report-fail-bg: var(--fail-bg);
+    --report-flight: var(--blue);
+    --report-flight-bg: var(--blue-soft);
+    --report-sim: var(--risk);
+    --report-sim-bg: var(--risk-bg);
+    --report-sim-line: var(--risk-line);
+    --report-track: var(--track-strong);
+    color-scheme: dark;
+  }
+  .report-paper {
+    --report-ink: var(--paper-ink);
+    --report-ink-2: var(--paper-ink-2);
+    --report-ink-3: var(--paper-ink-3);
+    --report-line: var(--paper-line);
+    --report-sep: var(--paper-sep);
+    --report-hover: var(--paper-hover);
+    --report-accent: var(--paper-accent);
+    --report-accent-hover: var(--paper-accent-hover);
+    --report-accent-soft: var(--paper-accent-soft);
+    --report-accent-line: var(--paper-accent-line);
+    --report-ok: var(--paper-ok);
+    --report-ok-bg: var(--paper-ok-bg);
+    --report-late: var(--paper-late);
+    --report-late-bg: var(--paper-late-bg);
+    --report-fail: var(--paper-fail);
+    --report-fail-bg: var(--paper-fail-bg);
+    --report-flight: var(--paper-flight);
+    --report-flight-bg: var(--paper-flight-bg);
+    --report-sim: var(--paper-sim);
+    --report-sim-bg: var(--paper-sim-bg);
+    --report-sim-line: var(--paper-sim-line);
+    --report-track: var(--paper-track);
+    color-scheme: light;
+    color: var(--report-ink);
   }
 }
 

@@ -679,10 +679,366 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Analytics
+         * @description Сводные показатели, итоги рейсов, диаграмма грузов, модельный эффект и история рейсов дронов за один период
+         *     по дате отправления: последние ``days`` суток до часов сценария или календарные даты ``from``…``to``.
+         */
+        get: operations["get_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/flights/{flight_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Flight
+         * @description Подробности рейса: маршрут, связанные заявки, плановое и фактическое время, итог каждого груза, события.
+         */
+        get: operations["get_flight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ai Status
+         * @description Настроена ли модель: какие переменные не заданы, имя модели, хост провайдера. Ключ не возвращается.
+         */
+        get: operations["get_ai_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/dataset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ai Dataset
+         * @description Сведения о наборе модельных сценариев: как создан, сколько записей, диапазоны.
+         */
+        get: operations["get_ai_dataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Estimate
+         * @description Оценка Qwen по набору для входов свободного расчёта. Ответ модели проверяется на сервере; сбой модели — не
+         *     ошибка HTTP, а оценка со статусом причины и «Нет данных». Результат сохраняется со снимком входа.
+         */
+        post: operations["create_estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/estimates/{estimate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Estimate
+         * @description Сохранённая оценка со своими исходными данными.
+         */
+        get: operations["get_estimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Incidents
+         * @description Происшествия, новые сверху; ``status=needs_clarification`` — те, что ждут уточнения.
+         */
+        get: operations["list_incidents"];
+        put?: never;
+        /**
+         * Create Incident
+         * @description Первое сообщение: сразу сохраняется и появляется в очереди. Модель не вызывается — обработка отдельным
+         *     запросом ``/process``. Повтор с тем же ``operation_id`` — 200 и то же происшествие.
+         */
+        post: operations["create_incident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Incident */
+        get: operations["get_incident"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Message
+         * @description Ответ пользователя в том же происшествии. Повтор с тем же ``operation_id`` — 200 без второго сообщения.
+         */
+        post: operations["add_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/process": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Process Incident
+         * @description Разобрать историю моделью. Сбой модели — 200 с ``processing = failed`` и причиной; сообщения сохраняются.
+         *     Если обязательных сведений достаточно — создаётся одна открытая заявка.
+         */
+        post: operations["process_incident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_id}/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Fields
+         * @description Исправить или подтвердить поля (источник — «подтверждено человеком»).
+         */
+        patch: operations["update_fields"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AiCallError
+         * @description Ошибка вызова модели — для показа пользователю. Ключ провайдера и тело запроса сюда не попадают.
+         */
+        AiCallError: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_configured" | "unavailable" | "timeout" | "invalid_response";
+            /** Message */
+            message: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * AiEstimate
+         * @description Оценка Qwen по набору модельных сценариев со снимком входа и проверкой ответа на сервере.
+         *
+         *     ``estimate`` — значения, прошедшие проверку (тип, единицы, диапазон использованных записей, ссылки только
+         *     на переданные записи); ``model_values`` — что ответила модель до проверки. Расстояние маршрута считает
+         *     backend по той же геометрии, что на карте; модель его не меняет.
+         */
+        AiEstimate: {
+            /** Id */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "partial" | "rejected" | "not_configured" | "unavailable" | "timeout" | "invalid_response";
+            /** Status Message */
+            status_message: string;
+            /** Model */
+            model: string | null;
+            /** Provider Host */
+            provider_host: string | null;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Formula Version */
+            formula_version: string;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Order Id */
+            order_id: string | null;
+            inputs: components["schemas"]["CalcInputs"];
+            /** Inputs Hash */
+            inputs_hash: string;
+            /**
+             * Route Distance M
+             * @description Длина маршрута дрона по геометрии карты (прямой или обход)
+             */
+            route_distance_m: number;
+            /**
+             * Drone Route
+             * @enum {string}
+             */
+            drone_route: "direct" | "detour";
+            flight_check: components["schemas"]["EstimateFlightCheck"];
+            retrieval: components["schemas"]["EstimateRetrieval"];
+            /**
+             * Sent To Provider
+             * @description Какие данные переданы провайдеру модели
+             */
+            sent_to_provider: string[];
+            model_values: components["schemas"]["EstimateValues"] | null;
+            estimate: components["schemas"]["EstimateValues"];
+            /** Used Record Ids */
+            used_record_ids: string[];
+            /** Explanation */
+            explanation: string | null;
+            /** Limitations */
+            limitations: string[];
+            /** Missing Data */
+            missing_data: string[];
+            /** Validation Issues */
+            validation_issues: string[];
+            /** Usable In Calculation */
+            usable_in_calculation: boolean;
+            comparison: components["schemas"]["EstimateComparison"] | null;
+            error: components["schemas"]["AiCallError"] | null;
+        };
+        /**
+         * AiEstimateCreate
+         * @description ``POST /api/ai/estimates``: оценка Qwen для входов свободного расчёта.
+         */
+        AiEstimateCreate: {
+            inputs: components["schemas"]["CalcInputs"];
+            /**
+             * Order Id
+             * @description Сохранённый расчёт, к которому относится оценка
+             */
+            order_id?: string | null;
+        };
+        /**
+         * AiProviderInfo
+         * @description ``GET /api/ai/status``: настроена ли модель. Ключ никогда не возвращается — только факт его наличия.
+         */
+        AiProviderInfo: {
+            /** Configured */
+            configured: boolean;
+            /**
+             * Missing
+             * @description Имена незаданных переменных окружения
+             */
+            missing: string[];
+            /** Model */
+            model: string | null;
+            /**
+             * Provider Host
+             * @description Хост API провайдера, которому уходят данные запроса
+             */
+            provider_host: string | null;
+            /** Timeout S */
+            timeout_s: number;
+            /**
+             * Response Format
+             * @enum {string}
+             */
+            response_format: "json_object" | "none";
+            /** Note */
+            note: string;
+        };
         /**
          * AirRoute
          * @description Модельный воздушный маршрут: линия, не траектория и не разрешение на полёт.
@@ -727,6 +1083,132 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /**
+         * AnalyticsPeriod
+         * @description Период отчёта: ``[from_at, to_at]`` по дате отправления.
+         *
+         *     ``last_days`` — последние ``days`` суток до часов сценария; ``dates`` — календарные даты ``from_date``…``to_date``
+         *     по местному времени (+09:00), конец не позже часов сценария.
+         */
+        AnalyticsPeriod: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "last_days" | "dates";
+            /**
+             * From At
+             * Format: date-time
+             */
+            from_at: string;
+            /**
+             * To At
+             * Format: date-time
+             */
+            to_at: string;
+            /**
+             * From Date
+             * Format: date
+             * @description Дата начала периода по местному времени
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             * @description Дата конца периода по местному времени
+             */
+            to_date: string;
+            /**
+             * Days
+             * @description Длина периода: суток (last_days) или календарных дней (dates)
+             */
+            days: number;
+            /**
+             * Earliest Date
+             * @description Дата самого раннего рейса до часов сценария; null — рейсов нет
+             */
+            earliest_date: string | null;
+            clock: components["schemas"]["Clock"];
+            /** Note */
+            note: string;
+        };
+        /**
+         * AnalyticsReport
+         * @description ``GET /api/analytics``: все блоки раздела по одному периоду.
+         */
+        AnalyticsReport: {
+            period: components["schemas"]["AnalyticsPeriod"];
+            summary: components["schemas"]["AnalyticsSummary"];
+            /**
+             * Outcome Chart
+             * @description Рейсы периода по итогам — все четыре итога, в том числе нулевые
+             */
+            outcome_chart: components["schemas"]["OutcomeCount"][];
+            /** Cargo Chart */
+            cargo_chart: components["schemas"]["CargoCategoryCount"][];
+            effect: components["schemas"]["EmergencyEffect"];
+            /**
+             * Flights
+             * @description Рейсы дронов периода, новые сверху
+             */
+            flights: components["schemas"]["FlightRow"][];
+            /**
+             * Later Flights Count
+             * @description Рейсы с отправлением позже часов сценария — в период не входят
+             */
+            later_flights_count: number;
+        };
+        /**
+         * AnalyticsSummary
+         * @description Сводные показатели. Доли — ``null``, если знаменатель равен нулю (процент не считается).
+         */
+        AnalyticsSummary: {
+            /** Flights Sent */
+            flights_sent: number;
+            /** Flights Finished */
+            flights_finished: number;
+            /** Flights In Flight */
+            flights_in_flight: number;
+            /** Flights Success */
+            flights_success: number;
+            /** Flights Late */
+            flights_late: number;
+            /** Flights Failed */
+            flights_failed: number;
+            /**
+             * Flights Delivered
+             * @description Успешные + с опозданием
+             */
+            flights_delivered: number;
+            /**
+             * Flights Delivered Share
+             * @description flights_delivered / flights_finished
+             */
+            flights_delivered_share: number | null;
+            /** Orders Delivered */
+            orders_delivered: number;
+            /** Orders On Time */
+            orders_on_time: number;
+            /** Orders On Time Share */
+            orders_on_time_share: number | null;
+            /**
+             * Returns Finished
+             * @description Завершённые рейсы — каждый закончился возвратом на базу
+             */
+            returns_finished: number;
+            /**
+             * Returns With Cargo
+             * @description Из них с переданным на базе обратным грузом
+             */
+            returns_with_cargo: number;
+            /** Returns With Cargo Share */
+            returns_with_cargo_share: number | null;
+            /**
+             * Delivered Weight Kg
+             * @description Все места, переданные получателям в рейсах периода
+             */
+            delivered_weight_kg: number;
         };
         /**
          * Anchor
@@ -823,6 +1305,18 @@ export interface components {
             vehicles: components["schemas"]["VehicleBriefs"];
             /** @description Маршрут дрона, по которому посчитан расчёт; null — нет данных (старый снимок) */
             drone_route?: components["schemas"]["DroneRouteRecord"] | null;
+        };
+        /** CargoCategoryCount */
+        CargoCategoryCount: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "emergency_part" | "planned_part" | "consumable" | "sample" | "other";
+            /** Label */
+            label: string;
+            /** Orders Count */
+            orders_count: number;
         };
         /** CargoPreset */
         CargoPreset: {
@@ -1080,6 +1574,32 @@ export interface components {
              */
             downtime_saving_rub: number | null;
         };
+        /**
+         * EmergencyEffect
+         * @description Модельный эффект срочных (аварийных) доставок за период. ``null`` у сумм — сравнивать нечего.
+         */
+        EmergencyEffect: {
+            /**
+             * Candidates Count
+             * @description Аварийные заказы, доставленные дроном за период
+             */
+            candidates_count: number;
+            /**
+             * Orders Count
+             * @description Вошли в сравнение
+             */
+            orders_count: number;
+            /** Waiting Saved S */
+            waiting_saved_s: number | null;
+            /** Total Saving Rub */
+            total_saving_rub: number | null;
+            /** Items */
+            items: components["schemas"]["FlightEffect"][];
+            /** Missing */
+            missing: string[];
+            /** Note */
+            note: string;
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -1110,6 +1630,181 @@ export interface components {
             error: components["schemas"]["ErrorBody"];
         };
         /**
+         * EstimateAverages
+         * @description Средние по найденным записям. ``null`` — ни у одной записи нет значения.
+         */
+        EstimateAverages: {
+            /** Cost Rub */
+            cost_rub: number | null;
+            /** Delivery Duration S */
+            delivery_duration_s: number | null;
+            /** Usable Range M */
+            usable_range_m: number | null;
+            /** Cost Per Km Rub */
+            cost_per_km_rub: number | null;
+            /**
+             * Records With Values Count
+             * @description Модельные сценарии с показателями (проходят проверку)
+             */
+            records_with_values_count: number;
+            /**
+             * Team Cost Rub
+             * @description Средняя стоимость найденных записей набора команды
+             */
+            team_cost_rub: number | null;
+        };
+        /**
+         * EstimateComparison
+         * @description Сравнение транспорта, где у дрона время и стоимость — из оценки Qwen; простой — по правилу §7.6.
+         */
+        EstimateComparison: {
+            /** Rows */
+            rows: components["schemas"]["EstimateComparisonRow"][];
+            /** Downtime Applies */
+            downtime_applies: boolean;
+            /** Downtime Rate Rub Per Min */
+            downtime_rate_rub_per_min: number | null;
+            recommendation_formula: components["schemas"]["Recommendation"];
+            recommendation_with_estimate: components["schemas"]["Recommendation"];
+            /**
+             * Used Metrics
+             * @description Какие показатели взяты из оценки, какие — из формулы
+             */
+            used_metrics: string[];
+        };
+        /**
+         * EstimateComparisonRow
+         * @description Строка сравнения транспорта: показатели по формуле или с оценкой Qwen для дрона.
+         */
+        EstimateComparisonRow: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "drone" | "car" | "helicopter";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "formula" | "qwen_estimate";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "fail" | "insufficient_data";
+            /** Delivery Duration S */
+            delivery_duration_s: number | null;
+            /** Cost Rub */
+            cost_rub: number | null;
+            /** Downtime Min */
+            downtime_min: number | null;
+            /** Downtime Loss Rub */
+            downtime_loss_rub: number | null;
+            /** Total Rub */
+            total_rub: number | null;
+        };
+        /**
+         * EstimateFlightCheck
+         * @description Существующая проверка рейса дрона ядром. Оценка модели её не отменяет.
+         */
+        EstimateFlightCheck: {
+            /** Drone Id */
+            drone_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "fail" | "insufficient_data";
+            /**
+             * Findings
+             * @description Причины fail / insufficient
+             */
+            findings: components["schemas"]["Finding"][];
+            /** Formula Delivery Duration S */
+            formula_delivery_duration_s: number | null;
+            /** Formula Cost Rub */
+            formula_cost_rub: number | null;
+            /** Formula Usable Range M */
+            formula_usable_range_m: number | null;
+            /** Message */
+            message: string;
+        };
+        /**
+         * EstimateMatch
+         * @description Найденная запись и чем она отличается от текущей заявки.
+         */
+        EstimateMatch: {
+            /** Record Id */
+            record_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "model_scenario" | "team_cost";
+            /**
+             * Score
+             * @description Расстояние по признакам: меньше — ближе
+             */
+            score: number;
+            /** Distance Delta M */
+            distance_delta_m: number;
+            /**
+             * Weight Delta Kg
+             * @description null — в записи нет массы (набор команды)
+             */
+            weight_delta_kg: number | null;
+            /**
+             * Same Weather
+             * @description null — в записи нет погоды (набор команды)
+             */
+            same_weather: boolean | null;
+        };
+        /**
+         * EstimateRetrieval
+         * @description Прозрачный поиск похожих сценариев: признаки, найденные записи, средние, предупреждения о покрытии.
+         */
+        EstimateRetrieval: {
+            /**
+             * Features
+             * @description Какие признаки использованы для поиска
+             */
+            features: string[];
+            /** Query Distance M */
+            query_distance_m: number;
+            /** Query Weight Kg */
+            query_weight_kg: number;
+            /** Query Drone Id */
+            query_drone_id: string;
+            query_weather: components["schemas"]["Weather"];
+            /** Matches */
+            matches: components["schemas"]["EstimateMatch"][];
+            /** Records */
+            records: components["schemas"]["ModelScenarioRecord"][];
+            /** Team Records */
+            team_records: components["schemas"]["TeamCostRecord"][];
+            /** Count */
+            count: number;
+            averages: components["schemas"]["EstimateAverages"];
+            /** Out Of Range */
+            out_of_range: boolean;
+            /** Few Matches */
+            few_matches: boolean;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * EstimateValues
+         * @description Числовая оценка: метры, секунды, рубли. ``null`` — нет данных или не прошла проверку.
+         */
+        EstimateValues: {
+            /** Cost Rub */
+            cost_rub: number | null;
+            /** Delivery Duration S */
+            delivery_duration_s: number | null;
+            /** Usable Range M */
+            usable_range_m: number | null;
+        };
+        /**
          * Finding
          * @description Причина или риск. ``message`` — по-русски, с числами; ``data`` — параметры (параметр, значение, предел…).
          */
@@ -1130,6 +1825,293 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * FlightCargo
+         * @description Груз рейса с итогом: категория диаграммы, итог в рейсе, опоздание к сроку заявки.
+         */
+        FlightCargo: {
+            /** Request Ref */
+            request_ref: string;
+            /** Request Id */
+            request_id: number | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "forward" | "return";
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "part" | "consumable" | "sample" | "other";
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "emergency" | "urgent" | "routine";
+            /** Recipient Unit */
+            recipient_unit: string | null;
+            /** Order Units */
+            order_units: number;
+            /** Order Weight Kg */
+            order_weight_kg: number;
+            /**
+             * Deadline At
+             * Format: date-time
+             */
+            deadline_at: string;
+            /** Causes Downtime */
+            causes_downtime: boolean;
+            /** Downtime Rate Rub Per Min */
+            downtime_rate_rub_per_min: number | null;
+            /** Units Planned */
+            units_planned: number;
+            /** Weight Planned Kg */
+            weight_planned_kg: number;
+            /** Planned Delivery At */
+            planned_delivery_at: string | null;
+            /** Units Delivered */
+            units_delivered: number;
+            /**
+             * Delivered At
+             * @description Передача последнего места этого рейса; null — не передано
+             */
+            delivered_at: string | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "emergency_part" | "planned_part" | "consumable" | "sample" | "other";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "delivered_on_time" | "delivered_late" | "partial" | "not_delivered" | "in_transit";
+            /**
+             * Late S
+             * @description Опоздание последнего переданного места; null — не передано
+             */
+            late_s: number | null;
+        };
+        /**
+         * FlightDetail
+         * @description Подробности рейса: все грузы, плановое и фактическое время, события, линия маршрута, эффект.
+         */
+        FlightDetail: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "plan_simulation" | "synthetic_archive";
+            /** Source Label */
+            source_label: string;
+            /** Plan Id */
+            plan_id: number | null;
+            /** Vehicle Id */
+            vehicle_id: string;
+            /** Vehicle Name */
+            vehicle_name: string;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /** Origin Id */
+            origin_id: string;
+            /** Origin Name */
+            origin_name: string;
+            /** Destination Id */
+            destination_id: string;
+            /** Destination Name */
+            destination_name: string;
+            /** Forward */
+            forward: components["schemas"]["FlightCargo"][];
+            /**
+             * Return Cargo
+             * @description Обратный груз; пусто — не планировался
+             */
+            return_cargo: components["schemas"]["FlightCargo"][];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "success" | "late" | "failed" | "in_flight";
+            /** Outcome Reason */
+            outcome_reason: string;
+            /**
+             * Delivered At
+             * @description Фактическая передача прямого груза; null — нет данных
+             */
+            delivered_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            link: components["schemas"]["FlightLink"];
+            /** Planned End At */
+            planned_end_at: string | null;
+            /** Ended Early */
+            ended_early: boolean;
+            /** End Note */
+            end_note: string | null;
+            /** Simulation Status */
+            simulation_status: ("created" | "running" | "paused" | "completed" | "stopped") | null;
+            /** Events */
+            events: components["schemas"]["FlightEvent"][];
+            route_geometry: components["schemas"]["LineString"] | null;
+            /** Effects */
+            effects: components["schemas"]["FlightEffect"][];
+        };
+        /**
+         * FlightEffect
+         * @description Модельный эффект аварийной доставки рейса по сравнению с автомобилем (§16.5).
+         */
+        FlightEffect: {
+            /** Request Ref */
+            request_ref: string;
+            /** Included */
+            included: boolean;
+            /**
+             * Missing
+             * @description Каких сведений не хватает для сравнения
+             */
+            missing: string[];
+            /**
+             * Drone Wait S
+             * @description Фактическое ожидание детали: старт рейса → передача
+             */
+            drone_wait_s: number | null;
+            /** Car Wait S */
+            car_wait_s: number | null;
+            /** Waiting Saved S */
+            waiting_saved_s: number | null;
+            /**
+             * Drone Total Rub
+             * @description Перевозка дроном (модель) + простой по фактическому ожиданию
+             */
+            drone_total_rub: number | null;
+            /** Car Total Rub */
+            car_total_rub: number | null;
+            /**
+             * Total Saving Rub
+             * @description Автомобиль минус дрон; > 0 — дрон дешевле
+             */
+            total_saving_rub: number | null;
+        };
+        /**
+         * FlightEvent
+         * @description Событие истории рейса. ``at`` — момент сценария (старт плана + модельное время).
+         *     ``late = true`` — событие получено с опозданием (возникло при потерянной связи).
+         *     ``position`` — у ``link_lost``: последнее известное положение; иначе ``null``.
+         */
+        FlightEvent: {
+            /** Seq */
+            seq: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "simulation_started" | "simulation_paused" | "simulation_resumed" | "simulation_restarted" | "simulation_stopped" | "cycle_started" | "phase_started" | "forward_delivered" | "return_loaded" | "return_handed_over" | "comm_zone_entered" | "comm_zone_exited" | "flight_completed" | "link_lost" | "link_restored" | "departure_delayed" | "flight_aborted" | "returned_to_base" | "return_not_loaded";
+            /** Message */
+            message: string;
+            /** Late */
+            late: boolean;
+            /** Position */
+            position: [
+                number,
+                number
+            ] | null;
+        };
+        /**
+         * FlightLink
+         * @description Связь в рейсе. При ``lost`` — последнее известное положение и момент последнего обновления, если они есть.
+         */
+        FlightLink: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "online" | "lost";
+            /**
+             * Lost Count
+             * @description Сколько раз связь терялась за рейс
+             */
+            lost_count: number;
+            /** Last Position */
+            last_position: [
+                number,
+                number
+            ] | null;
+            /** Last Update At */
+            last_update_at: string | null;
+        };
+        /**
+         * FlightRow
+         * @description Строка истории рейсов.
+         */
+        FlightRow: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "plan_simulation" | "synthetic_archive";
+            /** Source Label */
+            source_label: string;
+            /** Plan Id */
+            plan_id: number | null;
+            /** Vehicle Id */
+            vehicle_id: string;
+            /** Vehicle Name */
+            vehicle_name: string;
+            /**
+             * Departure At
+             * Format: date-time
+             */
+            departure_at: string;
+            /** Origin Id */
+            origin_id: string;
+            /** Origin Name */
+            origin_name: string;
+            /** Destination Id */
+            destination_id: string;
+            /** Destination Name */
+            destination_name: string;
+            /** Forward */
+            forward: components["schemas"]["FlightCargo"][];
+            /**
+             * Return Cargo
+             * @description Обратный груз; пусто — не планировался
+             */
+            return_cargo: components["schemas"]["FlightCargo"][];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "success" | "late" | "failed" | "in_flight";
+            /** Outcome Reason */
+            outcome_reason: string;
+            /**
+             * Delivered At
+             * @description Фактическая передача прямого груза; null — нет данных
+             */
+            delivered_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            link: components["schemas"]["FlightLink"];
         };
         /**
          * ForwardCargo
@@ -1178,6 +2160,365 @@ export interface components {
              * Format: date-time
              */
             server_time: string;
+        };
+        /** IncidentBoolField */
+        IncidentBoolField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: boolean | null;
+        };
+        /** IncidentCargoKindField */
+        IncidentCargoKindField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: ("part" | "consumable" | "sample" | "other") | null;
+        };
+        /**
+         * IncidentCreate
+         * @description ``POST /api/incidents``: первое сообщение. ``operation_id`` — ключ идемпотентности от клиента.
+         */
+        IncidentCreate: {
+            /** Message */
+            message: string;
+            /** Operation Id */
+            operation_id: string;
+        };
+        /**
+         * IncidentDetail
+         * @description Происшествие: история чата, извлечённые поля, недостающие сведения, связь с заявкой.
+         */
+        IncidentDetail: {
+            /** Id */
+            id: number;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_clarification" | "converted";
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "pending" | "done" | "failed";
+            /** Title */
+            title: string;
+            /** Site Id */
+            site_id: string | null;
+            /** Cargo Name */
+            cargo_name: string | null;
+            /** Missing Count */
+            missing_count: number;
+            /** Request Id */
+            request_id: number | null;
+            last_error: components["schemas"]["AiCallError"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            fields: components["schemas"]["IncidentFields"];
+            /** Missing */
+            missing: components["schemas"]["IncidentMissing"][];
+            /**
+             * Part Suggestions
+             * @description Предположения модели о детали — не подтверждены
+             */
+            part_suggestions: string[];
+            /** Questions */
+            questions: string[];
+            /** Messages */
+            messages: components["schemas"]["IncidentMessage"][];
+            request: components["schemas"]["RequestRow"] | null;
+            /** Model */
+            model: string | null;
+            clock: components["schemas"]["Clock"];
+            provider: components["schemas"]["AiProviderInfo"];
+        };
+        /**
+         * IncidentFields
+         * @description Сведения, извлечённые из диалога. У каждого поля — значение, источник и цитата.
+         */
+        IncidentFields: {
+            what_happened: components["schemas"]["IncidentTextField"];
+            /** @description Затронутая площадка — пункт назначения доставки */
+            site_id: components["schemas"]["IncidentPointField"];
+            /** @description Пункт отправления */
+            origin_id: components["schemas"]["IncidentPointField"];
+            cargo_name: components["schemas"]["IncidentTextField"];
+            cargo_kind: components["schemas"]["IncidentCargoKindField"];
+            units: components["schemas"]["IncidentIntField"];
+            weight_kg: components["schemas"]["IncidentNumberField"];
+            divisible: components["schemas"]["IncidentBoolField"];
+            ready_at: components["schemas"]["IncidentTimeField"];
+            deadline_at: components["schemas"]["IncidentTimeField"];
+            priority: components["schemas"]["IncidentPriorityField"];
+            causes_downtime: components["schemas"]["IncidentBoolField"];
+            downtime_rate_rub_per_min: components["schemas"]["IncidentNumberField"];
+            /** @description Сведения об обратном грузе — справочно, заявку не создают */
+            return_cargo: components["schemas"]["IncidentTextField"];
+        };
+        /**
+         * IncidentFieldsPatch
+         * @description Исправления человека: переданное поле получает источник «подтверждено человеком». ``null`` — стереть.
+         */
+        IncidentFieldsPatch: {
+            /** What Happened */
+            what_happened?: string | null;
+            /** Site Id */
+            site_id?: string | null;
+            /** Origin Id */
+            origin_id?: string | null;
+            /** Cargo Name */
+            cargo_name?: string | null;
+            /** Cargo Kind */
+            cargo_kind?: ("part" | "consumable" | "sample" | "other") | null;
+            /** Units */
+            units?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+            /** Divisible */
+            divisible?: boolean | null;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Deadline At */
+            deadline_at?: string | null;
+            /** Priority */
+            priority?: ("emergency" | "urgent" | "routine") | null;
+            /** Causes Downtime */
+            causes_downtime?: boolean | null;
+            /** Downtime Rate Rub Per Min */
+            downtime_rate_rub_per_min?: number | null;
+            /** Return Cargo */
+            return_cargo?: string | null;
+        };
+        /**
+         * IncidentFieldsUpdate
+         * @description ``PATCH /api/incidents/{id}/fields``.
+         */
+        IncidentFieldsUpdate: {
+            /** Expected Version */
+            expected_version: number;
+            fields: components["schemas"]["IncidentFieldsPatch"];
+        };
+        /** IncidentIntField */
+        IncidentIntField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: number | null;
+        };
+        /** IncidentList */
+        IncidentList: {
+            /** Items */
+            items: components["schemas"]["IncidentSummary"][];
+        };
+        /** IncidentMessage */
+        IncidentMessage: {
+            /** Id */
+            id: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant" | "system";
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Operation Id */
+            operation_id: string | null;
+        };
+        /**
+         * IncidentMessageCreate
+         * @description ``POST /api/incidents/{id}/messages``: ответ пользователя в том же происшествии.
+         */
+        IncidentMessageCreate: {
+            /** Message */
+            message: string;
+            /** Operation Id */
+            operation_id: string;
+        };
+        /** IncidentMissing */
+        IncidentMissing: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+        };
+        /** IncidentNumberField */
+        IncidentNumberField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: number | null;
+        };
+        /** IncidentPointField */
+        IncidentPointField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: string | null;
+        };
+        /** IncidentPriorityField */
+        IncidentPriorityField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: ("emergency" | "urgent" | "routine") | null;
+        };
+        /**
+         * IncidentSummary
+         * @description Строка очереди: происшествие, которое ещё требует уточнения (или уже стало заявкой).
+         */
+        IncidentSummary: {
+            /** Id */
+            id: number;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_clarification" | "converted";
+            /**
+             * Processing
+             * @enum {string}
+             */
+            processing: "pending" | "done" | "failed";
+            /** Title */
+            title: string;
+            /** Site Id */
+            site_id: string | null;
+            /** Cargo Name */
+            cargo_name: string | null;
+            /** Missing Count */
+            missing_count: number;
+            /** Request Id */
+            request_id: number | null;
+            last_error: components["schemas"]["AiCallError"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** IncidentTextField */
+        IncidentTextField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: string | null;
+        };
+        /** IncidentTimeField */
+        IncidentTimeField: {
+            /**
+             * Source
+             * @description null — значения нет
+             */
+            source: ("user_message" | "model_suggestion" | "human_confirmed" | "derived") | null;
+            /**
+             * Evidence
+             * @description Цитата из сообщения пользователя, на которую опирается значение
+             */
+            evidence: string | null;
+            /** Note */
+            note: string | null;
+            /** Value */
+            value: string | null;
+            /**
+             * Assumed Date
+             * @description Дата не названа и принята по часам сценария — проверьте её
+             */
+            assumed_date: boolean;
         };
         /** Infrastructure */
         Infrastructure: {
@@ -1306,6 +2647,54 @@ export interface components {
             downtime_rate_rub_per_min: number | null;
         };
         /**
+         * ModelScenarioRecord
+         * @description Модельный сценарий доставки дроном: вход и результат расчётного ядра. Не история фактических полётов.
+         *
+         *     Показатели — только при ``status = pass`` (как в ядре); ``model_usable_range_m`` есть всегда, когда
+         *     дальность вычислима (дальность × запас × погодный коэффициент).
+         */
+        ModelScenarioRecord: {
+            /** Id */
+            id: string;
+            provenance: components["schemas"]["Provenance"];
+            /**
+             * Synthetic
+             * @constant
+             */
+            synthetic: true;
+            drone: components["schemas"]["ScenarioDrone"];
+            /** Route Distance M */
+            route_distance_m: number;
+            /** Cargo Weight Kg */
+            cargo_weight_kg: number;
+            weather: components["schemas"]["Weather"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pass" | "fail" | "insufficient_data";
+            /** Finding Codes */
+            finding_codes: string[];
+            /**
+             * Model Delivery Duration S
+             * @description От начала подготовки до передачи груза
+             */
+            model_delivery_duration_s: number | null;
+            /**
+             * Model Cycle Duration S
+             * @description Полный цикл до готовности дрона к новому рейсу
+             */
+            model_cycle_duration_s: number | null;
+            /** Model Cost Rub */
+            model_cost_rub: number | null;
+            /**
+             * Model Usable Range M
+             * @description Доступная дальность на одном заряде при условиях сценария
+             */
+            model_usable_range_m: number | null;
+            conditions: components["schemas"]["ScenarioConditions"];
+        };
+        /**
          * OrderCalculateRequest
          * @description ``POST /api/orders/{id}/calculate``. ``inputs`` — заменить входы базового сценария и рассчитать;
          *     ``null`` — рассчитать сохранённый черновик (422, если он неполный).
@@ -1431,6 +2820,23 @@ export interface components {
             /** Title */
             title?: string | null;
             draft?: components["schemas"]["OrderDraft"] | null;
+        };
+        /**
+         * OutcomeCount
+         * @description Итог рейсов периода для круговой диаграммы. ``share`` — доля от отправленных; ``null``, если рейсов нет.
+         */
+        OutcomeCount: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "success" | "late" | "failed" | "in_flight";
+            /** Label */
+            label: string;
+            /** Flights Count */
+            flights_count: number;
+            /** Share */
+            share: number | null;
         };
         /**
          * Phase
@@ -1972,6 +3378,11 @@ export interface components {
              * @description Расчёт, из которого создана заявка (P1, §15.10)
              */
             source_order_id: string | null;
+            /**
+             * Incident Id
+             * @description Сообщение о происшествии, из которого создана заявка (§17.4); у снимков старых планов — null
+             */
+            incident_id?: number | null;
             provenance: components["schemas"]["Provenance"];
             /**
              * Updated At
@@ -2139,6 +3550,11 @@ export interface components {
              * @description Расчёт, из которого создана заявка (P1, §15.10)
              */
             source_order_id: string | null;
+            /**
+             * Incident Id
+             * @description Сообщение о происшествии, из которого создана заявка (§17.4); у снимков старых планов — null
+             */
+            incident_id?: number | null;
             provenance: components["schemas"]["Provenance"];
             /**
              * Updated At
@@ -2453,6 +3869,58 @@ export interface components {
             updated_at: string;
         };
         /**
+         * ScenarioConditions
+         * @description Условия, при которых модельный сценарий посчитан ядром.
+         */
+        ScenarioConditions: {
+            /** Formula Version */
+            formula_version: string;
+            infrastructure: components["schemas"]["Infrastructure"];
+            /** Cargo Units */
+            cargo_units: number;
+            /** Ready After S */
+            ready_after_s: number;
+            /**
+             * Road Route
+             * @description Автомобиль в сценарии не рассчитывается
+             * @constant
+             */
+            road_route: "not_used";
+            /** Note */
+            note: string;
+        };
+        /**
+         * ScenarioDatasetInfo
+         * @description Сведения о наборе модельных сценариев (``GET /api/ai/dataset``).
+         */
+        ScenarioDatasetInfo: {
+            /** Version */
+            version: string;
+            /** Seed */
+            seed: number;
+            /** Generated By */
+            generated_by: string;
+            /** Description */
+            description: string;
+            /** Records Count */
+            records_count: number;
+            /** Team Records Count */
+            team_records_count: number;
+            /** Drones */
+            drones: string[];
+            /** Weather Presets */
+            weather_presets: ("favorable" | "cautious" | "adverse")[];
+            /** Distance Min M */
+            distance_min_m: number;
+            /** Distance Max M */
+            distance_max_m: number;
+            /** Weight Min Kg */
+            weight_min_kg: number;
+            /** Weight Max Kg */
+            weight_max_kg: number;
+            provenance: components["schemas"]["Provenance"];
+        };
+        /**
          * ScenarioDiff
          * @description Ответ ``GET /api/orders/{id}/scenarios/diff?a&b``: различия текущих входов и разности итогов дрона.
          */
@@ -2466,6 +3934,24 @@ export interface components {
             /** Count */
             count: number;
             results: components["schemas"]["ScenarioResultsDiff"];
+        };
+        /**
+         * ScenarioDrone
+         * @description Модельные характеристики дрона, по которым посчитан сценарий (копия справочника на момент генерации).
+         */
+        ScenarioDrone: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Payload Kg */
+            payload_kg: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            /** Range Km */
+            range_km: number;
+            /** Reserve Factor */
+            reserve_factor: number;
         };
         /**
          * ScenarioParams
@@ -2802,6 +4288,36 @@ export interface components {
              * @description ₽ за час цикла
              */
             per_hour_rub: number | null;
+        };
+        /**
+         * TeamCostRecord
+         * @description Запись синтетического набора команды (``team_delivery_costs_synthetic.json``) — без изменений, кроме единиц.
+         *
+         *     В наборе только вид транспорта, расстояние и стоимость: веса, погоды и длительности нет.
+         */
+        TeamCostRecord: {
+            /**
+             * Id
+             * @description team-costs#<номер записи в файле, с 1>
+             */
+            id: string;
+            provenance: components["schemas"]["Provenance"];
+            /**
+             * Synthetic
+             * @constant
+             */
+            synthetic: true;
+            /** Transport Type */
+            transport_type: string;
+            /**
+             * Drone Id
+             * @description Дрон справочника, которому соответствует класс аппарата
+             */
+            drone_id: string;
+            /** Distance M */
+            distance_m: number;
+            /** Cost Rub */
+            cost_rub: number;
         };
         /**
          * Telemetry
@@ -5143,6 +6659,570 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequestQueue"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_analytics: {
+        parameters: {
+            query?: {
+                /** @description Длина периода в сутках до часов сценария */
+                days?: number;
+                /** @description Дата начала (местная, +09:00); вместе с to заменяет days */
+                from?: string | null;
+                /** @description Дата конца включительно; позже часов сценария — обрезается */
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReport"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_flight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description id рейса: archive-NN или plan-N */
+                flight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlightDetail"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_ai_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiProviderInfo"];
+                };
+            };
+        };
+    };
+    get_ai_dataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioDatasetInfo"];
+                };
+            };
+        };
+    };
+    create_estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiEstimateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiEstimate"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                estimate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiEstimate"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_incidents: {
+        parameters: {
+            query?: {
+                status?: ("needs_clarification" | "converted") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentList"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_incident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentCreate"];
+            };
+        };
+        responses: {
+            /** @description Повтор: то же происшествие */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_incident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Номер происшествия */
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Номер происшествия */
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Повтор сообщения */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    process_incident: {
+        parameters: {
+            query?: {
+                /** @description Разобрать заново, даже если всё уже разобрано */
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Номер происшествия */
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Внутренняя ошибка (`internal`) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_fields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Номер происшествия */
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentFieldsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetail"];
+                };
+            };
+            /** @description Не найдено (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Конфликт (`conflict`; для заявок и планов — `version_conflict`, `request_unavailable`, `stale_preview`, `idempotency_conflict`, `lateness_not_accepted`, `plan_not_confirmable`, `plan_already_started`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ошибка проверки (`validation_error`), пути полей в `fields` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Внутренняя ошибка (`internal`) */

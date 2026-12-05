@@ -1,0 +1,533 @@
+/**
+ * Чат сообщения о происшествии — правая панель очереди (`/incidents/new`, `/incidents/:id`; ARCHITECTURE §17.5).
+ *
+ * - Первое сообщение сразу сохраняется в очереди со статусом «Требует уточнения» (до ответа модели).
+ * - Затем сообщение разбирает Qwen; сбой модели показан с причиной, сообщение остаётся, разбор можно повторить.
+ * - Извлечённые сведения — с источником: из сообщения, предположение Qwen, подтверждено человеком, по правилу.
+ *   Человек может исправить любое поле — оно становится «подтверждено».
+ * - Когда обязательных сведений достаточно, сервер сам создаёт одну открытую заявку; здесь — её номер и переход
+ *   к плану рейса. Неполное происшествие в план не попадает: заявки ещё нет.
+ */
+import { Send, Siren, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useIsMutating, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
+import { isApiError } from '@/api/client'
+import type { Point } from '@/api/queries'
+import { useAiStatus } from '@/features/ai/api'
+import { CARGO_KIND_TEXT } from '@/features/requests/display'
+import { cn } from '@/shared/lib/cn'
+import { formatAt, formatAtDate } from '@/shared/lib/format'
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Field,
+  IconButton,
+  NumberField,
+  PanelBody,
+  PanelFooter,
+  PanelHeader,
+  PRIORITY_TEXT,
+  Select,
+  Skeleton,
+  TextButton,
+  TextField,
+  toast,
+  Tooltip,
+} from '@/shared/ui'
+import {
+  incidentKeys,
+  newOperationId,
+  useAddIncidentMessage,
+  useCreateIncident,
+  useIncident,
+  useProcessIncident,
+  useUpdateIncidentFields,
+  type IncidentDetail,
+} from './api'
+import {
+  buildPatch,
+  FIELD_LABEL,
+  FIELD_ORDER,
+  fieldValueText,
+  formFromFields,
+  SOURCE_HINT,
+  SOURCE_TEXT,
+  type IncidentForm,
+} from './display'
+
+export interface IncidentPanelProps {
+  /** `null` — новое сообщение. */
+  incidentId: number | null
+  points: readonly Point[] | undefined
+  onClose: () => void
+}
+
+/** Отправка с ключом идемпотентности: повтор того же текста после ошибки идёт с тем же ключом. */
+function useOperation() {
+  const last = useRef<{ text: string; id: string } | null>(null)
+  return {
+    for(text: string): string {
+      if (last.current?.text !== text) last.current = { text, id: newOperationId() }
+      return last.current.id
+    },
+    done() {
+      last.current = null
+    },
+  }
+}
+
+export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProps) {
+  const navigate = useNavigate()
+  const titleId = useId()
+  const client = useQueryClient()
+  const query = useIncident(incidentId)
+  const ai = useAiStatus()
+  const create = useCreateIncident()
+  const append = useAddIncidentMessage()
+  const process = useProcessIncident()
+  const processing = useIsMutating({ mutationKey: incidentKeys.process }) > 0
+  const op = useOperation()
+  const [text, setText] = useState('')
+  const [editing, setEditing] = useState(false)
+  const detail = incidentId === null ? null : (query.data ?? null)
+
+  // Сообщение сохранено, но ещё не разобрано (перезагрузка во время разбора) — разбираем.
+  const autoProcessed = useRef<number | null>(null)
+  useEffect(() => {
+    if (!detail || detail.processing !== 'pending' || process.isPending) return
+    if (autoProcessed.current === detail.id || client.isMutating({ mutationKey: incidentKeys.process }) > 0) return
+    autoProcessed.current = detail.id
+    process.mutate(detail.id)
+  }, [detail, process, client])
+
+  function send(event?: FormEvent) {
+    event?.preventDefault()
+    const message = text.trim()
+    if (!message || create.isPending || append.isPending) return
+    const operation_id = op.for(message)
+    const onSaved = (saved: IncidentDetail) => {
+      op.done()
+      setText('')
+      autoProcessed.current = saved.id
+      if (incidentId !== saved.id) navigate(`/incidents/${saved.id}`, { replace: incidentId === null })
+      process.mutate(saved.id, {
+        onSuccess: (after) => {
+          if (after.request && !saved.request) toast({ title: `Создана заявка № ${after.request.id}`, tone: 'ok' })
+        },
+      })
+    }
+    if (incidentId === null) create.mutate({ message, operation_id }, { onSuccess: onSaved })
+    else append.mutate({ id: incidentId, message, operation_id }, { onSuccess: onSaved })
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send()
+  }
+
+  const closeButton = (
+    <IconButton label="Закрыть, к сводке очереди" onClick={onClose} className="-mt-1 -mr-1">
+      <X aria-hidden className="size-5" />
+    </IconButton>
+  )
+  const sendError = create.error ?? append.error
+  const sending = create.isPending || append.isPending
+  const provider = ai.data
+
+  if (incidentId !== null && !detail) {
+    const notFound = isApiError(query.error) && query.error.code === 'not_found'
+    return (
+      <PanelBody>
+        <PanelHeader eyebrow="Сообщение о происшествии" title={`Происшествие № ${incidentId}`} aside={closeButton} />
+        {query.isPending ? (
+          <div className="grid gap-2" aria-busy>
+            <Skeleton className="h-20" rounded="card" />
+            <Skeleton className="h-40" rounded="card" />
+          </div>
+        ) : (
+          <EmptyState icon={<Siren aria-hidden className="size-5" />} title={notFound ? 'Происшествие не найдено' : 'Не удалось загрузить'}>
+            {isApiError(query.error) ? query.error.message : null}
+          </EmptyState>
+        )}
+      </PanelBody>
+    )
+  }
+
+  return (
+    <>
+      <PanelBody aria-labelledby={titleId}>
+        <PanelHeader
+          titleId={titleId}
+          eyebrow="Сообщение о происшествии"
+          title={detail ? `Происшествие № ${detail.id}` : 'Новое сообщение'}
+          aside={closeButton}
+        />
+
+        <p className="text-[12px] leading-4 text-ink-3">
+          {provider?.configured ? (
+            <>
+              Сообщения разбирает модель Qwen: текст переписки, список точек и часы сценария отправляются API-провайдеру{' '}
+              <b className="font-semibold text-ink-2">{provider.provider_host}</b> ({provider.model}).
+            </>
+          ) : provider ? (
+            <>Модель не настроена ({provider.missing.join(', ')}). Сообщение сохранится в очереди, сведения можно заполнить вручную.</>
+          ) : (
+            'Сообщение сохранится в очереди со статусом «Требует уточнения» сразу после отправки.'
+          )}
+        </p>
+
+        {detail ? <StatusBlock detail={detail} onRetry={() => process.mutate(detail.id)} retrying={processing} /> : null}
+        {process.isError ? (
+          <Banner tone="fail" role="alert" title="Разбор не запущен">
+            <span className="grid justify-items-start gap-2">
+              {isApiError(process.error) ? process.error.message : 'Нет связи с сервером'}. Сообщение сохранено.
+              <Button size="m" onClick={() => detail && process.mutate(detail.id)}>
+                Повторить
+              </Button>
+            </span>
+          </Banner>
+        ) : null}
+
+        {detail ? <Messages detail={detail} processing={processing} /> : <NewHint />}
+
+        {detail ? (
+          editing ? (
+            <FieldsEditor detail={detail} points={points} onDone={() => setEditing(false)} />
+          ) : (
+            <FieldsView detail={detail} points={points} onEdit={() => setEditing(true)} />
+          )
+        ) : null}
+      </PanelBody>
+
+      <PanelFooter className="border-t border-sep">
+        <form onSubmit={send} className="grid gap-2">
+          <label className="grid gap-1">
+            <span className="type-label">
+              {detail ? (detail.status === 'converted' ? 'Дополнить (заявка уже создана и не изменится)' : 'Ответ или уточнение') : 'Что случилось'}
+            </span>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+              rows={3}
+              maxLength={2000}
+              placeholder={detail ? 'Например: 2 места, 18 кг, с базы' : 'Например: на Северной встал насос, нужна муфта к 14:00'}
+              className="min-h-[72px] w-full resize-y rounded-field border border-field-line bg-field px-[11px] py-2 text-[14px] leading-5 text-ink outline-none placeholder:text-ink-4 focus:border-blue focus:shadow-[0_0_0_3px_var(--blue-ring)]"
+            />
+          </label>
+          {sendError ? (
+            <p role="alert" className="text-[12px] leading-4 font-[550] text-fail">
+              {isApiError(sendError) ? sendError.message : 'Не удалось отправить'}. Текст остался в поле — отправьте ещё раз.
+            </p>
+          ) : null}
+          <Button type="submit" variant="primary" block loading={sending} disabled={!text.trim()} icon={<Send aria-hidden className="size-4" />}>
+            Отправить
+          </Button>
+          <p className="text-center text-[11px] leading-4 text-ink-3">Ctrl + Enter — отправить</p>
+        </form>
+      </PanelFooter>
+    </>
+  )
+}
+
+function NewHint() {
+  return (
+    <Card className="gap-1.5">
+      <h3 className="type-section text-ink">Опишите происшествие своими словами</h3>
+      <p className="text-[13px] leading-[18px] text-ink-2">
+        Что сломалось, где, какая деталь или груз нужны, откуда, вес и число мест, к какому времени, есть ли простой.
+        Чего не хватает — модель спросит. Сообщение попадёт в очередь сразу.
+      </p>
+    </Card>
+  )
+}
+
+function StatusBlock({ detail, onRetry, retrying }: { detail: IncidentDetail; onRetry: () => void; retrying: boolean }) {
+  const navigate = useNavigate()
+  if (detail.request) {
+    const requestId = detail.request.id
+    return (
+      <Banner tone="ok" role="status" title={`Создана открытая заявка № ${requestId}`}>
+        <span className="grid gap-2">
+          Сведения из чата перенесены в заявку. Новые сообщения в этом чате её не меняют.
+          <span className="flex flex-wrap gap-2">
+            <Button variant="primary" size="m" onClick={() => navigate(`/requests/${requestId}/plan`)}>
+              Спланировать рейс
+            </Button>
+            <Button size="m" onClick={() => navigate(`/requests/${requestId}`)}>
+              Открыть заявку
+            </Button>
+          </span>
+        </span>
+      </Banner>
+    )
+  }
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip tone="risk">Требует уточнения</Chip>
+        <span className="text-[12px] leading-4 text-ink-3">
+          {detail.missing_count ? `не хватает сведений: ${detail.missing_count}` : 'сведений достаточно'} · в план не попадёт, пока нет заявки
+        </span>
+      </div>
+      {detail.processing === 'failed' && detail.last_error ? (
+        <Banner tone="fail" role="alert" title="Модель не разобрала сообщение">
+          <span className="grid justify-items-start gap-2">
+            {detail.last_error.message} Сообщение сохранено; сведения можно заполнить вручную.
+            <Button size="m" onClick={onRetry} loading={retrying}>
+              Повторить разбор
+            </Button>
+          </span>
+        </Banner>
+      ) : null}
+      {detail.processing === 'pending' && !retrying ? (
+        <Banner tone="info" role="status">
+          <span className="grid justify-items-start gap-2">
+            Сообщение сохранено и ждёт разбора моделью.
+            <Button size="m" onClick={onRetry}>
+              Разобрать
+            </Button>
+          </span>
+        </Banner>
+      ) : null}
+    </div>
+  )
+}
+
+function Messages({ detail, processing }: { detail: IncidentDetail; processing: boolean }) {
+  const endRef = useRef<HTMLLIElement>(null)
+  const count = detail.messages.length
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [count, processing])
+  return (
+    <section aria-label="Переписка" className="grid gap-1.5">
+      <ol aria-live="polite" className="grid gap-1.5">
+        {detail.messages.map((m) => (
+          <li
+            key={m.id}
+            className={cn(
+              'grid max-w-[92%] gap-0.5 rounded-[12px] px-3 py-2 text-[13px] leading-[18px]',
+              m.role === 'user' && 'justify-self-end bg-blue-soft text-ink',
+              m.role === 'assistant' && 'justify-self-start border border-sep bg-glass-strong text-ink',
+              m.role === 'system' && 'justify-self-center bg-track text-[12px] text-ink-2',
+            )}
+          >
+            <span className="text-[11px] leading-4 text-ink-3">
+              {m.role === 'user' ? 'Вы' : m.role === 'assistant' ? 'Qwen' : 'Pilot'} ·{' '}
+              <time dateTime={m.created_at} title="Когда отправлено (настенные часы, UTC+9); часы сценария стоят">
+                {formatAt(m.created_at)}
+              </time>
+            </span>
+            <span className="whitespace-pre-line">{m.text}</span>
+          </li>
+        ))}
+        {processing ? (
+          <li className="justify-self-start rounded-[12px] border border-sep px-3 py-2 text-[12px] leading-4 text-ink-3" aria-busy>
+            Qwen разбирает сообщение…
+          </li>
+        ) : null}
+        <li ref={endRef} aria-hidden className="h-0" />
+      </ol>
+    </section>
+  )
+}
+
+const SOURCE_TONE: Record<string, string> = {
+  user_message: 'border-solid border-ink-3 text-ink-2',
+  model_suggestion: 'border-dashed border-risk text-risk',
+  human_confirmed: 'border-solid border-ok text-ok',
+  derived: 'border-dotted border-ink-3 text-ink-3',
+}
+
+function FieldsView({ detail, points, onEdit }: { detail: IncidentDetail; points: readonly Point[] | undefined; onEdit: () => void }) {
+  const assumed = (['ready_at', 'deadline_at'] as const).filter((k) => detail.fields[k].assumed_date && detail.fields[k].value)
+  const missing = new Set(detail.missing.map((m) => m.field))
+  return (
+    <Card as="section" aria-label="Извлечённые сведения" className="gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="type-section text-ink">Сведения</h3>
+        {detail.status === 'needs_clarification' ? (
+          <TextButton onClick={onEdit}>Исправить</TextButton>
+        ) : null}
+      </div>
+      {assumed.map((k) => (
+        <Banner key={k} tone="risk" role="status" title={`${FIELD_LABEL[k]}: дата принята по часам сценария`}>
+          {detail.fields[k].note ?? `Дата не названа — принята ${formatAtDate(detail.fields[k].value)}. Проверьте её.`} Исправить —
+          кнопкой «Исправить».
+        </Banner>
+      ))}
+      <dl className="grid gap-1">
+        {FIELD_ORDER.map((key) => {
+          const f = detail.fields[key]
+          const value = fieldValueText(detail.fields, key, points)
+          return (
+            <div key={key} className="grid grid-cols-[minmax(0,40%)_1fr] items-start gap-2 border-t border-sep pt-1 first:border-t-0 first:pt-0">
+              <dt className={cn('text-[12px] leading-4 text-ink-3', missing.has(key) && 'font-semibold text-fail')}>{FIELD_LABEL[key]}</dt>
+              <dd className="grid justify-items-start gap-0.5">
+                <span className={cn('text-[13px] leading-[18px]', f.value === null ? 'text-ink-3' : 'text-ink')}>{value}</span>
+                {f.source ? (
+                  <Tooltip content={SOURCE_HINT[f.source]}>
+                    <span className={cn('rounded-pill border px-1.5 text-[11px] leading-4', SOURCE_TONE[f.source])} tabIndex={0}>
+                      {SOURCE_TEXT[f.source]}
+                    </span>
+                  </Tooltip>
+                ) : null}
+                {f.evidence ? <span className="text-[11px] leading-4 text-ink-3">«{f.evidence}»</span> : null}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+      {detail.missing.length ? (
+        <div className="grid gap-1 border-t border-sep pt-2">
+          <h4 className="type-label">Не хватает для заявки</h4>
+          <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-4 text-ink-2">
+            {detail.missing.map((m) => (
+              <li key={m.field}>
+                <b className="font-semibold">{m.label}</b> — {m.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {detail.part_suggestions.length ? (
+        <div className="grid gap-1 border-t border-sep pt-2">
+          <h4 className="type-label">Возможные детали — предположение Qwen, не подтверждено</h4>
+          <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-4 text-ink-2">
+            {detail.part_suggestions.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </Card>
+  )
+}
+
+const YES_NO = [
+  { value: 'yes', label: 'Да' },
+  { value: 'no', label: 'Нет' },
+] as const
+
+function FieldsEditor({ detail, points, onDone }: { detail: IncidentDetail; points: readonly Point[] | undefined; onDone: () => void }) {
+  const update = useUpdateIncidentFields()
+  const [form, setForm] = useState<IncidentForm>(() => formFromFields(detail.fields))
+  const [errors, setErrors] = useState<Partial<Record<keyof IncidentForm, string>>>({})
+  const set = <K extends keyof IncidentForm>(k: K, v: IncidentForm[K]) => setForm((f) => ({ ...f, [k]: v }))
+  const pointOptions = (points ?? []).map((p) => ({ value: p.id, label: p.name }))
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    const built = buildPatch(form, detail.fields, detail.clock.utc_offset_min)
+    if (!built.ok) {
+      setErrors(built.errors)
+      return
+    }
+    setErrors({})
+    if (!Object.keys(built.patch).length) {
+      onDone()
+      return
+    }
+    update.mutate(
+      { id: detail.id, expectedVersion: detail.version, fields: built.patch },
+      {
+        onSuccess: (after) => {
+          onDone()
+          if (after.request) toast({ title: `Создана заявка № ${after.request.id}`, tone: 'ok' })
+          else toast({ title: 'Сведения подтверждены' })
+        },
+      },
+    )
+  }
+
+  const conflict = isApiError(update.error) && update.error.code === 'version_conflict'
+  return (
+    <Card as="form" onSubmit={submit} aria-label="Исправление сведений" className="gap-2.5">
+      <h3 className="type-section text-ink">Исправить сведения</h3>
+      <p className="text-[12px] leading-4 text-ink-3">
+        Изменённые поля получат отметку «Подтверждено». Время — по часам сценария ({detail.clock.utc_offset_min === 540 ? 'UTC+9' : 'смещение сценария'}).
+      </p>
+      <Field label={FIELD_LABEL.what_happened}>
+        <TextField value={form.what_happened} onChange={(e) => set('what_happened', e.target.value)} />
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={FIELD_LABEL.site_id}>
+          <Select options={pointOptions} value={form.site_id || undefined} onValueChange={(v) => set('site_id', v)} placeholder="Не выбрано" />
+        </Field>
+        <Field label={FIELD_LABEL.origin_id}>
+          <Select options={pointOptions} value={form.origin_id || undefined} onValueChange={(v) => set('origin_id', v)} placeholder="Не выбрано" />
+        </Field>
+      </div>
+      <Field label={FIELD_LABEL.cargo_name}>
+        <TextField value={form.cargo_name} maxLength={120} onChange={(e) => set('cargo_name', e.target.value)} />
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={FIELD_LABEL.cargo_kind}>
+          <Select
+            options={Object.entries(CARGO_KIND_TEXT).map(([value, label]) => ({ value, label }))}
+            value={form.cargo_kind || undefined}
+            onValueChange={(v) => set('cargo_kind', v)}
+            placeholder="Не выбрано"
+          />
+        </Field>
+        <Field label={FIELD_LABEL.priority}>
+          <Select
+            options={Object.entries(PRIORITY_TEXT).map(([value, label]) => ({ value, label }))}
+            value={form.priority || undefined}
+            onValueChange={(v) => set('priority', v)}
+            placeholder="Не выбрано"
+          />
+        </Field>
+        <Field label={FIELD_LABEL.units} error={errors.units}>
+          <NumberField unit="мест" value={form.units} onChange={(e) => set('units', e.target.value)} />
+        </Field>
+        <Field label={FIELD_LABEL.weight_kg} error={errors.weight_kg}>
+          <NumberField unit="кг" value={form.weight_kg} onChange={(e) => set('weight_kg', e.target.value)} />
+        </Field>
+        <Field label={FIELD_LABEL.divisible}>
+          <Select options={YES_NO} value={form.divisible || undefined} onValueChange={(v) => set('divisible', v)} placeholder="Не выбрано" />
+        </Field>
+        <Field label={FIELD_LABEL.causes_downtime}>
+          <Select options={YES_NO} value={form.causes_downtime || undefined} onValueChange={(v) => set('causes_downtime', v)} placeholder="Не выбрано" />
+        </Field>
+      </div>
+      <Field label={FIELD_LABEL.downtime_rate_rub_per_min} error={errors.downtime_rate_rub_per_min}>
+        <NumberField unit="₽ за минуту" value={form.downtime_rate_rub_per_min} onChange={(e) => set('downtime_rate_rub_per_min', e.target.value)} />
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={`${FIELD_LABEL.ready_at}: дата`}>
+          <TextField placeholder="ГГГГ-ММ-ДД" value={form.ready_date} onChange={(e) => set('ready_date', e.target.value)} />
+        </Field>
+        <Field label="время" error={errors.ready_time}>
+          <TextField placeholder="ЧЧ:ММ" value={form.ready_time} onChange={(e) => set('ready_time', e.target.value)} />
+        </Field>
+        <Field label={`${FIELD_LABEL.deadline_at}: дата`}>
+          <TextField placeholder="ГГГГ-ММ-ДД" value={form.deadline_date} onChange={(e) => set('deadline_date', e.target.value)} />
+        </Field>
+        <Field label="время" error={errors.deadline_time}>
+          <TextField placeholder="ЧЧ:ММ" value={form.deadline_time} onChange={(e) => set('deadline_time', e.target.value)} />
+        </Field>
+      </div>
+      <Field label={FIELD_LABEL.return_cargo} hint="Справочно — обратную заявку не создаёт">
+        <TextField value={form.return_cargo} onChange={(e) => set('return_cargo', e.target.value)} />
+      </Field>
+      {update.isError ? (
+        <p role="alert" className="text-[12px] leading-4 font-[550] text-fail">
+          {conflict ? 'Сведения изменились, пока вы редактировали. Закройте форму и проверьте ещё раз.' : isApiError(update.error) ? update.error.message : 'Не удалось сохранить'}
+        </p>
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="submit" variant="primary" loading={update.isPending}>
+          Подтвердить
+        </Button>
+        <Button type="button" onClick={onDone}>
+          Отмена
+        </Button>
+      </div>
+    </Card>
+  )
+}

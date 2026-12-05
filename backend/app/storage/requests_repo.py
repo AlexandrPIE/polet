@@ -7,7 +7,7 @@
 
 from datetime import datetime
 import sqlite3
-from typing import Any
+from typing import Any, Literal
 
 from app.domain.models import (
     Provenance,
@@ -19,9 +19,10 @@ from app.domain.models import (
 )
 
 _SELECT = """
-SELECT r.*, pr.plan_id AS plan_id, pr.direction AS plan_direction
+SELECT r.*, pr.plan_id AS plan_id, pr.direction AS plan_direction, i.id AS incident_id
 FROM requests r
 LEFT JOIN plan_requests pr ON pr.request_id = r.id AND pr.active = 1
+LEFT JOIN incidents i ON i.request_id = r.id
 """
 
 _PROVENANCE: dict[str, Provenance] = {
@@ -31,6 +32,13 @@ _PROVENANCE: dict[str, Provenance] = {
         note="Синтетическая демонстрационная заявка; площадки, груз, время и ставки условные",
     ),
     "user_input": Provenance(kind="user_input", note="Заявка введена оператором"),
+    "incident_chat": Provenance(
+        kind="user_input",
+        note=(
+            "Заявка создана из сообщения о происшествии: обязательные поля взяты из слов пользователя "
+            "или подтверждены человеком; вид груза и приоритет могли быть предложены моделью"
+        ),
+    ),
 }
 
 
@@ -68,6 +76,7 @@ def _row_to_request(row: sqlite3.Row) -> Request:
         plan_direction=row["plan_direction"],
         linked_forward_request_id=row["linked_forward_request_id"],
         source_order_id=row["source_order_id"],
+        incident_id=row["incident_id"],
         provenance=provenance_for(row["provenance_kind"]),
         updated_at=datetime.fromisoformat(row["updated_at"]),
     )
@@ -115,7 +124,7 @@ def insert(
     *,
     created_at: datetime,
     updated_at: datetime,
-    provenance_kind: ProvenanceKind,
+    provenance_kind: ProvenanceKind | Literal["incident_chat"],
     state: RequestState = "open",
     request_id: int | None = None,
     seed_key: str | None = None,
@@ -168,7 +177,9 @@ def list_by_source_order(conn: sqlite3.Connection, order_id: str) -> list[Reques
 
 
 def delete_all(conn: sqlite3.Connection) -> None:
-    """Удалить все заявки (сброс демо, §15.11). Связи с планами должны быть удалены раньше."""
+    """Удалить все заявки (сброс демо, §15.11) и сообщения о происшествии — они записи той же очереди.
+    Связи с планами должны быть удалены раньше."""
+    conn.execute("DELETE FROM incidents")
     conn.execute("UPDATE requests SET linked_forward_request_id = NULL")
     conn.execute("DELETE FROM requests")
 

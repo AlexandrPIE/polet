@@ -193,6 +193,11 @@ function Loaded({
               План № {r.plan_id}
             </Link>
           ) : null}
+          {r.incident_id ? (
+            <Link to={`/incidents/${r.incident_id}`} className="text-[12px] font-semibold text-blue underline-offset-2 focus-ring hover:underline">
+              Из сообщения о происшествии № {r.incident_id}
+            </Link>
+          ) : null}
         </div>
 
         {problem ? (

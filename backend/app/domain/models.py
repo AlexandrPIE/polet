@@ -1323,6 +1323,10 @@ class Request(StrictModel):
     plan_direction: CargoDirection | None
     linked_forward_request_id: IntId | None = Field(description="Ручная обратная заявка: прямая заявка её плана")
     source_order_id: Id | None = Field(description="Расчёт, из которого создана заявка (P1, §15.10)")
+    incident_id: IntId | None = Field(
+        default=None,
+        description="Сообщение о происшествии, из которого создана заявка (§17.4); у снимков старых планов — null",
+    )
     provenance: Provenance
     updated_at: ScenarioDateTime
 
@@ -1715,3 +1719,670 @@ class ErrorResponse(StrictModel):
     """Единый формат ошибок API, сообщения по-русски."""
 
     error: ErrorBody
+
+
+# ---------------------------------------------------------------------------
+# Аналитика полётов (ARCHITECTURE §16)
+# ---------------------------------------------------------------------------
+
+FlightSource = Literal["plan_simulation", "synthetic_archive"]
+"""Откуда рейс: симуляция подтверждённого плана или синтетический демо-архив. Оба — симуляция, не реальный полёт."""
+FlightOutcome = Literal["success", "late", "failed", "in_flight"]
+"""Успешный · С опозданием · Неуспешный · В пути (§16.2)."""
+CargoOutcome = Literal["delivered_on_time", "delivered_late", "partial", "not_delivered", "in_transit"]
+"""Итог груза в рейсе: доставлен в срок, с опозданием, частично, не доставлен, ещё в пути."""
+AnalyticsCargoCategory = Literal["emergency_part", "planned_part", "consumable", "sample", "other"]
+"""Категории диаграммы (§16.3): аварийные детали, плановые запчасти, расходники, пробы, другие грузы."""
+FlightEventType = Literal[
+    "simulation_started",
+    "simulation_paused",
+    "simulation_resumed",
+    "simulation_restarted",
+    "simulation_stopped",
+    "cycle_started",
+    "phase_started",
+    "forward_delivered",
+    "return_loaded",
+    "return_handed_over",
+    "comm_zone_entered",
+    "comm_zone_exited",
+    "flight_completed",
+    "link_lost",
+    "link_restored",
+    # только у записей демо-архива
+    "departure_delayed",  # вылет задержан (погода), всё дальнейшее сдвинуто
+    "flight_aborted",  # рейс прерван, транспорт возвращается на базу
+    "returned_to_base",  # возврат на базу после прерывания
+    "return_not_loaded",  # обратный груз не передан на площадке
+]
+
+
+class FlightEvent(StrictModel):
+    """Событие истории рейса. ``at`` — момент сценария (старт плана + модельное время).
+    ``late = true`` — событие получено с опозданием (возникло при потерянной связи).
+    ``position`` — у ``link_lost``: последнее известное положение; иначе ``null``."""
+
+    seq: int = Field(ge=1)
+    at: ScenarioDateTime
+    type: FlightEventType
+    message: str
+    late: bool
+    position: LonLat | None
+
+
+class FlightLink(StrictModel):
+    """Связь в рейсе. При ``lost`` — последнее известное положение и момент последнего обновления, если они есть."""
+
+    state: LinkState
+    lost_count: int = Field(ge=0, description="Сколько раз связь терялась за рейс")
+    last_position: LonLat | None
+    last_update_at: ScenarioDateTime | None
+
+
+class CarComparison(StrictModel):
+    """Модельное сравнение с автомобилем при тех же заявке и условиях: один вызов ядра, снимок на момент плана.
+
+    ``*_delivery_s`` — от старта рейса до передачи последнего места прямого груза. ``null`` — нет данных.
+    """
+
+    drone_status: VehicleStatus
+    car_status: VehicleStatus
+    car_reasons: list[str] = Field(description="Причины, по которым автомобиль не проходит проверку модели")
+    drone_planned_delivery_s: NonNegative | None
+    drone_cost_rub: float | None = Field(description="Модельная стоимость перевозки дроном")
+    car_delivery_s: NonNegative | None
+    car_cost_rub: float | None
+    car_downtime_loss_rub: NonNegative | None
+    car_total_with_downtime_rub: float | None
+    downtime_applies: bool
+    downtime_rate_rub_per_min: NonNegative | None
+
+
+class FlightCargoRecord(StrictModel):
+    """Груз заявки в рейсе: что было запланировано в этом рейсе и что фактически передано получателю.
+
+    ``order_units``, ``order_weight_kg`` — весь заказ (заявка); в рейсе может ехать его часть. ``request_id`` —
+    заявка очереди (рейсы планов); у демо-архива ``null``, номер — в ``request_ref``.
+    """
+
+    request_ref: str
+    request_id: IntId | None
+    direction: CargoDirection
+    name: str
+    kind: CargoKind
+    priority: RequestPriority
+    recipient_unit: str | None
+    order_units: int = Field(ge=1)
+    order_weight_kg: Positive
+    deadline_at: ScenarioDateTime
+    causes_downtime: bool
+    downtime_rate_rub_per_min: NonNegative | None
+    units_planned: int = Field(ge=1)
+    weight_planned_kg: Positive
+    planned_delivery_at: ScenarioDateTime | None
+    units_delivered: int = Field(ge=0)
+    delivered_at: ScenarioDateTime | None = Field(description="Передача последнего места этого рейса; null — не передано")
+
+
+class FlightRecord(StrictModel):
+    """Сохранённые факты рейса: даты, точки, грузы с заявками, события, связь, снимок сравнения с автомобилем.
+
+    Итоговый статус из этих фактов выводит ``domain/analytics.py``; у демо-архива он ещё и записан в ``stored_outcome``
+    и сверяется тестами. ``ended_at = null`` — рейс не завершён.
+    """
+
+    id: Id
+    code: str
+    source: FlightSource
+    plan_id: IntId | None
+    vehicle_id: Id
+    departure_at: ScenarioDateTime
+    origin_id: Id
+    destination_id: Id
+    cargo: list[FlightCargoRecord]
+    planned_end_at: ScenarioDateTime | None
+    ended_at: ScenarioDateTime | None
+    ended_early: bool
+    end_note: str | None
+    simulation_status: SimulationRunStatus | None
+    link: FlightLink
+    events: list[FlightEvent]
+    route_geometry: LineString | None
+    car_comparison: CarComparison | None
+    stored_outcome: FlightOutcome | None = Field(description="Итог, записанный при создании записи архива")
+
+
+class FlightCargo(FlightCargoRecord):
+    """Груз рейса с итогом: категория диаграммы, итог в рейсе, опоздание к сроку заявки."""
+
+    category: AnalyticsCargoCategory
+    outcome: CargoOutcome
+    late_s: NonNegative | None = Field(description="Опоздание последнего переданного места; null — не передано")
+
+
+class FlightRow(StrictModel):
+    """Строка истории рейсов."""
+
+    id: Id
+    code: str
+    source: FlightSource
+    source_label: str
+    plan_id: IntId | None
+    vehicle_id: Id
+    vehicle_name: str
+    departure_at: ScenarioDateTime
+    origin_id: Id
+    origin_name: str
+    destination_id: Id
+    destination_name: str
+    forward: list[FlightCargo]
+    return_cargo: list[FlightCargo] = Field(description="Обратный груз; пусто — не планировался")
+    outcome: FlightOutcome
+    outcome_reason: str
+    delivered_at: ScenarioDateTime | None = Field(description="Фактическая передача прямого груза; null — нет данных")
+    ended_at: ScenarioDateTime | None
+    link: FlightLink
+
+
+class FlightEffect(StrictModel):
+    """Модельный эффект аварийной доставки рейса по сравнению с автомобилем (§16.5)."""
+
+    request_ref: str
+    included: bool
+    missing: list[str] = Field(description="Каких сведений не хватает для сравнения")
+    drone_wait_s: NonNegative | None = Field(description="Фактическое ожидание детали: старт рейса → передача")
+    car_wait_s: NonNegative | None
+    waiting_saved_s: float | None
+    drone_total_rub: float | None = Field(description="Перевозка дроном (модель) + простой по фактическому ожиданию")
+    car_total_rub: float | None
+    total_saving_rub: float | None = Field(description="Автомобиль минус дрон; > 0 — дрон дешевле")
+
+
+class FlightDetail(FlightRow):
+    """Подробности рейса: все грузы, плановое и фактическое время, события, линия маршрута, эффект."""
+
+    planned_end_at: ScenarioDateTime | None
+    ended_early: bool
+    end_note: str | None
+    simulation_status: SimulationRunStatus | None
+    events: list[FlightEvent]
+    route_geometry: LineString | None
+    effects: list[FlightEffect]
+
+
+AnalyticsPeriodKind = Literal["last_days", "dates"]
+
+
+class AnalyticsPeriod(StrictModel):
+    """Период отчёта: ``[from_at, to_at]`` по дате отправления.
+
+    ``last_days`` — последние ``days`` суток до часов сценария; ``dates`` — календарные даты ``from_date``…``to_date``
+    по местному времени (+09:00), конец не позже часов сценария.
+    """
+
+    kind: AnalyticsPeriodKind
+    from_at: ScenarioDateTime
+    to_at: ScenarioDateTime
+    from_date: date = Field(description="Дата начала периода по местному времени")
+    to_date: date = Field(description="Дата конца периода по местному времени")
+    days: int = Field(ge=1, description="Длина периода: суток (last_days) или календарных дней (dates)")
+    earliest_date: date | None = Field(description="Дата самого раннего рейса до часов сценария; null — рейсов нет")
+    clock: Clock
+    note: str
+
+
+class AnalyticsSummary(StrictModel):
+    """Сводные показатели. Доли — ``null``, если знаменатель равен нулю (процент не считается)."""
+
+    flights_sent: int = Field(ge=0)
+    flights_finished: int = Field(ge=0)
+    flights_in_flight: int = Field(ge=0)
+    flights_success: int = Field(ge=0)
+    flights_late: int = Field(ge=0)
+    flights_failed: int = Field(ge=0)
+    flights_delivered: int = Field(ge=0, description="Успешные + с опозданием")
+    flights_delivered_share: Fraction | None = Field(description="flights_delivered / flights_finished")
+    orders_delivered: int = Field(ge=0)
+    orders_on_time: int = Field(ge=0)
+    orders_on_time_share: Fraction | None
+    returns_finished: int = Field(ge=0, description="Завершённые рейсы — каждый закончился возвратом на базу")
+    returns_with_cargo: int = Field(ge=0, description="Из них с переданным на базе обратным грузом")
+    returns_with_cargo_share: Fraction | None
+    delivered_weight_kg: NonNegative = Field(description="Все места, переданные получателям в рейсах периода")
+
+
+class OutcomeCount(StrictModel):
+    """Итог рейсов периода для круговой диаграммы. ``share`` — доля от отправленных; ``null``, если рейсов нет."""
+
+    outcome: FlightOutcome
+    label: str
+    flights_count: int = Field(ge=0)
+    share: float | None
+
+
+class CargoCategoryCount(StrictModel):
+    category: AnalyticsCargoCategory
+    label: str
+    orders_count: int = Field(ge=0)
+
+
+class EmergencyEffect(StrictModel):
+    """Модельный эффект срочных (аварийных) доставок за период. ``null`` у сумм — сравнивать нечего."""
+
+    candidates_count: int = Field(ge=0, description="Аварийные заказы, доставленные дроном за период")
+    orders_count: int = Field(ge=0, description="Вошли в сравнение")
+    waiting_saved_s: float | None
+    total_saving_rub: float | None
+    items: list[FlightEffect]
+    missing: list[str]
+    note: str
+
+
+class AnalyticsReport(StrictModel):
+    """``GET /api/analytics``: все блоки раздела по одному периоду."""
+
+    period: AnalyticsPeriod
+    summary: AnalyticsSummary
+    outcome_chart: list[OutcomeCount] = Field(description="Рейсы периода по итогам — все четыре итога, в том числе нулевые")
+    cargo_chart: list[CargoCategoryCount]
+    effect: EmergencyEffect
+    flights: list[FlightRow] = Field(description="Рейсы дронов периода, новые сверху")
+    later_flights_count: int = Field(ge=0, description="Рейсы с отправлением позже часов сценария — в период не входят")
+
+
+# ---------------------------------------------------------------------------
+# Помощник Qwen: модельные сценарии, оценка по набору, сообщения о происшествии (ARCHITECTURE §17)
+# ---------------------------------------------------------------------------
+
+AiCallStatus = Literal["not_configured", "unavailable", "timeout", "invalid_response"]
+"""Почему вызов модели не дал результата: нет настроек или ключа · сервис недоступен · истекло время · некорректный ответ."""
+
+
+class AiCallError(StrictModel):
+    """Ошибка вызова модели — для показа пользователю. Ключ провайдера и тело запроса сюда не попадают."""
+
+    status: AiCallStatus
+    message: str
+    at: datetime
+
+
+class AiProviderInfo(StrictModel):
+    """``GET /api/ai/status``: настроена ли модель. Ключ никогда не возвращается — только факт его наличия."""
+
+    configured: bool
+    missing: list[str] = Field(description="Имена незаданных переменных окружения")
+    model: str | None
+    provider_host: str | None = Field(description="Хост API провайдера, которому уходят данные запроса")
+    timeout_s: float
+    response_format: Literal["json_object", "none"]
+    note: str
+
+
+class ScenarioDrone(StrictModel):
+    """Модельные характеристики дрона, по которым посчитан сценарий (копия справочника на момент генерации)."""
+
+    id: Id
+    name: Name
+    payload_kg: Positive
+    speed_kmh: Positive
+    range_km: Positive
+    reserve_factor: Annotated[float, Field(gt=0, le=1)]
+
+
+class ScenarioConditions(StrictModel):
+    """Условия, при которых модельный сценарий посчитан ядром."""
+
+    formula_version: str
+    infrastructure: Infrastructure
+    cargo_units: int = Field(ge=1)
+    ready_after_s: NonNegative
+    road_route: Literal["not_used"] = Field(description="Автомобиль в сценарии не рассчитывается")
+    note: str
+
+
+class ModelScenarioRecord(StrictModel):
+    """Модельный сценарий доставки дроном: вход и результат расчётного ядра. Не история фактических полётов.
+
+    Показатели — только при ``status = pass`` (как в ядре); ``model_usable_range_m`` есть всегда, когда
+    дальность вычислима (дальность × запас × погодный коэффициент).
+    """
+
+    id: Id
+    provenance: Provenance
+    synthetic: Literal[True]
+    drone: ScenarioDrone
+    route_distance_m: Positive
+    cargo_weight_kg: Positive
+    weather: Weather
+    status: VehicleStatus
+    finding_codes: list[str]
+    model_delivery_duration_s: NonNegative | None = Field(description="От начала подготовки до передачи груза")
+    model_cycle_duration_s: NonNegative | None = Field(description="Полный цикл до готовности дрона к новому рейсу")
+    model_cost_rub: NonNegative | None
+    model_usable_range_m: NonNegative | None = Field(description="Доступная дальность на одном заряде при условиях сценария")
+    conditions: ScenarioConditions
+
+
+class TeamCostRecord(StrictModel):
+    """Запись синтетического набора команды (``team_delivery_costs_synthetic.json``) — без изменений, кроме единиц.
+
+    В наборе только вид транспорта, расстояние и стоимость: веса, погоды и длительности нет.
+    """
+
+    id: Id = Field(description="team-costs#<номер записи в файле, с 1>")
+    provenance: Provenance
+    synthetic: Literal[True]
+    transport_type: str
+    drone_id: Id = Field(description="Дрон справочника, которому соответствует класс аппарата")
+    distance_m: Positive
+    cost_rub: NonNegative
+
+
+class ScenarioDatasetInfo(StrictModel):
+    """Сведения о наборе модельных сценариев (``GET /api/ai/dataset``)."""
+
+    version: str
+    seed: int
+    generated_by: str
+    description: str
+    records_count: int = Field(ge=0)
+    team_records_count: int = Field(ge=0)
+    drones: list[Id]
+    weather_presets: list[WeatherPresetId]
+    distance_min_m: NonNegative
+    distance_max_m: NonNegative
+    weight_min_kg: NonNegative
+    weight_max_kg: NonNegative
+    provenance: Provenance
+
+
+class EstimateMatch(StrictModel):
+    """Найденная запись и чем она отличается от текущей заявки."""
+
+    record_id: Id
+    kind: Literal["model_scenario", "team_cost"]
+    score: NonNegative = Field(description="Расстояние по признакам: меньше — ближе")
+    distance_delta_m: float
+    weight_delta_kg: float | None = Field(description="null — в записи нет массы (набор команды)")
+    same_weather: bool | None = Field(description="null — в записи нет погоды (набор команды)")
+
+
+class EstimateAverages(StrictModel):
+    """Средние по найденным записям. ``null`` — ни у одной записи нет значения."""
+
+    cost_rub: NonNegative | None
+    delivery_duration_s: NonNegative | None
+    usable_range_m: NonNegative | None
+    cost_per_km_rub: NonNegative | None
+    records_with_values_count: int = Field(ge=0, description="Модельные сценарии с показателями (проходят проверку)")
+    team_cost_rub: NonNegative | None = Field(description="Средняя стоимость найденных записей набора команды")
+
+
+class EstimateRetrieval(StrictModel):
+    """Прозрачный поиск похожих сценариев: признаки, найденные записи, средние, предупреждения о покрытии."""
+
+    features: list[str] = Field(description="Какие признаки использованы для поиска")
+    query_distance_m: NonNegative
+    query_weight_kg: Positive
+    query_drone_id: Id
+    query_weather: Weather
+    matches: list[EstimateMatch]
+    records: list[ModelScenarioRecord]
+    team_records: list[TeamCostRecord]
+    count: int = Field(ge=0)
+    averages: EstimateAverages
+    out_of_range: bool
+    few_matches: bool
+    warnings: list[str]
+
+
+class EstimateValues(StrictModel):
+    """Числовая оценка: метры, секунды, рубли. ``null`` — нет данных или не прошла проверку."""
+
+    cost_rub: NonNegative | None
+    delivery_duration_s: NonNegative | None
+    usable_range_m: NonNegative | None
+
+
+class EstimateFlightCheck(StrictModel):
+    """Существующая проверка рейса дрона ядром. Оценка модели её не отменяет."""
+
+    drone_id: Id
+    status: VehicleStatus
+    findings: list[Finding] = Field(description="Причины fail / insufficient")
+    formula_delivery_duration_s: NonNegative | None
+    formula_cost_rub: float | None
+    formula_usable_range_m: NonNegative | None
+    message: str
+
+
+class EstimateComparisonRow(StrictModel):
+    """Строка сравнения транспорта: показатели по формуле или с оценкой Qwen для дрона."""
+
+    mode: Mode
+    source: Literal["formula", "qwen_estimate"]
+    status: VehicleStatus
+    delivery_duration_s: NonNegative | None
+    cost_rub: float | None
+    downtime_min: int | None = Field(ge=0)
+    downtime_loss_rub: NonNegative | None
+    total_rub: float | None
+
+
+class EstimateComparison(StrictModel):
+    """Сравнение транспорта, где у дрона время и стоимость — из оценки Qwen; простой — по правилу §7.6."""
+
+    rows: list[EstimateComparisonRow]
+    downtime_applies: bool
+    downtime_rate_rub_per_min: NonNegative | None
+    recommendation_formula: Recommendation
+    recommendation_with_estimate: Recommendation
+    used_metrics: list[str] = Field(description="Какие показатели взяты из оценки, какие — из формулы")
+
+
+AiEstimateStatus = Literal["ok", "partial", "rejected", "not_configured", "unavailable", "timeout", "invalid_response"]
+
+
+class AiEstimateCreate(StrictModel):
+    """``POST /api/ai/estimates``: оценка Qwen для входов свободного расчёта."""
+
+    inputs: CalcInputs
+    order_id: Id | None = Field(default=None, description="Сохранённый расчёт, к которому относится оценка")
+
+
+class AiEstimate(StrictModel):
+    """Оценка Qwen по набору модельных сценариев со снимком входа и проверкой ответа на сервере.
+
+    ``estimate`` — значения, прошедшие проверку (тип, единицы, диапазон использованных записей, ссылки только
+    на переданные записи); ``model_values`` — что ответила модель до проверки. Расстояние маршрута считает
+    backend по той же геометрии, что на карте; модель его не меняет.
+    """
+
+    id: Id
+    created_at: datetime
+    status: AiEstimateStatus
+    status_message: str
+    model: str | None
+    provider_host: str | None
+    prompt_version: str
+    formula_version: str
+    dataset_version: str
+    order_id: Id | None
+    inputs: CalcInputs
+    inputs_hash: str
+    route_distance_m: NonNegative = Field(description="Длина маршрута дрона по геометрии карты (прямой или обход)")
+    drone_route: DroneRouteChoice
+    flight_check: EstimateFlightCheck
+    retrieval: EstimateRetrieval
+    sent_to_provider: list[str] = Field(description="Какие данные переданы провайдеру модели")
+    model_values: EstimateValues | None
+    estimate: EstimateValues
+    used_record_ids: list[Id]
+    explanation: str | None
+    limitations: list[str]
+    missing_data: list[str]
+    validation_issues: list[str]
+    usable_in_calculation: bool
+    comparison: EstimateComparison | None
+    error: AiCallError | None
+
+
+# ── Сообщение о происшествии ────────────────────────────────────────────
+
+IncidentStatus = Literal["needs_clarification", "converted"]
+"""Требует уточнения · Заявка создана."""
+IncidentProcessing = Literal["pending", "done", "failed"]
+"""Ждёт обработки моделью · обработано · обработка не удалась (сообщение сохранено)."""
+IncidentFieldSource = Literal["user_message", "model_suggestion", "human_confirmed", "derived"]
+"""Из сообщения пользователя · предположение модели · подтверждено человеком · выведено сервером по правилу."""
+IncidentMessageRole = Literal["user", "assistant", "system"]
+
+
+class _IncidentFieldBase(StrictModel):
+    source: IncidentFieldSource | None = Field(description="null — значения нет")
+    evidence: str | None = Field(description="Цитата из сообщения пользователя, на которую опирается значение")
+    note: str | None
+
+
+class IncidentTextField(_IncidentFieldBase):
+    value: str | None
+
+
+class IncidentPointField(_IncidentFieldBase):
+    value: Id | None
+
+
+class IncidentNumberField(_IncidentFieldBase):
+    value: NonNegative | None
+
+
+class IncidentIntField(_IncidentFieldBase):
+    value: int | None = Field(ge=1)
+
+
+class IncidentBoolField(_IncidentFieldBase):
+    value: bool | None
+
+
+class IncidentTimeField(_IncidentFieldBase):
+    value: ScenarioDateTime | None
+    assumed_date: bool = Field(description="Дата не названа и принята по часам сценария — проверьте её")
+
+
+class IncidentCargoKindField(_IncidentFieldBase):
+    value: CargoKind | None
+
+
+class IncidentPriorityField(_IncidentFieldBase):
+    value: RequestPriority | None
+
+
+class IncidentFields(StrictModel):
+    """Сведения, извлечённые из диалога. У каждого поля — значение, источник и цитата."""
+
+    what_happened: IncidentTextField
+    site_id: IncidentPointField = Field(description="Затронутая площадка — пункт назначения доставки")
+    origin_id: IncidentPointField = Field(description="Пункт отправления")
+    cargo_name: IncidentTextField
+    cargo_kind: IncidentCargoKindField
+    units: IncidentIntField
+    weight_kg: IncidentNumberField
+    divisible: IncidentBoolField
+    ready_at: IncidentTimeField
+    deadline_at: IncidentTimeField
+    priority: IncidentPriorityField
+    causes_downtime: IncidentBoolField
+    downtime_rate_rub_per_min: IncidentNumberField
+    return_cargo: IncidentTextField = Field(description="Сведения об обратном грузе — справочно, заявку не создают")
+
+
+class IncidentMissing(StrictModel):
+    field: str
+    label: str
+    reason: str
+
+
+class IncidentMessage(StrictModel):
+    id: IntId
+    role: IncidentMessageRole
+    text: str
+    created_at: ScenarioDateTime
+    operation_id: str | None
+
+
+class IncidentSummary(StrictModel):
+    """Строка очереди: происшествие, которое ещё требует уточнения (или уже стало заявкой)."""
+
+    id: IntId
+    version: Version
+    status: IncidentStatus
+    processing: IncidentProcessing
+    title: str
+    site_id: Id | None
+    cargo_name: str | None
+    missing_count: int = Field(ge=0)
+    request_id: IntId | None
+    last_error: AiCallError | None
+    created_at: ScenarioDateTime
+    updated_at: ScenarioDateTime
+
+
+class IncidentList(StrictModel):
+    items: list[IncidentSummary]
+
+
+class IncidentDetail(IncidentSummary):
+    """Происшествие: история чата, извлечённые поля, недостающие сведения, связь с заявкой."""
+
+    fields: IncidentFields
+    missing: list[IncidentMissing]
+    part_suggestions: list[str] = Field(description="Предположения модели о детали — не подтверждены")
+    questions: list[str]
+    messages: list[IncidentMessage]
+    request: RequestRow | None
+    model: str | None
+    clock: Clock
+    provider: AiProviderInfo
+
+
+OperationId = Annotated[str, Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")]
+
+
+class IncidentCreate(StrictModel):
+    """``POST /api/incidents``: первое сообщение. ``operation_id`` — ключ идемпотентности от клиента."""
+
+    message: str = Field(min_length=1, max_length=2000)
+    operation_id: OperationId
+
+
+class IncidentMessageCreate(StrictModel):
+    """``POST /api/incidents/{id}/messages``: ответ пользователя в том же происшествии."""
+
+    message: str = Field(min_length=1, max_length=2000)
+    operation_id: OperationId
+
+
+class IncidentFieldsPatch(StrictModel):
+    """Исправления человека: переданное поле получает источник «подтверждено человеком». ``null`` — стереть."""
+
+    what_happened: OptionalText = None
+    site_id: Id | None = None
+    origin_id: Id | None = None
+    cargo_name: Annotated[str, Field(max_length=120)] | None = None
+    cargo_kind: CargoKind | None = None
+    units: int | None = Field(default=None, ge=1, le=10_000, strict=True)
+    weight_kg: float | None = Field(default=None, gt=0, le=100_000)
+    divisible: bool | None = None
+    ready_at: ScenarioDateTime | None = None
+    deadline_at: ScenarioDateTime | None = None
+    priority: RequestPriority | None = None
+    causes_downtime: bool | None = None
+    downtime_rate_rub_per_min: DowntimeRate | None = None
+    return_cargo: OptionalText = None
+
+
+class IncidentFieldsUpdate(StrictModel):
+    """``PATCH /api/incidents/{id}/fields``."""
+
+    expected_version: Version
+    fields: IncidentFieldsPatch

@@ -59,6 +59,8 @@ export type AppView =
   | { kind: 'plan'; planId: number }
   | { kind: 'planMonitor'; planId: number }
   | { kind: 'journal' }
+  | { kind: 'analytics' }
+  | { kind: 'analyticsFlight'; flightId: string }
   | { kind: 'about' }
   | { kind: 'other' }
 
@@ -73,6 +75,8 @@ export function viewFromPath(pathname: string): AppView {
   if (m('/')) return { kind: 'queue', requestId: null }
   let r = m('/requests/:id')
   if (r) return { kind: 'queue', requestId: num(r.params.id) }
+  // Чат происшествия открывается поверх очереди (правая панель).
+  if (m('/incidents/new') || m('/incidents/:id')) return { kind: 'queue', requestId: null }
   r = m('/requests/:id/plan')
   if (r) {
     const id = num(r.params.id)
@@ -96,6 +100,9 @@ export function viewFromPath(pathname: string): AppView {
     return id ? { kind: 'planMonitor', planId: id } : { kind: 'other' }
   }
   if (m('/journal')) return { kind: 'journal' }
+  if (m('/analytics')) return { kind: 'analytics' }
+  r = m('/analytics/flights/:id')
+  if (r?.params.id) return { kind: 'analyticsFlight', flightId: r.params.id }
   if (m('/about')) return { kind: 'about' }
   return { kind: 'other' }
 }

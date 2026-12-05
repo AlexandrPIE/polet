@@ -9,7 +9,10 @@ from fastapi.routing import APIRoute
 
 from app import APP_VERSION
 from app.api import (
+    routes_ai,
+    routes_analytics,
     routes_calc,
+    routes_incidents,
     routes_orders,
     routes_plans,
     routes_reference,
@@ -20,6 +23,7 @@ from app.api import (
 from app.api.errors import install_error_handlers
 from app.config import Settings, load_settings
 from app.data.reference import load_reference, load_request_seeds
+from app.services import analytics as analytics_service
 from app.services import orders as orders_service
 from app.services import requests as requests_service
 from app.services import routing
@@ -39,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     reference = load_reference()
     request_seeds = load_request_seeds(reference)
     demo_order = orders_service.load_demo_order(reference)
+    archive_seeds = analytics_service.load_archive_seeds()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -52,6 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         routing.load_snapshot(settings)
         # Демо-расчёт (seed_key = demo-1), идемпотентно; если ядро не готово — остаётся черновиком.
         orders_service.seed_demo_order(settings, reference, demo_order, app.state.osrm_transport)
+        # Демо-архив рейсов для аналитики (seed_key уникален), от часов сценария, идемпотентно (§16.1).
+        analytics_service.seed_archive(settings, reference, archive_seeds, app.state.osrm_transport)
         yield
 
     app = FastAPI(
@@ -59,7 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=APP_VERSION,
         description=(
             "Демонстрационный дашборд логистики беспилотной доставки (Чаяндинское НГКМ). "
-            "Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт."
+            "Все значения модельные, если не помечены `verified`; симуляция — не реальный полёт. "
+            "Оценки и разбор сообщений выполняет модель Qwen через API провайдера; ответы проверяются сервером."
         ),
         lifespan=lifespan,
         generate_unique_id_function=_operation_id,
@@ -68,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.reference = reference
     app.state.osrm_transport = None  # httpx-транспорт OSRM; тесты подставляют httpx.MockTransport
+    app.state.qwen_transport = None  # httpx-транспорт провайдера модели Qwen; тесты подставляют свой
 
     app.add_middleware(
         CORSMiddleware,
@@ -85,6 +94,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         routes_simulations,
         routes_requests,
         routes_plans,
+        routes_analytics,
+        routes_ai,
+        routes_incidents,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     return app

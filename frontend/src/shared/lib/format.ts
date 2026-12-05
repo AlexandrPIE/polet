@@ -156,6 +156,12 @@ export function formatDate(value: string | Date | null | undefined): string {
   return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`
 }
 
+/** Календарная дата из строки «2026-11-05» — без перевода в часовой пояс браузера: «05.11.2026». */
+export function formatIsoDate(value: string | null | undefined): string {
+  const m = value ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : NO_DATA
+}
+
 /** Дата и время: «05.12.2026, 02:41». */
 export function formatDateTime(value: string | Date | null | undefined): string {
   const d = toDate(value)
@@ -201,6 +207,21 @@ export function formatAtDate(value: string | null | undefined): string {
   const w = parseAt(value)
   if (!w) return NO_DATA
   return `${pad2(w.day)}.${pad2(w.month)}.${w.year}, ${pad2(w.hours)}:${pad2(w.minutes)}`
+}
+
+/** Момент сценария коротко, для таблиц: «05.12, 09:45». */
+export function formatAtDay(value: string | null | undefined): string {
+  const w = parseAt(value)
+  if (!w) return NO_DATA
+  return `${pad2(w.day)}.${pad2(w.month)}, ${pad2(w.hours)}:${pad2(w.minutes)}`
+}
+
+/** Длительность со знаком (выигрыш или проигрыш): «+16 мин», «−9 мин». Ноль — «0 мин». */
+export function formatDurationDelta(seconds: Maybe): string {
+  if (!isPresent(seconds)) return NO_DATA
+  const text = formatDuration(Math.abs(seconds))
+  if (Math.round(Math.abs(seconds) / 60) === 0) return text
+  return `${seconds < 0 ? MINUS : '+'}${text}`
 }
 
 /**

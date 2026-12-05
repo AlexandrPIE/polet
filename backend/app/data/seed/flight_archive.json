@@ -1,0 +1,126 @@
+[
+  {
+    "seed_key": "archive-01", "code": "А-01",
+    "departure": {"day": -34, "time": "10:20"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-east",
+    "forward": {"ref": "№ А-501", "name": "Комплект уплотнений насоса (1-я партия)", "kind": "part", "priority": "routine",
+                "order_units": 4, "order_weight_kg": 8, "units": 2, "divisible": true,
+                "deadline": {"day": -27, "time": "18:00"}},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-02", "code": "А-02",
+    "departure": {"day": -27, "time": "14:10"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-east",
+    "forward": {"ref": "№ А-501", "name": "Комплект уплотнений насоса (2-я партия)", "kind": "part", "priority": "routine",
+                "order_units": 4, "order_weight_kg": 8, "units": 2, "divisible": true,
+                "deadline": {"day": -27, "time": "18:00"}},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-03", "code": "А-03",
+    "departure": {"day": -25, "time": "09:40"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-north",
+    "forward": {"ref": "№ А-502", "name": "Датчик давления", "kind": "part", "priority": "emergency",
+                "order_units": 1, "order_weight_kg": 4, "units": 1, "divisible": false, "deadline_after_min": 60,
+                "causes_downtime": true, "downtime_rate_rub_per_min": 10000},
+    "return_cargo": {"ref": "№ А-503", "name": "Пробы нефти", "kind": "sample", "priority": "urgent", "recipient_unit": "Лаборатория",
+                     "order_units": 1, "order_weight_kg": 2, "units": 1, "divisible": false, "deadline_after_min": 120},
+    "script": {"link_lost_min": 22, "link_restored_min": 31},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-04", "code": "А-04",
+    "departure": {"day": -22, "time": "11:00"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-south",
+    "forward": {"ref": "№ А-504", "name": "Фильтры и смазка", "kind": "consumable", "priority": "routine",
+                "order_units": 3, "order_weight_kg": 6, "units": 3, "divisible": true, "deadline_after_min": 240},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-05", "code": "А-05",
+    "departure": {"day": -19, "time": "08:30"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-north",
+    "forward": {"ref": "№ А-505", "name": "Клапан регулирующий", "kind": "part", "priority": "emergency",
+                "order_units": 1, "order_weight_kg": 3, "units": 1, "divisible": false, "deadline_after_min": 40,
+                "causes_downtime": true, "downtime_rate_rub_per_min": 8000},
+    "script": {"hold_min": 25, "hold_reason": "порывы ветра выше предела дрона, ожидание погодного окна"},
+    "expected_outcome": "late"
+  },
+  {
+    "seed_key": "archive-06", "code": "А-06",
+    "departure": {"day": -16, "time": "13:15"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-east",
+    "forward": {"ref": "№ А-506", "name": "Подшипниковый узел", "kind": "part", "priority": "routine",
+                "order_units": 1, "order_weight_kg": 5, "units": 1, "divisible": false,
+                "deadline": {"day": -15, "time": "18:00"}},
+    "script": {"abort_fraction": 0.4, "abort_reason": "снегопад, видимость ниже предела дрона"},
+    "expected_outcome": "failed"
+  },
+  {
+    "seed_key": "archive-07", "code": "А-07",
+    "departure": {"day": -15, "time": "09:05"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-east",
+    "forward": {"ref": "№ А-506", "name": "Подшипниковый узел", "kind": "part", "priority": "routine",
+                "order_units": 1, "order_weight_kg": 5, "units": 1, "divisible": false,
+                "deadline": {"day": -15, "time": "18:00"}},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-08", "code": "А-08",
+    "departure": {"day": -12, "time": "10:45"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-south",
+    "forward": {"ref": "№ А-507", "name": "Расходные материалы для КИП", "kind": "consumable", "priority": "routine",
+                "order_units": 2, "order_weight_kg": 4, "units": 2, "divisible": true, "deadline_after_min": 180},
+    "return_cargo": {"ref": "№ А-508", "name": "Пробы пластовой воды", "kind": "sample", "priority": "routine", "recipient_unit": "Лаборатория",
+                     "order_units": 1, "order_weight_kg": 1, "units": 1, "divisible": false, "deadline_after_min": 180},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-09", "code": "А-09",
+    "departure": {"day": -9, "time": "15:30"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-north",
+    "forward": {"ref": "№ А-509", "name": "Пломбы и документация", "kind": "other", "priority": "routine",
+                "order_units": 1, "order_weight_kg": 1, "units": 1, "divisible": false, "deadline_after_min": 240},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-10", "code": "А-10",
+    "departure": {"day": -6, "time": "07:50"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-east",
+    "forward": {"ref": "№ А-510", "name": "Блок питания контроллера", "kind": "part", "priority": "emergency",
+                "order_units": 1, "order_weight_kg": 2.5, "units": 1, "divisible": false, "deadline_after_min": 60,
+                "causes_downtime": true, "downtime_rate_rub_per_min": 12000},
+    "script": {"link_lost_min": 13, "link_restored_min": 18},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-11", "code": "А-11",
+    "departure": {"day": -3, "time": "12:20"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-south",
+    "forward": {"ref": "№ А-511", "name": "Ремкомплект задвижки", "kind": "part", "priority": "urgent",
+                "order_units": 1, "order_weight_kg": 7, "units": 1, "divisible": false, "deadline_after_min": 120},
+    "return_cargo": {"ref": "№ А-512", "name": "Пробы нефти", "kind": "sample", "priority": "routine", "recipient_unit": "Лаборатория",
+                     "order_units": 1, "order_weight_kg": 1.5, "units": 1, "divisible": false, "deadline_after_min": 180},
+    "script": {"return_missing_reason": "пробы не подготовлены к прилёту дрона"},
+    "expected_outcome": "failed"
+  },
+  {
+    "seed_key": "archive-12", "code": "А-12",
+    "departure": {"day": -1, "time": "16:40"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-north",
+    "forward": {"ref": "№ А-513", "name": "Расходные материалы", "kind": "consumable", "priority": "routine",
+                "order_units": 1, "order_weight_kg": 3, "units": 1, "divisible": true, "deadline_after_min": 180},
+    "expected_outcome": "success"
+  },
+  {
+    "seed_key": "archive-13", "code": "А-13",
+    "departure": {"day": 0, "time": "08:35"},
+    "drone_id": "drone-30", "origin_id": "base", "destination_id": "pad-east",
+    "forward": {"ref": "№ А-514", "name": "Датчик температуры", "kind": "part", "priority": "emergency",
+                "order_units": 1, "order_weight_kg": 1.5, "units": 1, "divisible": false, "deadline_after_min": 60,
+                "causes_downtime": true, "downtime_rate_rub_per_min": 10000},
+    "script": {"link_lost_min": 16},
+    "expected_outcome": "in_flight"
+  }
+]

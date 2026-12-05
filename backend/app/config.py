@@ -9,12 +9,21 @@
 | ROAD_SNAP_MAX_M  | 500                                           |
 | ROUTING_MODE     | live (live | cache_only | off)                |
 | SCENARIO_CLOCK   | не задано — часы сценария из БД (§15.2)       |
+| QWEN_BASE_URL    | не задано — адрес OpenAI-совместимого API     |
+| QWEN_API_KEY     | не задано — ключ провайдера (только окружение)|
+| QWEN_MODEL       | не задано — имя модели Qwen у провайдера      |
+| QWEN_TIMEOUT_S   | 30                                            |
+| QWEN_RESPONSE_FORMAT | json_object (json_object | none)          |
 
 ``SCENARIO_CLOCK`` — момент ISO 8601 со смещением, например ``2026-12-05T09:00:00+09:00``;
 переопределяет часы сценария, записанные в БД. Тесты задают его явно (``Settings.scenario_clock``).
+
+Переменные ``QWEN_*`` читаются из окружения процесса и из файла ``backend/.env.local`` (он не попадает в git;
+образец — ``backend/.env.example``). Значения из окружения процесса важнее файла. Ключ ``QWEN_API_KEY``
+не выводится в ``repr`` настроек, логи и ответы API.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
@@ -30,7 +39,12 @@ SCENARIO_TZ = timezone(timedelta(minutes=SCENARIO_UTC_OFFSET_MIN))
 SCENARIO_CLOCK_HOUR = 9
 """Часы сценария при создании БД: дата создания по местному времени, 09:00:00+09:00."""
 
+ENV_LOCAL_PATH = BACKEND_DIR / ".env.local"
+"""Локальные настройки владельца (ключ провайдера модели). Вне git."""
+
 RoutingMode = Literal["live", "cache_only", "off"]
+QwenResponseFormat = Literal["json_object", "none"]
+_QWEN_RESPONSE_FORMATS: tuple[QwenResponseFormat, ...] = ("json_object", "none")
 _ROUTING_MODES: tuple[RoutingMode, ...] = ("live", "cache_only", "off")
 
 
@@ -44,6 +58,14 @@ class Settings:
     routing_mode: RoutingMode = "live"
     scenario_clock: datetime | None = None
     """Переопределение часов сценария (aware, приводится к +09:00); ``None`` — часы из БД."""
+    qwen_base_url: str | None = None
+    """Адрес OpenAI-совместимого API провайдера модели (без ``/chat/completions``)."""
+    qwen_api_key: str | None = field(default=None, repr=False)
+    """Ключ провайдера. Никогда не попадает в repr, логи и ответы."""
+    qwen_model: str | None = None
+    qwen_timeout_s: float = 30.0
+    qwen_response_format: QwenResponseFormat = "json_object"
+    """``json_object`` — просить у провайдера JSON-режим (``response_format``); ``none`` — только инструкцией."""
 
     def __post_init__(self) -> None:
         if self.scenario_clock is not None:
@@ -72,7 +94,47 @@ def _env_float(name: str, default: float) -> float:
         raise ValueError(f"Переменная окружения {name} должна быть числом, получено {raw!r}") from exc
 
 
-def load_settings() -> Settings:
+def read_env_file(path: Path) -> dict[str, str]:
+    """Простой разбор файла ``KEY=VALUE`` (комментарии ``#``, необязательные кавычки). Нет файла — пусто."""
+    if not path.is_file():
+        return {}
+    out: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key:
+            out[key] = value
+    return out
+
+
+def _qwen_env(name: str, file_env: dict[str, str]) -> str | None:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        raw = file_env.get(name)
+    raw = (raw or "").strip()
+    return raw or None
+
+
+def load_settings(env_file: Path = ENV_LOCAL_PATH) -> Settings:
+    file_env = read_env_file(env_file)
+    timeout_raw = _qwen_env("QWEN_TIMEOUT_S", file_env)
+    try:
+        qwen_timeout_s = float(timeout_raw) if timeout_raw else 30.0
+    except ValueError as exc:
+        raise ValueError(f"QWEN_TIMEOUT_S должен быть числом, получено {timeout_raw!r}") from exc
+    if qwen_timeout_s <= 0:
+        raise ValueError("QWEN_TIMEOUT_S должен быть больше нуля")
+    response_format = _qwen_env("QWEN_RESPONSE_FORMAT", file_env) or "json_object"
+    if response_format not in _QWEN_RESPONSE_FORMATS:
+        raise ValueError(
+            f"QWEN_RESPONSE_FORMAT должен быть одним из {', '.join(_QWEN_RESPONSE_FORMATS)}, получено {response_format!r}"
+        )
     db_raw = os.environ.get("DB_PATH", "").strip()
     cors_raw = os.environ.get("CORS_ORIGINS", "").strip()
     mode = os.environ.get("ROUTING_MODE", "live").strip() or "live"
@@ -87,4 +149,9 @@ def load_settings() -> Settings:
         road_snap_max_m=_env_float("ROAD_SNAP_MAX_M", 500.0),
         routing_mode=cast(RoutingMode, mode),
         scenario_clock=parse_scenario_clock(clock_raw) if clock_raw else None,
+        qwen_base_url=_qwen_env("QWEN_BASE_URL", file_env),
+        qwen_api_key=_qwen_env("QWEN_API_KEY", file_env),
+        qwen_model=_qwen_env("QWEN_MODEL", file_env),
+        qwen_timeout_s=qwen_timeout_s,
+        qwen_response_format=cast(QwenResponseFormat, response_format),
     )

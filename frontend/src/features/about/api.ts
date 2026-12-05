@@ -19,6 +19,8 @@ export function useDemoReset() {
         client.invalidateQueries({ queryKey: queryKeys.requests }),
         client.invalidateQueries({ queryKey: queryKeys.plans }),
         client.invalidateQueries({ queryKey: queryKeys.clock }),
+        // Демо-архив аналитики создаётся заново от новых часов (§16.1).
+        client.invalidateQueries({ queryKey: queryKeys.analytics }),
       ])
     },
   })

@@ -49,6 +49,9 @@ export const queryKeys = {
   order: (id: string) => ['orders', 'item', id] as const,
   plans: ['plans'] as const,
   plan: (id: number) => ['plans', 'item', id] as const,
+  analytics: ['analytics'] as const,
+  analyticsReport: (period: { days?: number; from?: string; to?: string }) => ['analytics', 'report', period] as const,
+  analyticsFlight: (id: string) => ['analytics', 'flight', id] as const,
 }
 
 // ── Справочники и часы ─────────────────────────────────────────────────

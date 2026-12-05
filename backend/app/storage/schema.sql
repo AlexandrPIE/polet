@@ -116,6 +116,62 @@ CREATE TABLE IF NOT EXISTS sim_events (
     late           INTEGER
 );
 
+-- Демо-архив рейсов для аналитики (ARCHITECTURE §16.1): синтетические записи с фактами рейса (FlightRecord JSON).
+-- Рейсы подтверждённых планов здесь не хранятся — они выводятся из plans, simulations и sim_events.
+-- Таблица добавлена без смены schema_version: CREATE IF NOT EXISTS создаёт её и в существующей базе.
+CREATE TABLE IF NOT EXISTS flight_records (
+    id            TEXT PRIMARY KEY,
+    seed_key      TEXT UNIQUE,
+    code          TEXT NOT NULL UNIQUE,
+    departure_at  TEXT NOT NULL,
+    record_json   TEXT NOT NULL,
+    created_at    TEXT NOT NULL
+);
+
+-- Помощник Qwen (ARCHITECTURE §17). Таблицы добавлены без смены schema_version: CREATE IF NOT EXISTS создаёт их
+-- и в существующей базе, существующие таблицы и данные не меняются.
+
+-- Оценки Qwen: снимок входа, контекст, ответ модели и результат проверки — целиком в record_json (AiEstimate).
+CREATE TABLE IF NOT EXISTS ai_estimates (
+    id           TEXT PRIMARY KEY,
+    created_at   TEXT NOT NULL,
+    order_id     TEXT,
+    inputs_hash  TEXT NOT NULL,
+    status       TEXT NOT NULL,
+    model        TEXT,
+    record_json  TEXT NOT NULL
+);
+
+-- Сообщения о происшествии: запись очереди «Требует уточнения» до появления заявки.
+-- request_id UNIQUE — из одного происшествия не больше одной заявки, даже при параллельной обработке.
+CREATE TABLE IF NOT EXISTS incidents (
+    id                         INTEGER PRIMARY KEY AUTOINCREMENT,
+    version                    INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+    status                     TEXT NOT NULL CHECK (status IN ('needs_clarification', 'converted')),
+    processing                 TEXT NOT NULL CHECK (processing IN ('pending', 'done', 'failed')),
+    fields_json                TEXT NOT NULL,
+    part_suggestions_json      TEXT NOT NULL DEFAULT '[]',
+    questions_json             TEXT NOT NULL DEFAULT '[]',
+    processed_upto_message_id  INTEGER,
+    last_error_json            TEXT,
+    model                      TEXT,
+    request_id                 INTEGER UNIQUE REFERENCES requests,
+    created_at                 TEXT NOT NULL,
+    updated_at                 TEXT NOT NULL
+);
+
+-- История чата происшествия. operation_id UNIQUE — повтор того же запроса не создаёт второе сообщение.
+CREATE TABLE IF NOT EXISTS incident_messages (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    incident_id   INTEGER NOT NULL REFERENCES incidents ON DELETE CASCADE,
+    role          TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+    text          TEXT NOT NULL,
+    operation_id  TEXT UNIQUE,
+    created_at    TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_incident_messages_incident ON incident_messages(incident_id);
+
 CREATE TABLE IF NOT EXISTS road_routes (
     origin_id           TEXT,
     destination_id      TEXT,

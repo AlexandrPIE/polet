@@ -9,13 +9,15 @@
  *   счётчики у маркеров из того же ответа `GET /requests`, клик по маркеру — фильтр по точке;
  *   ручная смена А или Б уводит в свободный расчёт (EndpointsBar).
  */
-import { Inbox, Plus } from 'lucide-react'
+import { Inbox, Plus, Siren } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { isApiError } from '@/api/client'
 import { useClock, useReference, useRequestQueue, type QueueFilters, type RequestRow } from '@/api/queries'
 import { PlanningTabs, Slot } from '@/app/shell'
 import { queueFiltersFromSearch, queueFiltersToSearch } from '@/app/url'
+import { IncidentPanel } from '@/features/incidents/IncidentPanel'
+import { IncidentStrip } from '@/features/incidents/IncidentStrip'
 import { plural } from '@/shared/lib/format'
 import { Banner, Button, EmptyState, PanelBody, PanelFooter, PanelHeader, Skeleton, toast } from '@/shared/ui'
 import { hasActiveFilters, parseRequestId } from './display'
@@ -25,10 +27,20 @@ import { RequestDetails } from './RequestDetails'
 import { RequestFormSheet, type RequestEditor } from './RequestFormSheet'
 import { RequestList } from './RequestList'
 
-export function QueueRoute() {
+/** Открыт чат происшествия: `new` — новое сообщение, число — номер происшествия. */
+export type IncidentView = 'new' | number | 'invalid'
+
+/** `/incidents/new` и `/incidents/:id` — один компонент: после первого сообщения адрес меняется без перемонтирования. */
+export function IncidentRoute() {
+  const { id } = useParams()
+  const n = Number(id)
+  return <QueueRoute incident={id === 'new' ? 'new' : Number.isInteger(n) && n > 0 ? n : 'invalid'} />
+}
+
+export function QueueRoute({ incident }: { incident?: IncidentView } = {}) {
   const params = useParams()
-  const requestId = parseRequestId(params.id)
-  const hasIdParam = params.id !== undefined
+  const requestId = incident === undefined ? parseRequestId(params.id) : null
+  const hasIdParam = incident === undefined && params.id !== undefined
   const [search] = useSearchParams()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -47,6 +59,7 @@ export function QueueRoute() {
     navigate({ pathname, search: queueFiltersToSearch(next, search).toString() }, { replace: true })
   const select = (id: number) => navigate({ pathname: `/requests/${id}`, search: searchText })
   const toQueue = () => navigate({ pathname: '/', search: searchText })
+  const openIncident = (id: number | 'new') => navigate({ pathname: `/incidents/${id}`, search: searchText })
 
   // После перезагрузки страницы выбранная строка видна в списке.
   const items = queue.data?.items
@@ -71,7 +84,15 @@ export function QueueRoute() {
   return (
     <>
       <Slot name="topbarCenter">
-        <span className="truncate">{hasIdParam ? `Заявка № ${params.id}` : 'Очередь заявок'}</span>
+        <span className="truncate">
+          {incident === 'new'
+            ? 'Сообщение о происшествии'
+            : typeof incident === 'number'
+              ? `Происшествие № ${incident}`
+              : hasIdParam
+                ? `Заявка № ${params.id}`
+                : 'Очередь заявок'}
+        </span>
       </Slot>
 
       <Slot name="left">
@@ -88,6 +109,7 @@ export function QueueRoute() {
             }
           />
           <QueueFiltersBar filters={filters} points={points ?? []} onChange={setFilters} />
+          <IncidentStrip points={points} selectedId={typeof incident === 'number' ? incident : null} onSelect={openIncident} />
           <p aria-live="polite" className="sr-only">
             {queue.data ? `Показано ${shown} ${plural(shown, ['заявка', 'заявки', 'заявок'])}` : ''}
           </p>
@@ -119,14 +141,26 @@ export function QueueRoute() {
           </div>
         </PanelBody>
         <PanelFooter>
-          <Button variant="secondary" icon={<Plus aria-hidden className="size-4" />} onClick={() => setEditor({ kind: 'create' })}>
-            Новая заявка
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" icon={<Plus aria-hidden className="size-4" />} onClick={() => setEditor({ kind: 'create' })}>
+              Новая заявка
+            </Button>
+            <Button variant="secondary" icon={<Siren aria-hidden className="size-4" />} onClick={() => openIncident('new')}>
+              Происшествие
+            </Button>
+          </div>
         </PanelFooter>
       </Slot>
 
       <Slot name="right">
-        {requestId ? (
+        {incident === 'new' || typeof incident === 'number' ? (
+          <IncidentPanel incidentId={incident === 'new' ? null : incident} points={points} onClose={toQueue} />
+        ) : incident === 'invalid' ? (
+          <PanelBody>
+            <PanelHeader title="Происшествие не найдено" />
+            <EmptyState icon={<Siren aria-hidden className="size-5" />} title="Номер происшествия не распознан" action={<Button onClick={toQueue}>К очереди</Button>} />
+          </PanelBody>
+        ) : requestId ? (
           <RequestDetails
             requestId={requestId}
             points={points}

@@ -4,12 +4,14 @@
  */
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AboutRoute } from '@/features/about/AboutRoute'
+import { AnalyticsRoute } from '@/features/analytics/AnalyticsRoute'
+import { FlightDetailRoute } from '@/features/analytics/FlightDetailRoute'
 import { MonitoringRoute } from '@/features/monitoring/MonitoringRoute'
 import { JournalRoute } from '@/features/orders/JournalRoute'
 import { PlanningRoute } from '@/features/planning/PlanningRoute'
 import { PlanPreviewRoute } from '@/features/plans/PlanPreviewRoute'
 import { PlanRoute } from '@/features/plans/PlanRoute'
-import { QueueRoute } from '@/features/requests/QueueRoute'
+import { IncidentRoute, QueueRoute } from '@/features/requests/QueueRoute'
 import { ScenariosRoute } from '@/features/scenarios/ScenariosRoute'
 import { AppShell } from './AppShell'
 import { NotFound } from './NotFound'
@@ -31,6 +33,7 @@ export const routes: RouteObject[] = [
       // Планирование, вкладка «Заявки»: очередь и выбранная заявка
       { index: true, Component: QueueRoute },
       { path: 'requests/:id', Component: QueueRoute },
+      { path: 'incidents/:id', Component: IncidentRoute },
       // План рейса: предпросмотр, подтверждённый план, мониторинг плана
       { path: 'requests/:id/plan', Component: PlanPreviewRoute },
       { path: 'plans/:id', Component: PlanRoute },
@@ -41,6 +44,9 @@ export const routes: RouteObject[] = [
       { path: 'orders/:id/compare', Component: ScenariosRoute },
       { path: 'orders/:id/monitor', Component: MonitoringRoute },
       { path: 'journal', Component: JournalRoute },
+      // Аналитика полётов: отчёт за период и подробности рейса (ARCHITECTURE §16)
+      { path: 'analytics', Component: AnalyticsRoute },
+      { path: 'analytics/flights/:id', Component: FlightDetailRoute },
       { path: 'about', Component: AboutRoute },
       { path: '*', Component: NotFound },
     ],
