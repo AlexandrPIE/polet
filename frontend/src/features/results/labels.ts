@@ -3,6 +3,7 @@
  * контракта и отбор причин из `findings`.
  */
 import type { Schema } from '@/api/client'
+import { formatDuration, isPresent } from '@/shared/lib/format'
 import type { Mode } from '@/shared/ui'
 
 export type CalculationResult = Schema<'CalculationResult'>
@@ -88,4 +89,38 @@ export function countIssues(vr: VehicleResult | null | undefined): number {
 /** Допущение о простое из списка допущений результата (§7.6). */
 export function downtimeAssumption(result: CalculationResult | null | undefined): string | null {
   return result?.assumptions.find((a) => a.startsWith('Производство простаивает')) ?? null
+}
+
+// ── Длительности словами: опоздание, ожидание, разница ──────────────────
+
+/**
+ * Допуск времени (как `TIME_EPS_S` в `backend/app/domain/schedule.py`, 1 мс). Нужен только для разностей,
+ * которые сервер отдаёт неокруглёнными (`*_diff_s`): 1e-6 с — это ноль, а не «позже». Опоздание и ожидание
+ * сервер уже нормирует сам (в срок — ровно 0), их признак — `> 0`.
+ */
+export const TIME_EPS_S = 1e-3
+
+/** Длительность для «опоздание …» и «ожидание …»: «3 мин», «меньше минуты». Округление — как у `formatDuration`. */
+export function durationWords(seconds: number): string {
+  return Math.round(Math.abs(seconds) / 60) === 0 ? 'меньше минуты' : formatDuration(Math.abs(seconds))
+}
+
+/** Опоздание есть: признак сервера `late_s > 0` (в срок он отдаёт ровно 0). */
+export function isLate(lateS: number | null | undefined): lateS is number {
+  return isPresent(lateS) && lateS > 0
+}
+
+/** «опоздание 3 мин» / «опоздание меньше минуты». Вызывать, когда опоздание есть (`isLate`). */
+export function latenessText(lateS: number): string {
+  return `опоздание ${durationWords(lateS)}`
+}
+
+/** Ожидание есть: сервер заводит фазу ожидания только при ненулевом ожидании (иначе 0). */
+export function hasWait(waitS: number | null | undefined): waitS is number {
+  return isPresent(waitS) && waitS > 0
+}
+
+/** Разность времени отличима от нуля (за пределом допуска `TIME_EPS_S`). */
+export function isNonZeroDiff(seconds: number | null | undefined): seconds is number {
+  return isPresent(seconds) && Math.abs(seconds) > TIME_EPS_S
 }

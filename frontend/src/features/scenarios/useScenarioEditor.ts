@@ -7,11 +7,13 @@
  * - Пока ждём или сохраняем — `busy`: итоги столбца приглушены.
  * - Поле с ошибкой разбора (не число, пустое обязательное) не отправляется; 422 сервера раскладывается по полям.
  * - Ушли со страницы до истечения задержки — сохранение отправляется сразу.
+ * - Сменился сценарий (создан осторожный, открыт другой расчёт) — отложенная правка прежнего сценария
+ *   отправляется сразу и именно для него; для нового сценария ничего не отправляется, пока его не правили.
  *
  * Состояние формы — локальное: ответ сервера обновляет итоги, а не то, что пользователь сейчас набирает.
  */
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isApiError, type ApiError } from '@/api/client'
 import { announce } from '@/shared/lib/a11y'
 import { formatDuration, formatNumber } from '@/shared/lib/format'
@@ -46,6 +48,8 @@ export interface ReferenceDrone {
 }
 
 interface Local {
+  /** Расчёт и сценарий, к которым относятся входы: сохранение идёт по ним, а не по текущим свойствам. */
+  orderId: string
   sid: string | null
   inputs: CalcInputs | null
   /** Текст числовых полей, которые пользователь правил. Остальные показывают значение входов. */
@@ -54,9 +58,11 @@ interface Local {
   clientErrors: Partial<Record<string, string>>
 }
 
-function initLocal(scenario: Scenario | null): Local {
-  return { sid: scenario?.id ?? null, inputs: toCalcInputs(scenario?.inputs), texts: {}, clientErrors: {} }
+function initLocal(orderId: string, scenario: Scenario | null): Local {
+  return { orderId, sid: scenario?.id ?? null, inputs: toCalcInputs(scenario?.inputs), texts: {}, clientErrors: {} }
 }
+
+const sameTarget = (a: Pick<Local, 'orderId' | 'sid'>, b: Pick<Local, 'orderId' | 'sid'>) => a.orderId === b.orderId && a.sid === b.sid
 
 const KNOWN_PATHS: readonly string[] = [...NUMBER_PATHS, 'weather.preset', 'weather.precipitation', 'infrastructure.charging_site']
 
@@ -89,14 +95,13 @@ export function useScenarioEditor(options: {
   const { orderId, scenario, referenceDrone, presets } = options
   const client = useQueryClient()
 
-  const [local, setLocal] = useState<Local>(() => initLocal(scenario))
+  const sid = scenario?.id ?? null
+  const [local, setLocal] = useState<Local>(() => initLocal(orderId, scenario))
   const localRef = useRef(local)
-  // Сменился сценарий (создан осторожный, открыт другой расчёт) — форма заново из сохранённых входов.
-  if ((scenario?.id ?? null) !== local.sid) {
-    const fresh = initLocal(scenario)
-    localRef.current = fresh
-    setLocal(fresh)
-  }
+  // До эффекта смены сценария (ниже) форма уже показывает входы нового сценария — без записи состояния в рендере.
+  const current = sameTarget(local, { orderId, sid })
+  const freshView = useMemo(() => (current ? null : initLocal(orderId, scenario)), [current, orderId, scenario])
+  const view = freshView ?? local
 
   const [phase, setPhase] = useState<EditorPhase>('idle')
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
@@ -104,34 +109,47 @@ export function useScenarioEditor(options: {
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inFlight = useRef(false)
-  const again = useRef(false)
+  /** Снимки, ждущие окончания идущего сохранения: последний по каждому сценарию. */
+  const queued = useRef(new Map<string, Local>())
+  const scenarioRef = useRef(scenario)
+  scenarioRef.current = scenario
+  const targetRef = useRef({ orderId, sid })
+  targetRef.current = { orderId, sid }
   const ctxRef = useRef({ referenceTariffs: referenceDrone?.tariffs ?? null })
   ctxRef.current = { referenceTariffs: referenceDrone?.tariffs ?? null }
-  const scenarioName = scenario?.name ?? ''
 
-  const flush = useCallback(() => {
-    const { sid, inputs } = localRef.current
-    if (!sid || !inputs) return
+  /**
+   * Отправить входы `snapshot` (по умолчанию — текущие) для их расчёта и сценария. Пока идёт запрос, следующий
+   * снимок ждёт в очереди и уходит сразу после ответа — со своим сценарием, даже если на экране уже другой.
+   */
+  const flush = useCallback(function flushSnapshot(snapshot: Local = localRef.current) {
+    const { orderId: oid, sid: target, inputs } = snapshot
+    if (!target || !inputs) return
     if (inFlight.current) {
-      again.current = true
+      queued.current.set(`${oid}\u0000${target}`, snapshot)
       return
     }
     inFlight.current = true
     setPhase('saving')
-    saveScenario(orderId, sid, inputs)
+    // Ответ по сценарию, который уже не на экране, обновляет кэш, но не ошибки и объявления нового.
+    const stillShown = () => sameTarget(localRef.current, snapshot)
+    saveScenario(oid, target, inputs)
       .then((detail) => {
-        mergeScenario(client, orderId, detail, sid)
-        afterScenarioSaved(client, orderId)
+        mergeScenario(client, oid, detail, target)
+        afterScenarioSaved(client, oid)
+        if (!stillShown()) return
         setServerErrors({})
         setSaveError(null)
-        const drone = detail.scenarios.find((s) => s.id === sid)?.result?.vehicles.drone
+        const saved = detail.scenarios.find((s) => s.id === target)
+        const drone = saved?.result?.vehicles.drone
         if (drone) {
           announce(
-            `Сценарий «${scenarioName}» пересчитан: дрон — ${STATUS_TEXT[drone.status].full.toLowerCase()}, доставка ${formatDuration(drone.last_forward_delivery_s)}`,
+            `Сценарий «${saved?.name ?? ''}» пересчитан: дрон — ${STATUS_TEXT[drone.status].full.toLowerCase()}, доставка ${formatDuration(drone.last_forward_delivery_s)}`,
           )
         }
       })
       .catch((error: unknown) => {
+        if (!stillShown()) return
         if (isApiError(error) && error.code === 'validation_error') {
           const byField: Record<string, string> = {}
           const other: string[] = []
@@ -149,14 +167,15 @@ export function useScenarioEditor(options: {
       })
       .finally(() => {
         inFlight.current = false
-        if (again.current) {
-          again.current = false
-          flush()
+        const [next] = queued.current
+        if (next) {
+          queued.current.delete(next[0])
+          flushSnapshot(next[1])
           return
         }
         setPhase(timer.current ? 'waiting' : 'idle')
       })
-  }, [client, orderId, scenarioName])
+  }, [client])
 
   const schedule = useCallback(
     (next: Local) => {
@@ -175,6 +194,24 @@ export function useScenarioEditor(options: {
     [flush],
   )
 
+  // Сменился сценарий: отложенная правка прежнего уходит сразу для него, форма — из сохранённых входов нового.
+  // Таймер снят, поэтому через 400 мс для нового сценария ничего не отправится.
+  useEffect(() => {
+    const prev = localRef.current
+    if (sameTarget(prev, { orderId, sid })) return
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = null
+      flush(prev)
+    }
+    const fresh = initLocal(orderId, scenarioRef.current)
+    localRef.current = fresh
+    setLocal(fresh)
+    setServerErrors({})
+    setSaveError(null)
+    if (!inFlight.current) setPhase('idle')
+  }, [orderId, sid, flush])
+
   // Уход со страницы с отложенной правкой — отправить её сразу, а не потерять.
   const flushRef = useRef(flush)
   flushRef.current = flush
@@ -183,7 +220,7 @@ export function useScenarioEditor(options: {
       if (timer.current) {
         clearTimeout(timer.current)
         timer.current = null
-        flushRef.current()
+        flushRef.current(localRef.current)
       }
     },
     [],
@@ -192,7 +229,7 @@ export function useScenarioEditor(options: {
   const update = useCallback(
     (fn: (prev: Local) => Local, touched: string) => {
       const prev = localRef.current
-      if (!prev.inputs) return
+      if (!prev.inputs || !sameTarget(prev, targetRef.current)) return
       const next = fn(prev)
       localRef.current = next
       setLocal(next)
@@ -259,30 +296,31 @@ export function useScenarioEditor(options: {
 
   const text = useCallback(
     (path: NumberPath): string => {
-      const typed = local.texts[path]
+      const typed = view.texts[path]
       if (typed !== undefined) return typed
-      const value = displayValue(local.inputs, path, referenceDrone)
+      const value = displayValue(view.inputs, path, referenceDrone)
       return typeof value === 'number' ? formatNumber(value, { maxFraction: 6 }) : ''
     },
-    [local, referenceDrone],
+    [view, referenceDrone],
   )
 
   // Ошибки сервера по полям тоже означают: на экране не то, что сохранено и посчитано.
-  const hasFieldErrors = Object.keys(local.clientErrors).length > 0 || Object.keys(serverErrors).length > 0
+  const shownServerErrors = freshView ? {} : serverErrors
+  const hasFieldErrors = Object.keys(view.clientErrors).length > 0 || Object.keys(shownServerErrors).length > 0
   return {
     scenario,
-    inputs: local.inputs,
+    inputs: view.inputs,
     phase,
     busy: phase !== 'idle' || hasFieldErrors,
-    errors: { ...serverErrors, ...local.clientErrors },
+    errors: { ...shownServerErrors, ...view.clientErrors },
     hasFieldErrors,
-    saveError,
+    saveError: freshView ? null : saveError,
     text,
     setNumber,
     setValue,
     setPreset,
     reset,
-    retry: flush,
+    retry: () => flush(),
   }
 }
 

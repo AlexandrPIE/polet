@@ -29,7 +29,7 @@ import { fieldErrorsActions } from '@/features/workspace/fieldErrors'
 import { panelsActions } from '@/features/workspace/panels'
 import { useWorkspace } from '@/features/workspace/store'
 import { announce } from '@/shared/lib/a11y'
-import { formatClock, formatDuration } from '@/shared/lib/format'
+import { formatDuration } from '@/shared/lib/format'
 import {
   Banner,
   Button,
@@ -162,7 +162,7 @@ export function PlanningRoute() {
     : w.dirty
       ? 'Есть несохранённые изменения'
       : w.source === 'saved'
-        ? `Расчёт сохранён · ${formatClock(scenario?.calculated_at)}`
+        ? 'Расчёт сохранён'
         : 'Черновик сохранён'
 
   // Записи справочника для листа тарифов (без переопределений).

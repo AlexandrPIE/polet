@@ -5,7 +5,8 @@
  *    пока идёт новый запрос, остаётся прежний ответ (интерфейс приглушает числа);
  *  - подтверждение `POST /plans`, отмена `POST /plans/{id}/cancel`.
  * После подтверждения и отмены перечитываются очередь (`queryKeys.requests`), планы (`queryKeys.plans`)
- * и затронутые заявки; ответ кладётся в кэш плана.
+ * и затронутые заявки; ответ кладётся в кэш плана. Кандидаты и предпросмотр только помечаются устаревшими
+ * (см. `settlePlan`).
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -94,15 +95,33 @@ export async function refreshPlanInputs(client: QueryClient, forwardId: number):
   ])
 }
 
-/** Затронутые планом заявки и списки: очередь, планы, записи заявок. */
-async function settlePlan(client: QueryClient, detail: PlanDetail): Promise<void> {
+/** Ключ кандидатов или предпросмотра: `['plans', 'candidates' | 'preview', …]`. */
+export function isPlanInputKey(key: readonly unknown[]): boolean {
+  return key[0] === queryKeys.plans[0] && (key[1] === planKeys.candidatesAll[1] || key[1] === planKeys.previewAll[1])
+}
+
+/**
+ * Затронутые планом заявки и списки: очередь, планы, записи заявок. Ответ кладётся в кэш плана.
+ *
+ * Кандидаты и предпросмотр не перечитываются сразу: после подтверждения экран плана ещё смонтирован,
+ * а его заявки уже назначены — повторный `POST /plans/preview` и `return-candidates` получили бы 409.
+ * Идущие запросы снимаются, записи только помечаются устаревшими — при следующем входе на экран плана
+ * (в том числе после отмены) они перечитаются.
+ *
+ * Не дожидается перечитывания: обработчик `mutate(…, { onSuccess })` экрана (переход на `/plans/:id`)
+ * должен сработать сразу, пока экран ещё смонтирован.
+ */
+export function settlePlan(client: QueryClient, detail: PlanDetail): void {
   client.setQueryData(queryKeys.plan(detail.id), detail)
-  const ids = [detail.forward.id, detail.return_request?.id].filter((x): x is number => typeof x === 'number')
-  await Promise.all([
-    client.invalidateQueries({ queryKey: queryKeys.requests }),
-    client.invalidateQueries({ queryKey: queryKeys.plans, predicate: (q) => !(q.queryKey[1] === 'item' && q.queryKey[2] === detail.id) }),
-    ...ids.map((id) => client.invalidateQueries({ queryKey: queryKeys.request(id) })),
-  ])
+  const planInputs = { queryKey: queryKeys.plans, predicate: (q: { queryKey: readonly unknown[] }) => isPlanInputKey(q.queryKey) }
+  void client.cancelQueries(planInputs)
+  void client.invalidateQueries({ ...planInputs, refetchType: 'none' })
+  // Записи заявок (`['requests', 'item', id]`) вложены в `queryKeys.requests` — отдельной инвалидации не нужно.
+  void client.invalidateQueries({ queryKey: queryKeys.requests })
+  void client.invalidateQueries({
+    queryKey: queryKeys.plans,
+    predicate: (q) => !isPlanInputKey(q.queryKey) && !(q.queryKey[1] === 'item' && q.queryKey[2] === detail.id),
+  })
 }
 
 /** «Подтвердить план». Повтор с тем же ключом и содержимым возвращает тот же план (§15.6). */

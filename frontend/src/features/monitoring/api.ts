@@ -69,6 +69,22 @@ export type SimControl =
   | { kind: 'speedup'; speedup: Speedup }
   | { kind: 'connection'; state: LinkState }
 
+/**
+ * Смена ускорения на ходу: пауза прошла, продолжение — нет. На сервере симуляция стоит на паузе, поэтому
+ * в кэш кладётся ответ паузы (экран покажет «Пауза» и «Продолжить»), а ошибка показывается пользователю.
+ */
+export class SpeedupResumeError extends Error {
+  readonly paused: SimulationView
+  readonly speedup: Speedup
+  constructor(paused: SimulationView, speedup: Speedup, cause: unknown) {
+    const reason = cause instanceof Error && cause.message ? cause.message : 'нет ответа сервера'
+    super(`Симуляция на паузе: продолжить с ускорением ×${speedup} не удалось (${reason}). Нажмите «Продолжить».`, { cause })
+    this.name = 'SpeedupResumeError'
+    this.paused = paused
+    this.speedup = speedup
+  }
+}
+
 export async function sendControl(id: string, control: SimControl): Promise<SimulationView> {
   const params = { simulation_id: id }
   switch (control.kind) {
@@ -84,25 +100,38 @@ export async function sendControl(id: string, control: SimControl): Promise<Simu
       const paused = await api.post('/api/simulations/{simulation_id}/pause', { params })
       // Симуляция успела завершиться — продолжать нечего.
       if (paused.status !== 'paused') return paused
-      return api.post('/api/simulations/{simulation_id}/resume', { params, body: { speedup: control.speedup } })
+      try {
+        return await api.post('/api/simulations/{simulation_id}/resume', { params, body: { speedup: control.speedup } })
+      } catch (e) {
+        throw new SpeedupResumeError(paused, control.speedup, e)
+      }
     }
     case 'connection':
       return api.post('/api/simulations/{simulation_id}/connection', { params, body: { state: control.state } })
   }
 }
 
-export function useSimulationControl(id: string | null, options: { isPlan: boolean }) {
-  const client = useQueryClient()
-  return useMutation({
+/** Ответ управления — в кэш; для симуляции плана перечитываются очередь и планы. */
+export function simulationControlOptions(client: QueryClient, id: string | null, options: { isPlan: boolean }) {
+  return {
     mutationFn: (control: SimControl) => {
       if (!id) throw new Error('Симуляция не выбрана')
       return sendControl(id, control)
     },
-    onSuccess: async (view, control) => {
+    onSuccess: async (view: SimulationView, control: SimControl) => {
       await putView(client, view)
       if (options.isPlan && control.kind !== 'pause') await invalidatePlanSide(client)
     },
-  })
+    // Пауза прошла, продолжение нет: в кэше — пауза, иначе экран считал бы, что симуляция идёт.
+    onError: async (error: unknown) => {
+      if (error instanceof SpeedupResumeError) await putView(client, error.paused)
+    },
+  }
+}
+
+export function useSimulationControl(id: string | null, options: { isPlan: boolean }) {
+  const client = useQueryClient()
+  return useMutation(simulationControlOptions(client, id, options))
 }
 
 // ── Создание ─────────────────────────────────────────────────────────────

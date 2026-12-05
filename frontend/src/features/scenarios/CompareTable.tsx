@@ -17,6 +17,7 @@ import {
   NO_DATA,
 } from '@/shared/lib/format'
 import { Button, ProvenanceTag, StatusChip, StatusFailIcon, StatusNoDataIcon, StatusRiskIcon } from '@/shared/ui'
+import { durationWords, hasWait, isLate, latenessText } from '@/features/results/labels'
 import { compare, type CompareKind } from './compare'
 import {
   ChargingInput,
@@ -249,7 +250,7 @@ const RESULT_ROWS: readonly ResultRow[] = [
       <>
         <Value strong>{formatDuration(drone?.last_forward_delivery_s)}</Value>
         {drone?.deadline_met === true ? <Caption>в срок</Caption> : null}
-        {drone?.deadline_met === false ? <Caption>опоздание {formatDuration(drone.forward_late_s)}</Caption> : null}
+        {drone?.deadline_met === false ? <Caption>{isLate(drone.forward_late_s) ? latenessText(drone.forward_late_s) : 'опоздание'}</Caption> : null}
       </>
     ),
     diff: (d) => <DiffText kind="duration" metric={seconds(d.last_forward_delivery)} format={formatDuration} />,
@@ -305,7 +306,7 @@ const RESULT_ROWS: readonly ResultRow[] = [
           <Value>{formatDuration(drone.return_delivered_s)}</Value>
           <Caption>
             передан на базе · загрузка {formatPercent(drone.load_factor_return)}
-            {drone.return_wait_s ? ` · ожидание ${formatDuration(drone.return_wait_s)}` : ''}
+            {hasWait(drone.return_wait_s) ? ` · ожидание ${durationWords(drone.return_wait_s)}` : ''}
           </Caption>
         </>
       )

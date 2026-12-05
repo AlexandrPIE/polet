@@ -1,11 +1,11 @@
 /**
- * Строка над карточками (DESIGN §3.1): «Предварительный расчёт» · «Расчёт сохранён · формула 1.0.0 · 02:41» ·
+ * Строка над карточками (DESIGN §3.1): «Предварительный расчёт» · «Расчёт сохранён · формула 1.0.0» ·
  * «Есть несохранённые изменения» и «Сохранить». Индикатор пересчёта появляется через 400 мс (DESIGN §7).
+ * Время сохранения не показывается: оно по часам компьютера и рядом с часами сценария читалось бы как модельное.
  */
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { formatClock } from '@/shared/lib/format'
 import { Button } from '@/shared/ui'
 
 export type ResultState = 'preview' | 'saved' | 'dirty' | 'empty'
@@ -13,6 +13,7 @@ export type ResultState = 'preview' | 'saved' | 'dirty' | 'empty'
 export interface ResultStatusProps {
   state: ResultState
   formulaVersion?: string | null
+  /** Принимается для совместимости, не показывается (см. описание модуля). */
   calculatedAt?: string | null
   pending?: boolean
   onSave?: () => void
@@ -36,11 +37,11 @@ export function useDelayedFlag(flag: boolean, delayMs = 400): boolean {
   return shown
 }
 
-export function ResultStatus({ state, formulaVersion, calculatedAt, pending, onSave, saving, children, className }: ResultStatusProps) {
+export function ResultStatus({ state, formulaVersion, pending, onSave, saving, children, className }: ResultStatusProps) {
   const slow = useDelayedFlag(Boolean(pending))
   let text: ReactNode = children
   if (!text) {
-    if (state === 'saved') text = `Расчёт сохранён · формула ${formulaVersion ?? 'нет данных'}${calculatedAt ? ` · ${formatClock(calculatedAt)}` : ''}`
+    if (state === 'saved') text = `Расчёт сохранён · формула ${formulaVersion ?? 'нет данных'}`
     else if (state === 'dirty') text = 'Есть несохранённые изменения'
     else if (state === 'preview') text = 'Предварительный расчёт'
     else text = 'Расчёта пока нет'

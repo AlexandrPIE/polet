@@ -5,12 +5,14 @@
  * с сервера (`comparison`, `confirm.lateness`, `*_late_s`).
  */
 import type { RequestRow } from '@/api/queries'
+import { durationWords, hasWait, isLate, isNonZeroDiff, latenessText } from '@/features/results/labels'
 import { formatPlaces } from '@/features/requests/display'
 import { formatAt, formatDuration, formatMass, formatRub, isPresent, NO_DATA } from '@/shared/lib/format'
 import type { Mode } from '@/shared/ui'
 import type {
   ManualReturn,
   PlanComparison,
+  PlanDetail,
   PlanPreview,
   PlanVariant,
   PlanVariantSummary,
@@ -22,18 +24,24 @@ type CargoLike = { cargo: Cargo }
 
 // ── Общие ───────────────────────────────────────────────────────────────
 
-/** Длительность со знаком: «+13 мин», «−5 мин», «0 мин»; `null` — «Нет данных». */
+/**
+ * Разность со знаком: «+13 мин», «−5 мин», «+< 1 мин», «0 мин»; `null` — «Нет данных».
+ * Разность в пределах допуска сервера (1 мс; приходит неокруглённой) — ноль.
+ */
 export function formatSignedDuration(seconds: number | null | undefined): string {
   if (!isPresent(seconds)) return NO_DATA
-  const text = formatDuration(seconds)
-  return seconds > 0 && Math.round(seconds / 60) !== 0 ? `+${text}` : text
+  if (!isNonZeroDiff(seconds)) return formatDuration(0)
+  return `${seconds > 0 ? '+' : '\u2212'}${formatDuration(Math.abs(seconds))}`
 }
 
-/** Опоздание: «в срок» или «опоздание 3 мин». Меньше половины минуты — в срок (как показывает формат). */
+/**
+ * Опоздание: «в срок», «опоздание 3 мин», «опоздание меньше минуты». Признак — `late_s > 0` сервера:
+ * по нему же сервер собирает `confirm.lateness`, поэтому строка и диалог согласия не расходятся.
+ */
 export function latenessMark(lateS: number | null | undefined): { text: string; late: boolean } | null {
   if (!isPresent(lateS)) return null
-  if (lateS <= 0 || Math.round(lateS / 60) === 0) return { text: 'в срок', late: false }
-  return { text: `опоздание ${formatDuration(lateS)}`, late: true }
+  if (!isLate(lateS)) return { text: 'в срок', late: false }
+  return { text: latenessText(lateS), late: true }
 }
 
 const MODE_GENITIVE: Record<Mode, string> = { drone: 'дрона', car: 'автомобиля', helicopter: 'вертолёта' }
@@ -97,7 +105,7 @@ export function candidateEffect(
   c: Pick<ReturnCandidate, 'verdict' | 'pickup_at' | 'wait_s' | 'cost_diff_rub' | 'occupancy_diff_s'>,
 ): string | null {
   if (c.verdict === 'restricted') return null
-  const wait = isPresent(c.wait_s) && Math.round(c.wait_s / 60) > 0 ? `ожидание ${formatDuration(c.wait_s)}` : 'без ожидания'
+  const wait = hasWait(c.wait_s) ? `ожидание ${durationWords(c.wait_s)}` : 'без ожидания'
   const parts = [wait, formatRub(c.cost_diff_rub, { signed: true }), formatSignedDuration(c.occupancy_diff_s)]
   if (c.pickup_at) parts.unshift(`погрузка ${formatAt(c.pickup_at)}`)
   return parts.join(' · ')
@@ -180,9 +188,9 @@ function withLate(cell: Cell, lateS: number | null | undefined): Cell {
 }
 
 function waitCell(s: PlanVariantSummary): Cell {
-  if (!(s.return_wait_s > 0) || Math.round(s.return_wait_s / 60) === 0) return { text: 'нет' }
+  if (!hasWait(s.return_wait_s)) return { text: 'нет' }
   const range = s.return_wait_from_at && s.return_wait_to_at ? ` · ${formatAt(s.return_wait_from_at)}–${formatAt(s.return_wait_to_at)}` : ''
-  return { text: `${formatDuration(s.return_wait_s)}${range}`, mono: Boolean(range) }
+  return { text: `${durationWords(s.return_wait_s)}${range}`, mono: Boolean(range) }
 }
 
 function downtimeCell(s: PlanVariantSummary): Cell {
@@ -252,7 +260,9 @@ export function diffLine(comparison: PlanComparison | null, returnCargo: Cargo |
   const time = formatSignedDuration(comparison.occupancy_diff_s)
   let line = `${what}: ${cost} и ${time} занятости ${MODE_GENITIVE[mode]}`
   const fwd = comparison.forward_delivery_diff_s
-  if (isPresent(fwd) && Math.round(fwd / 60) > 0) line += `; груз туда передан позже на ${formatDuration(fwd)}`
+  if (isNonZeroDiff(fwd) && fwd > 0) {
+    line += Math.round(fwd / 60) === 0 ? '; груз туда передан позже, меньше чем на минуту' : `; груз туда передан позже на ${formatDuration(fwd)}`
+  }
   return line
 }
 
@@ -268,15 +278,56 @@ export function latenessLines(preview: Pick<PlanPreview, 'confirm' | 'forward' |
   return preview.confirm.lateness.map((l) => {
     if (l.direction === 'forward') {
       const name = preview.forward.cargo.name
-      return `${name} № ${preview.forward.id} — опоздание ${formatDuration(l.late_s)}: срок ${formatAt(preview.forward.deadline_at)}, передача ${formatAt(summary?.forward_delivered_at)}`
+      return `${name} № ${preview.forward.id} — ${latenessText(l.late_s)}: срок ${formatAt(preview.forward.deadline_at)}, передача ${formatAt(summary?.forward_delivered_at)}`
     }
     const manual = preview.selection.return_choice.kind === 'manual' ? preview.selection.return_choice.request : null
     const cargo = preview.return_request?.cargo ?? manual?.cargo ?? null
     const deadline = preview.return_request?.deadline_at ?? manual?.deadline_at ?? null
     const who = l.request_id !== null ? `№ ${l.request_id}` : 'свой груз'
     const name = cargo ? cargo.name : 'Обратный груз'
-    return `${name} ${who} — опоздание ${formatDuration(l.late_s)}: срок ${formatAt(deadline)}, передача ${formatAt(summary?.return_delivered_at)}`
+    return `${name} ${who} — ${latenessText(l.late_s)}: срок ${formatAt(deadline)}, передача ${formatAt(summary?.return_delivered_at)}`
   })
+}
+
+// ── Отмена плана ────────────────────────────────────────────────────────
+
+/** «Заявки № 101 и № 102» / «Заявка № 101». */
+export function requestNumbers(ids: readonly number[]): string {
+  if (ids.length === 1) return `Заявка № ${ids[0]}`
+  return `Заявки ${ids.map((id) => `№ ${id}`).join(' и ')}`
+}
+
+/**
+ * Обратная заявка, созданная при подтверждении из «Свой груз…»: у неё `linked_forward_request_id` —
+ * прямая заявка этого плана. Только по данным плана из API; иначе `null`.
+ */
+export function manualReturnRequestId(detail: Pick<PlanDetail, 'forward' | 'return_request'>): number | null {
+  const r = detail.return_request
+  return r && r.linked_forward_request_id !== null && r.linked_forward_request_id === detail.forward.id ? r.id : null
+}
+
+export interface CancelNotes {
+  /** «Заявки № 101 и № 102» — все заявки плана: при отмене они возвращаются в очередь открытыми. */
+  requests: string
+  /** Номер заявки, созданной из своего груза; `null` — такой заявки нет. */
+  manualId: number | null
+  /** Для подтверждения отмены: заявка из своего груза останется в очереди. */
+  manualBefore: string | null
+  /** После отмены: заявка из своего груза осталась в очереди. */
+  manualAfter: string | null
+}
+
+/** Тексты подтверждения отмены и уведомления после неё (§15.6: отмена возвращает в очередь все заявки плана). */
+export function cancelNotes(detail: Pick<PlanDetail, 'forward' | 'return_request'>): CancelNotes {
+  const ids = [detail.forward.id, detail.return_request?.id].filter((x): x is number => typeof x === 'number')
+  const manualId = manualReturnRequestId(detail)
+  const tail = 'будет предложена как обратный груз при следующем планировании.'
+  return {
+    requests: requestNumbers(ids),
+    manualId,
+    manualBefore: manualId === null ? null : `Заявка № ${manualId} создана из своего груза: она останется в очереди и ${tail}`,
+    manualAfter: manualId === null ? null : `Заявка № ${manualId}, созданная из своего груза, осталась в очереди и ${tail}`,
+  }
 }
 
 // ── Кнопка «Подтвердить план» ───────────────────────────────────────────

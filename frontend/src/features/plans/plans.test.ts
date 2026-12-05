@@ -3,11 +3,15 @@ import { ApiError } from '@/api/client'
 import { useWorkspace } from '@/features/workspace/store'
 import { classifyPlanError, requestIdFromMessage } from './conflicts'
 import {
+  cancelNotes,
   candidateEffect,
   comparisonRows,
   confirmGate,
   diffLine,
+  formatSignedDuration,
   latenessLines,
+  latenessMark,
+  manualReturnRequestId,
   verdictInfo,
 } from './display'
 import {
@@ -418,5 +422,87 @@ describe('старт и условия по умолчанию', () => {
       deadline_time: '11:30',
       deadline_date: '2026-12-07',
     })
+  })
+})
+
+// ── Опоздание и ожидание меньше минуты ──────────────────────────────────
+
+describe('опоздание и ожидание меньше минуты', () => {
+  it('признак опоздания — late_s > 0 сервера, а не округлённые минуты', () => {
+    expect(latenessMark(0)).toEqual({ text: 'в срок', late: false })
+    expect(latenessMark(-30)).toEqual({ text: 'в срок', late: false })
+    expect(latenessMark(null)).toBeNull()
+    expect(latenessMark(10)).toEqual({ text: 'опоздание меньше минуты', late: true })
+    expect(latenessMark(29.9)).toEqual({ text: 'опоздание меньше минуты', late: true })
+    expect(plain(latenessMark(165)!.text)).toBe('опоздание 3 мин')
+  })
+
+  it('вердикт кандидата с опозданием 10 с — «опоздание меньше минуты»', () => {
+    expect(verdictInfo({ verdict: 'late', late_s: 10, reasons: [] })).toEqual({ label: 'опоздание меньше минуты', tone: 'risk', reason: null })
+  })
+
+  it('ожидание меньше минуты не превращается в «без ожидания» / «нет»', () => {
+    const effect = candidateEffect({ verdict: 'on_time', pickup_at: null, wait_s: 20, cost_diff_rub: 0, occupancy_diff_s: 20 })
+    expect(plain(effect!)).toBe('ожидание меньше минуты · 0 ₽ · +< 1 мин')
+    expect(plain(candidateEffect({ verdict: 'on_time', pickup_at: null, wait_s: 0, cost_diff_rub: 0, occupancy_diff_s: 0 })!)).toBe('без ожидания · 0 ₽ · 0 мин')
+    const rows = comparisonRows({
+      empty: variant('empty', emptySummary),
+      withReturn: variant('with_return', { ...withSummary, return_wait_s: 20 }),
+      mode: 'drone',
+      returnCargo: row102.cargo,
+    })
+    expect(plain(rows.find((r) => r.key === 'wait')!.withReturn!.text)).toBe('меньше минуты · 09:30–09:40')
+  })
+
+  it('погрешность разности (1e-6 с) — ноль, а не «позже»', () => {
+    expect(plain(formatSignedDuration(1e-6))).toBe('0 мин')
+    expect(plain(formatSignedDuration(-1e-6))).toBe('0 мин')
+    expect(plain(formatSignedDuration(-300))).toBe('−5 мин')
+    const c = { cost_diff_rub: 0, occupancy_diff_s: 779.9999917813975, forward_delivery_diff_s: 1e-7 }
+    expect(plain(diffLine(c, row102.cargo, 'drone'))).toBe('Забрать пробы: 0 ₽ и +13 мин занятости дрона')
+    expect(plain(diffLine({ ...c, forward_delivery_diff_s: 20 }, row102.cargo, 'drone'))).toBe(
+      'Забрать пробы: 0 ₽ и +13 мин занятости дрона; груз туда передан позже, меньше чем на минуту',
+    )
+  })
+
+  it('опоздание 15 с: строка экрана и строка диалога согласны', () => {
+    const late = { ...withSummary, return_late_s: 15 }
+    const rows = comparisonRows({ empty: variant('empty', emptySummary), withReturn: variant('with_return', late), mode: 'drone', returnCargo: row102.cargo })
+    const ret = rows.find((r) => r.key === 'return')!.withReturn!
+    expect(ret.tone).toBe('risk')
+    expect(ret.note).toBe('опоздание меньше минуты')
+    const preview = {
+      forward: { id: 101, cargo: { name: 'Датчик давления' }, deadline_at: '2026-12-07T09:45:00+09:00' },
+      return_request: { ...row102, deadline_at: '2026-12-07T10:02:45+09:00' },
+      selection: { return_choice: { kind: 'request', id: 102, version: 5 } },
+      variants: { empty: variant('empty', emptySummary), with_return: variant('with_return', late) },
+      confirm: { allowed: true, blockers: [], lateness: [{ direction: 'return', request_id: 102, late_s: 15 }], requires_lateness_acceptance: true },
+    } as unknown as PlanPreview
+    expect(latenessLines(preview).map(plain)).toEqual(['Пробы нефти № 102 — опоздание меньше минуты: срок 10:02, передача 10:03'])
+  })
+})
+
+// ── Отмена плана ────────────────────────────────────────────────────────
+
+describe('отмена плана: тексты', () => {
+  const forward = { id: 101 }
+  it('обычный план: заявки возвращаются, заметки о своём грузе нет', () => {
+    const notes = cancelNotes({ forward, return_request: { id: 102, linked_forward_request_id: null } } as never)
+    expect(notes.requests).toBe('Заявки № 101 и № 102')
+    expect(notes.manualId).toBeNull()
+    expect(notes.manualBefore).toBeNull()
+    expect(cancelNotes({ forward, return_request: null } as never).requests).toBe('Заявка № 101')
+  })
+  it('свой груз: заявка определяется по linked_forward_request_id плана', () => {
+    const detail = { forward, return_request: { id: 107, linked_forward_request_id: 101 } } as never
+    expect(manualReturnRequestId(detail)).toBe(107)
+    const notes = cancelNotes(detail)
+    expect(notes.requests).toBe('Заявки № 101 и № 107')
+    expect(notes.manualBefore).toBe(
+      'Заявка № 107 создана из своего груза: она останется в очереди и будет предложена как обратный груз при следующем планировании.',
+    )
+    expect(notes.manualAfter).toContain('Заявка № 107, созданная из своего груза, осталась в очереди')
+    // Связь с другой прямой заявкой — не «свой груз» этого плана.
+    expect(manualReturnRequestId({ forward, return_request: { id: 107, linked_forward_request_id: 99 } } as never)).toBeNull()
   })
 })

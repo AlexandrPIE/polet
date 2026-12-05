@@ -45,6 +45,10 @@ import {
 import {
   CONNECTIVITY_LABEL,
   countIssues,
+  durationWords,
+  hasWait,
+  isLate,
+  latenessText,
   MODES,
   PRECIPITATION_LABEL,
   SEVERITY_LABEL,
@@ -184,11 +188,11 @@ export function CompareTable({ result, selectedMode, startAt }: { result: Calcul
     {
       key: 'deadline',
       label: 'Срок прямого груза',
-      cell: (vr) => (vr.deadline_met === null ? null : vr.deadline_met ? 'в срок' : `опоздание ${formatDuration(vr.forward_late_s)}`),
+      cell: (vr) => (vr.deadline_met === null ? null : vr.deadline_met ? 'в срок' : isLate(vr.forward_late_s) ? latenessText(vr.forward_late_s) : 'опоздание'),
     },
     ...(hasReturn
       ? [
-          { key: 'return_wait', label: 'Ожидание обратного груза', cell: (vr: VehicleResult) => (vr.return_wait_s === null ? null : formatDuration(vr.return_wait_s)) },
+          { key: 'return_wait', label: 'Ожидание обратного груза', cell: (vr: VehicleResult) => (vr.return_wait_s === null ? null : hasWait(vr.return_wait_s) ? durationWords(vr.return_wait_s) : 'нет') },
           { key: 'return_done', label: 'Обратный груз передан', cell: (vr: VehicleResult) => at(vr.return_delivered_s) },
         ]
       : []),

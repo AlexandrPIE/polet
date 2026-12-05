@@ -37,7 +37,18 @@ import {
 } from '@/shared/ui'
 import { useCancelPlan } from './api'
 import { ComparisonTable } from './ComparisonTable'
-import { comparisonRows, diffLine, forwardLine, latenessLines, returnCargoOf, returnLine, variantTitle, type ReturnCargoRef } from './display'
+import {
+  cancelNotes,
+  comparisonRows,
+  diffLine,
+  forwardLine,
+  latenessLines,
+  returnCargoOf,
+  returnLine,
+  variantTitle,
+  type CancelNotes,
+  type ReturnCargoRef,
+} from './display'
 import type { PlanDetail } from './selection'
 
 export function PlanRoute() {
@@ -100,7 +111,8 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
   const returnCargo = returnRef.kind === 'empty' ? null : returnRef.cargo
   const rows = comparisonRows({ empty: snapshot.variants.empty, withReturn: snapshot.variants.with_return, mode: detail.mode, returnCargo })
   const vehicleName = reference.vehicles.find((v) => v.id === detail.vehicle_id)?.name ?? detail.vehicle_id
-  const requestIds = [detail.forward.id, detail.return_request?.id].filter((x): x is number => typeof x === 'number')
+  // Отмена возвращает в очередь все заявки плана, включая созданную из своего груза (по данным плана).
+  const notes = cancelNotes(detail)
   const cancellable = detail.status === 'confirmed'
   const hasSimulation = detail.simulation !== null
   const lateness = detail.lateness_accepted ? latenessLines(snapshot) : []
@@ -111,7 +123,12 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
       const updated = await cancel.mutateAsync()
       setConfirming(false)
       headerRef.current?.focus()
-      toast({ title: `План № ${updated.id} отменён`, description: `${requestNumbers(requestIds)} снова в очереди`, tone: 'ok' })
+      const after = cancelNotes(updated)
+      toast({
+        title: `План № ${updated.id} отменён`,
+        description: [`${after.requests} снова в очереди открытыми.`, after.manualAfter].filter(Boolean).join(' '),
+        tone: 'ok',
+      })
     } catch (e) {
       setConfirming(false)
       if (isApiError(e) && e.code === 'plan_already_started') {
@@ -156,7 +173,8 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
           ) : null}
           {detail.status === 'cancelled' ? (
             <Banner tone="info" role="status" title="План отменён.">
-              {requestNumbers(requestIds)} вернулись в очередь.
+              {notes.requests} вернулись в очередь открытыми.
+              {notes.manualAfter ? ` ${notes.manualAfter}` : ''}
             </Banner>
           ) : null}
 
@@ -226,7 +244,7 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
           ) : null}
           {confirming ? (
             <CancelConfirm
-              requestIds={requestIds}
+              notes={notes}
               busy={cancel.isPending}
               onConfirm={() => void doCancel()}
               onCancel={() => setConfirming(false)}
@@ -296,12 +314,6 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
   )
 }
 
-/** «Заявки № 101 и № 102» / «Заявка № 101». */
-function requestNumbers(ids: readonly number[]): string {
-  if (ids.length === 1) return `Заявка № ${ids[0]}`
-  return `Заявки ${ids.map((id) => `№ ${id}`).join(' и ')}`
-}
-
 function PlanStatusChip({ status }: { status: PlanDetail['status'] }) {
   const tone =
     status === 'confirmed'
@@ -335,12 +347,12 @@ function CompositionRow({ text, state, to, muted }: { text: string; state: React
 }
 
 function CancelConfirm({
-  requestIds,
+  notes,
   busy,
   onConfirm,
   onCancel,
 }: {
-  requestIds: readonly number[]
+  notes: CancelNotes
   busy: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -363,7 +375,8 @@ function CancelConfirm({
       <p id={titleId} className="text-[13px] leading-[18px] font-semibold text-ink">
         Отменить план?
       </p>
-      <p className="type-secondary text-ink-2">{requestNumbers(requestIds)} вернутся в очередь открытыми.</p>
+      <p className="type-secondary text-ink-2">{notes.requests} вернутся в очередь открытыми.</p>
+      {notes.manualBefore ? <p className="type-secondary text-ink-2">{notes.manualBefore}</p> : null}
       <div className="grid grid-cols-2 gap-2">
         <Button ref={cancelRef} onClick={onCancel} disabled={busy}>
           Не отменять

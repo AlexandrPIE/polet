@@ -11,7 +11,7 @@ import { useRef, type KeyboardEvent } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { formatDistance, formatDuration, formatRub, isPresent, NO_DATA } from '@/shared/lib/format'
 import { Button, Card, ModeIcon, MODE_NAME, Skeleton, StatusChip, TextButton, type Mode } from '@/shared/ui'
-import { MODES, primaryReason, roadFinding, type CalculationResult, type Source, type VehicleResult } from './labels'
+import { isNonZeroDiff, MODES, primaryReason, roadFinding, type CalculationResult, type Source, type VehicleResult } from './labels'
 import { Prov } from './Prov'
 
 /** Состояние дорожного маршрута для карточки автомобиля. */
@@ -265,8 +265,10 @@ function VsCar({ vr }: { vr: VehicleResult | null }) {
   if (isPresent(total) && Math.round(total) !== 0) {
     parts.push(total < 0 ? `на ${formatRub(-total)} дешевле автомобиля` : `на ${formatRub(total)} дороже автомобиля`)
   }
-  if (isPresent(time) && Math.round(time / 60) !== 0) {
-    parts.push(time < 0 ? `на ${formatDuration(-time)} быстрее` : `на ${formatDuration(time)} медленнее`)
+  // Разность приходит неокруглённой: ноль в пределах допуска не показываем, меньше минуты — словами.
+  if (isNonZeroDiff(time)) {
+    const by = Math.round(Math.abs(time) / 60) === 0 ? 'меньше чем на минуту' : `на ${formatDuration(Math.abs(time))}`
+    parts.push(`${by} ${time < 0 ? 'быстрее' : 'медленнее'}`)
   }
   const totalShown = parts.length > 0 && isPresent(total) && Math.round(total) !== 0
   const costDuplicatesTotal = !downtimeApplies && totalShown
