@@ -56,6 +56,7 @@ export function TransportCards({
   className,
 }: TransportCardsProps) {
   const refs = useRef<Partial<Record<Mode, HTMLDivElement | null>>>({})
+  const fastest = fastestModes(result)
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>, mode: Mode) {
     const i = MODES.indexOf(mode)
@@ -96,6 +97,7 @@ export function TransportCards({
           sources={sources}
           timeLabel={timeLabel}
           compareWithCar={compareWithCar}
+          fastest={fastest.has(mode)}
         />
       ))}
     </div>
@@ -116,6 +118,7 @@ function ModeCard({
   sources,
   timeLabel,
   compareWithCar,
+  fastest,
 }: {
   mode: Mode
   vr: VehicleResult | null
@@ -130,6 +133,8 @@ function ModeCard({
   sources?: readonly Source[] | null
   timeLabel: string
   compareWithCar: boolean
+  /** Самая быстрая доставка среди вариантов, прошедших проверку: время выделено зелёным. */
+  fastest: boolean
 }) {
   const recommended = result?.recommendation.mode === mode
   const roadLoading = mode === 'car' && carRoad?.status === 'loading'
@@ -153,7 +158,7 @@ function ModeCard({
         aria-checked={selected}
         tabIndex={selected ? 0 : -1}
         onKeyDown={onKeyDown}
-        aria-label={cardLabel(mode, vr, recommended, roadLoading, roadFailed, result)}
+        aria-label={cardLabel(mode, vr, recommended, roadLoading, roadFailed, result, fastest)}
         className="grid cursor-pointer gap-1.5 rounded-card px-3 pt-3 pb-2 outline-none focus-visible:shadow-(--focus-ring)"
       >
         {/* строка 1: значок, название, метка, статус */}
@@ -196,7 +201,7 @@ function ModeCard({
             {/* строка 3: время доставки; у автомобиля — длина по дороге */}
             <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-0.5 text-[13px] leading-[18px] text-ink-2">
               <span>
-                {timeLabel} <Value text={vr ? formatDuration(vr.last_forward_delivery_s) : null} />
+                {timeLabel} <Value text={vr ? formatDuration(vr.last_forward_delivery_s) : null} color={fastest ? 'text-ok' : undefined} />
               </span>
               {mode === 'car' ? (
                 <span className="text-[12px] leading-4">
@@ -267,9 +272,25 @@ function ModeCard({
   )
 }
 
-function Value({ text }: { text: string | null }) {
+/** Значение строки карточки; `color` — класс цвета вместо обычного (самая быстрая доставка — зелёным). */
+function Value({ text, color }: { text: string | null; color?: string }) {
   const missing = text === null || text === NO_DATA
-  return <b className={cn('font-semibold tabular-nums', missing ? 'font-[450] text-ink-3' : 'text-ink')}>{missing ? NO_DATA : text}</b>
+  return <b className={cn('font-semibold tabular-nums', missing ? 'font-[450] text-ink-3' : (color ?? 'text-ink'))}>{missing ? NO_DATA : text}</b>
+}
+
+/**
+ * Варианты с самой быстрой доставкой: минимум `last_forward_delivery_s` (считает backend) среди прошедших проверку.
+ * Не проходящий проверку вариант быстрым не называется — он не долетит. При равенстве выделяются все.
+ */
+function fastestModes(result: CalculationResult | null): Set<Mode> {
+  if (!result) return new Set()
+  const times = MODES.flatMap((m) => {
+    const vr = result.vehicles[m]
+    return vr && vr.status === 'pass' && isPresent(vr.last_forward_delivery_s) ? [[m, vr.last_forward_delivery_s] as const] : []
+  })
+  if (times.length < 2) return new Set()
+  const min = Math.min(...times.map(([, t]) => t))
+  return new Set(times.filter(([, t]) => t === min).map(([m]) => m))
 }
 
 /**
@@ -369,9 +390,11 @@ function cardLabel(
   loading: boolean,
   roadFailed: boolean,
   result: CalculationResult | null,
+  fastest = false,
 ): string {
   const parts = [MODE_NAME[mode]]
   if (recommended) parts.push('лучший вариант: минимум затрат')
+  if (fastest) parts.push('самая быстрая доставка')
   if (loading) parts.push('строим маршрут по дорогам')
   else if (roadFailed) parts.push('маршрут по дорогам не найден')
   else if (vr) {

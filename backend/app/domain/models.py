@@ -1562,7 +1562,7 @@ class PlanDetail(PlanSummary):
 class PlanSimulationCreate(StrictModel):
     """``POST /api/plans/{id}/simulation``: создать симуляцию плана (одна на план)."""
 
-    speedup: SimulationSpeedup = 60
+    speedup: SimulationSpeedup = 120
 
 
 # ---------------------------------------------------------------------------
@@ -1574,7 +1574,7 @@ class SimulationCreate(StrictModel):
     """``POST /api/orders/{id}/simulation``. 409, если дрон в сценарии не проходит проверку."""
 
     scenario_id: Id
-    speedup: SimulationSpeedup = 60
+    speedup: SimulationSpeedup = 120
 
 
 class SimulationControlRequest(StrictModel):

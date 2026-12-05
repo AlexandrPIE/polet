@@ -161,7 +161,8 @@ function MonitorScreen({ source }: { source: MonitorSource }) {
   const sim = query.data && query.data.id === source.simId ? query.data : null
   const control = useSimulationControl(source.simId, { isPlan: source.isPlan })
   const [speedupChoice, setSpeedupChoice] = useState<Speedup | null>(null)
-  const [follow, setFollow] = useState(false)
+  // По умолчанию камера следует за транспортом; переключатель в панели рейса выключает.
+  const [follow, setFollow] = useState(true)
 
   const display = sim ? selectDisplay(sim) : null
   const now = useNow(Boolean(display?.lost))

@@ -3019,7 +3019,7 @@ export interface components {
         PlanSimulationCreate: {
             /**
              * Speedup
-             * @default 60
+             * @default 120
              * @enum {integer}
              */
             speedup: 30 | 60 | 120 | 300;
@@ -4095,7 +4095,7 @@ export interface components {
             scenario_id: string;
             /**
              * Speedup
-             * @default 60
+             * @default 120
              * @enum {integer}
              */
             speedup: 30 | 60 | 120 | 300;

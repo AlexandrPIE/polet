@@ -9,7 +9,7 @@ const defaults = {
   weather_preset: 'favorable',
   downtime_rate_rub_per_min: 10000,
   deadline_h: 2,
-  simulation_speedup: 60,
+  simulation_speedup: 120,
   simulation_speedups: [30, 60, 120, 300],
   road_snap_max_m: 500,
   osrm_timeout_s: 6,
@@ -28,6 +28,23 @@ beforeEach(() => {
 const s = () => useWorkspace.getState()
 
 describe('срез расчёта', () => {
+  it('новый расчёт не запоминает пункты А и Б: после перезагрузки — пункты справочника', () => {
+    const persisted = () => useWorkspace.persist.getOptions().partialize!(s()) as { draft: Record<string, unknown> }
+    s().applyDefaults(defaults)
+    s().setDraft({ destination_id: 'pad-east', drone_id: 'drone-10' })
+    expect(persisted().draft).not.toHaveProperty('origin_id')
+    expect(persisted().draft).not.toHaveProperty('destination_id')
+    expect(persisted().draft).not.toHaveProperty('infrastructure')
+    expect(persisted().draft.drone_id).toBe('drone-10')
+    // Ставка справочника не сохраняется (подставится заново), введённая пользователем — сохраняется.
+    expect(persisted().draft).not.toHaveProperty('downtime_rate_rub_per_min')
+    s().setDraft({ downtime_rate_rub_per_min: 500 })
+    expect(persisted().draft.downtime_rate_rub_per_min).toBe(500)
+    // Открытый сохранённый расчёт сохраняет черновик целиком.
+    useWorkspace.setState({ orderId: 'o-1' })
+    expect(persisted().draft.destination_id).toBe('pad-east')
+  })
+
   it('справочники заполняют пустые поля и не ставят «несохранённые изменения»', () => {
     s().applyDefaults(defaults)
     expect(s().draft.origin_id).toBe('base')

@@ -182,7 +182,8 @@ def test_calculate_builds_resolved_params(api: TestClient, spy: EngineSpy, input
     assert pm["infrastructure.charging_site"].kind == "synthetic"
     assert pm["infrastructure.connectivity"].kind == "synthetic"
     assert pm["forward.weight_kg"].kind == "user_input"
-    assert pm["downtime_rate_rub_per_min"].kind == "synthetic"  # ставка по умолчанию — модельная
+    # Ставка по умолчанию — 180; ставка 10 000 из демо-расчёта отличается от неё — введена пользователем.
+    assert pm["downtime_rate_rub_per_min"].kind == "user_input"
 
 
 def test_calculate_marks_user_changes(api: TestClient, spy: EngineSpy, inputs: dict[str, Any]) -> None:

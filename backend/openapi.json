@@ -9501,7 +9501,7 @@
               300
             ],
             "title": "Speedup",
-            "default": 60
+            "default": 120
           }
         },
         "additionalProperties": false,
@@ -12341,7 +12341,7 @@
               300
             ],
             "title": "Speedup",
-            "default": 60
+            "default": 120
           }
         },
         "additionalProperties": false,

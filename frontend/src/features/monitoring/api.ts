@@ -23,9 +23,9 @@ export type PhaseKind = NonNullable<Telemetry['phase']>
 export type LinkState = SimulationView['link']['state']
 export type SimRequestState = Schema<'SimulationRequestState'>
 
-/** Ускорения по контракту (ARCHITECTURE §10): ×60 — по умолчанию. */
+/** Ускорения по контракту (ARCHITECTURE §10): ×120 — по умолчанию. */
 export const SPEEDUPS: readonly Speedup[] = [30, 60, 120, 300]
-export const DEFAULT_SPEEDUP: Speedup = 60
+export const DEFAULT_SPEEDUP: Speedup = 120
 export const POLL_MS = 1000
 
 export const simulationKey = (id: string) => ['simulations', 'item', id] as const

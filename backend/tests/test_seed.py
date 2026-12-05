@@ -129,7 +129,8 @@ def test_demo_file_matches_reference(reference: Reference) -> None:
     assert i.weather == favorable.weather
     origin, destination = resolve_points(reference, i.origin_id, i.destination_id)
     assert i.infrastructure == default_infrastructure(origin, destination, air_route_for(reference, origin, destination))
-    assert i.downtime_applies is True and i.downtime_rate_rub_per_min == reference.defaults.downtime_rate_rub_per_min
+    # Демо-расчёт хранит свою ставку (10 000 ₽/мин); у нового расчёта по умолчанию — 180 ₽/мин.
+    assert i.downtime_applies is True and i.downtime_rate_rub_per_min == 10000
     assert i.model_dump(mode="json") == demo_inputs(reference)
 
 

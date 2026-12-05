@@ -34,7 +34,8 @@ export function MapLegend({
   showZones: boolean;
   extra?: ReactNode;
 }) {
-  const [open, setOpen] = useState(true);
+  // По умолчанию свёрнута: карта свободнее, обозначения — по нажатию.
+  const [open, setOpen] = useState(false);
   const { terrain, view3d } = useMapRuntime(
     useShallow((s) => ({ terrain: s.terrain, view3d: s.view3d })),
   );

@@ -78,7 +78,7 @@ def test_weather_presets(reference: Reference) -> None:
 
 def test_defaults_and_zones(reference: Reference) -> None:
     d = reference.defaults
-    assert (d.downtime_rate_rub_per_min, d.deadline_h, d.simulation_speedup) == (10000, 2, 60)
+    assert (d.downtime_rate_rub_per_min, d.deadline_h, d.simulation_speedup) == (180, 2, 120)
     assert (d.drone_id, d.plan_drone_id) == ("drone-30", "drone-5")
     assert d.simulation_speedups == [30, 60, 120, 300]
     assert (d.road_snap_max_m, d.osrm_timeout_s, d.near_limit_ratio) == (500, 6, 0.8)

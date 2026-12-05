@@ -27,7 +27,8 @@
  * из черновика, в очереди и плане — из заявки.
  *
  * Состояние переживает перезагрузку страницы (sessionStorage): адрес `/calc` после перезагрузки
- * показывает тот же черновик. Сохранённый расчёт при открытии `/orders/:id` перечитывается с сервера.
+ * показывает тот же черновик, кроме пунктов А и Б — новый расчёт после перезагрузки начинается с пунктов
+ * по умолчанию из справочника (База → «Северная»). Сохранённый расчёт при открытии `/orders/:id` перечитывается с сервера.
  */
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
@@ -197,10 +198,27 @@ export const useWorkspace = create<WorkspaceState>()(
     }),
     {
       name: 'polet.workspace',
-      version: 1,
+      // v4: ставка простоя по умолчанию сменилась (180 ₽/мин) — у нового расчёта прежняя подставленная ставка сбрасывается.
+      version: 4,
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Partial<WorkspaceState>
+        if (version < 4 && p.draft && (p.orderId ?? null) === null) {
+          const { downtime_rate_rub_per_min: _rate, ...draft } = p.draft
+          return { ...p, draft }
+        }
+        return p
+      },
       storage,
+      // Новый расчёт не запоминает пункты и ставку простоя по умолчанию: после перезагрузки их подставит
+      // свежий справочник (applyDefaults). Ставку, которую ввёл пользователь, черновик хранит.
+      // При чтении пункты убираются тоже — на случай состояния, записанного до этого правила.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<WorkspaceState>
+        const draft = p.draft && (p.orderId ?? null) === null ? withoutEndpoints(p.draft) : p.draft
+        return { ...current, ...p, ...(draft ? { draft } : {}) }
+      },
       partialize: (s) => ({
-        draft: s.draft,
+        draft: s.orderId === null ? withoutDefaultRate(withoutEndpoints(s.draft), s.defaults) : s.draft,
         selectedMode: s.selectedMode,
         orderId: s.orderId,
         dirty: s.dirty,
@@ -215,6 +233,19 @@ export const useWorkspace = create<WorkspaceState>()(
     },
   ),
 )
+
+/** Черновик без пунктов А и Б и того, что от них зависит (условия площадок, ветка маршрута дрона). */
+function withoutEndpoints(draft: OrderDraft): OrderDraft {
+  const { origin_id: _o, destination_id: _d, infrastructure: _i, drone_route: _r, ...rest } = draft
+  return rest
+}
+
+/** Ставка простоя, совпадающая со ставкой справочника, не сохраняется: после перезагрузки её подставит справочник. */
+function withoutDefaultRate(draft: OrderDraft, defaults: Defaults | null): OrderDraft {
+  if (!defaults || draft.downtime_rate_rub_per_min !== defaults.downtime_rate_rub_per_min) return draft
+  const { downtime_rate_rub_per_min: _rate, ...rest } = draft
+  return rest
+}
 
 function pickPlan(s: PlanFields): PlanFields {
   return {
