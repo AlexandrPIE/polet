@@ -10,7 +10,7 @@
  * панели уточняют её компонентом `<MapScene … />`.
  */
 import './map.css'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useReference, type Point } from '@/api/queries'
 import { Slot } from '@/app/shell'
 import { useCameraPadding } from '@/features/workspace/panels'
@@ -36,6 +36,11 @@ export function MapStage() {
   const scene = useMapScene()
   const route = useSceneRoute(scene.routeGeometry ? null : scene.endpoints, scene.mode)
   const sources = useMemo(() => selectMapSources(readMapTilerKey()), [])
+  // Подложка по умолчанию — спутник, если он доступен (есть ключ MapTiler). Без ключа — схема «Сумерки»;
+  // если снимки не загрузятся, MapCanvas сам вернёт схему.
+  useEffect(() => {
+    if (sources.satellite) useMapRuntime.setState({ satellite: true })
+  }, [sources])
   const [supported] = useState(() => hasWebGL())
   const webglOk = useMapRuntime((s) => s.webgl)
   const canDraw = supported && webglOk

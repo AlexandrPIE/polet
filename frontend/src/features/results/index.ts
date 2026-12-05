@@ -5,6 +5,7 @@
  */
 export { ConditionsCard, weatherFactorsSummary, weatherSummary, type ConditionsCardProps } from './ConditionsCard'
 export { AssumptionsPanel, CompareTable, DetailsSheet, RisksPanel, type DetailsSheetProps, type DetailsTab } from './DetailsSheet'
+export { DroneAdvantageCard, droneAdvantageSummary, totalSavingText, type DroneAdvantageCardProps } from './DroneAdvantageCard'
 export { DowntimeCard, type DowntimeCardProps } from './DowntimeCard'
 export { CommitNumberField, numberToFieldText, type CommitNumberFieldProps } from './fields/CommitNumberField'
 export { checkNumber, RULES, type NumberCheck, type NumberRule } from './fields/rules'

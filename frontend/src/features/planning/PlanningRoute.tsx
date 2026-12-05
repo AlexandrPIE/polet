@@ -17,6 +17,8 @@ import {
   ConditionsCard,
   DetailsSheet,
   DowntimeCard,
+  DroneAdvantageCard,
+  droneAdvantageSummary,
   ResultStatus,
   RouteCard,
   TariffsSheet,
@@ -125,7 +127,8 @@ export function PlanningRoute() {
           setNetworkError(false)
           if (routeOrderId !== detail.id) navigate(`/orders/${detail.id}`)
           if (collapse) panelsActions.calculated()
-          toast({ title: 'Расчёт сохранён' })
+          const saved = detail.scenarios.find((s) => s.kind === 'base')?.result ?? null
+          toast({ title: 'Расчёт сохранён', description: droneAdvantageSummary(saved) ?? undefined, duration: 6000 })
         },
         onError: onSaveError,
       },
@@ -294,6 +297,7 @@ export function PlanningRoute() {
                   {describeError(w.previewError)}
                 </Banner>
               ) : null}
+              {result ? <DroneAdvantageCard result={result} pending={w.pending} /> : null}
               {result || w.pending ? (
                 <TransportCards
                   result={result}

@@ -767,6 +767,8 @@ export interface components {
             vehicles: components["schemas"]["VehicleResults"];
             recommendation: components["schemas"]["Recommendation"];
             break_even: components["schemas"]["BreakEven"];
+            /** @description Выгода дрона перед автомобилем и вертолётом с учётом простоя */
+            drone_advantage: components["schemas"]["DroneAdvantage"];
             /** Assumptions */
             assumptions: string[];
         };
@@ -974,6 +976,38 @@ export interface components {
             rate_rub_per_min: number | null;
             /** Loss Rub */
             loss_rub: number | null;
+        };
+        /**
+         * DroneAdvantage
+         * @description Выгода дрона перед автомобилем и вертолётом. ``null`` — дрон или сравниваемый транспорт не проходит проверку.
+         */
+        DroneAdvantage: {
+            car: components["schemas"]["DroneVs"] | null;
+            helicopter: components["schemas"]["DroneVs"] | null;
+        };
+        /**
+         * DroneVs
+         * @description Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.
+         *
+         *     ``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по
+         *     ``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки. Каждое поле — только при обоих значениях.
+         */
+        DroneVs: {
+            /**
+             * Total Saving Rub
+             * @description Итог с простоем другого транспорта минус итог дрона
+             */
+            total_saving_rub: number | null;
+            /**
+             * Time Saving S
+             * @description Доставка другим транспортом минус доставка дроном
+             */
+            time_saving_s: number | null;
+            /**
+             * Cost Saving Rub
+             * @description Перевозка другим транспортом минус перевозка дроном
+             */
+            cost_saving_rub: number | null;
         };
         /** ErrorBody */
         ErrorBody: {

@@ -114,6 +114,29 @@ def test_vs_car() -> None:
     assert v5.total_diff_rub is None  # итог дрона неизвестен — не ноль
 
 
+def test_drone_advantage() -> None:
+    adv = costs.drone_advantage({
+        "drone": result(cost=1200, t=300, total=50_000),
+        "car": result("car", cost=1000, t=900, total=207_000),
+        "helicopter": result("helicopter", cost=9000, t=600, total=40_000),
+    })
+    assert adv.car is not None
+    assert (adv.car.total_saving_rub, adv.car.time_saving_s, adv.car.cost_saving_rub) == (157_000, 600, -200)
+    assert adv.helicopter is not None
+    assert adv.helicopter.total_saving_rub == -10_000  # вертолёт с простоем дешевле — выгода отрицательная
+    no_heli = costs.drone_advantage({
+        "drone": result(total=50_000),
+        "car": result("car", cost=None),
+        "helicopter": result("helicopter", status="fail"),
+    })
+    assert no_heli.helicopter is None  # вертолёт не проходит проверку — сравнения нет
+    assert no_heli.car is not None and no_heli.car.total_saving_rub is None  # итог автомобиля неизвестен — не ноль
+    failing_drone = costs.drone_advantage({
+        "drone": result(status="fail"), "car": result("car"), "helicopter": result("helicopter"),
+    })
+    assert (failing_drone.car, failing_drone.helicopter) == (None, None)
+
+
 def test_break_even_computed() -> None:
     be = costs.break_even(result(cost=8_115.35, t=27.20 * 60), result("car", cost=5_186.60, t=43.28 * 60))
     assert be.rate_rub_per_min == pytest.approx(182.14, abs=RUB)

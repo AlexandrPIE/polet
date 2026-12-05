@@ -73,10 +73,11 @@ export function initialPanelsState(narrow = false): PanelsState {
 
 export function panelsReducer(state: PanelsState, event: PanelsEvent): PanelsState {
   switch (event.type) {
+    // После расчёта форма уходит, результаты (выгода дрона, карточки транспорта) остаются на виду.
     case 'calculated':
-      return state.left === 'collapsed' && state.right === 'collapsed'
+      return state.left === 'collapsed' && state.right === 'pinned'
         ? state
-        : { ...state, left: 'collapsed', right: 'collapsed' }
+        : { ...state, left: 'collapsed', right: 'pinned' }
 
     case 'peek':
       return state[event.side] === 'collapsed' ? set(state, event.side, 'peek') : state

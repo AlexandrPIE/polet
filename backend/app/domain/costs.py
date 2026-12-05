@@ -11,12 +11,14 @@ from app.domain.checks import MODE_NAMES, fmt_min, fmt_rub
 from app.domain.models import (
     BreakEven,
     Downtime,
+    DroneAdvantage,
     Mode,
     Recommendation,
     Tariffs,
     VehicleResult,
     VehicleStatus,
     VsCar,
+    drone_vs_from,
 )
 
 DOWNTIME_MINUTES_DIGITS = 6
@@ -83,6 +85,20 @@ def vs_car(result: VehicleResult, car: VehicleResult) -> VsCar:
         cost_diff_rub=_diff(result.cost_total_rub, car.cost_total_rub),
         time_diff_s=_diff(result.last_forward_delivery_s, car.last_forward_delivery_s),
         total_diff_rub=_diff(result.total_with_downtime_rub, car.total_with_downtime_rub),
+    )
+
+
+def drone_advantage(results: Mapping[Mode, VehicleResult]) -> DroneAdvantage:
+    """Выгода дрона перед автомобилем и вертолётом: положительная — дрон дешевле / быстрее.
+
+    Главное — итог с простоем. Сравнение — только когда и дрон, и другой транспорт проходят проверку.
+    """
+    drone = results["drone"].model_dump()
+    return DroneAdvantage.model_validate(
+        {
+            "car": drone_vs_from(drone, results["car"].model_dump()),
+            "helicopter": drone_vs_from(drone, results["helicopter"].model_dump()),
+        }
     )
 
 

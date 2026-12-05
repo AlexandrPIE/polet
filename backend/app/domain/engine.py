@@ -203,5 +203,6 @@ def calculate(resolved: ResolvedParams, calculated_at: datetime | None = None) -
         vehicles=VehicleResults(drone=results["drone"], car=results["car"], helicopter=results["helicopter"]),
         recommendation=costs.recommend(results),
         break_even=costs.break_even(results["drone"], results["car"]),
+        drone_advantage=costs.drone_advantage(results),
         assumptions=list(ASSUMPTIONS),
     )

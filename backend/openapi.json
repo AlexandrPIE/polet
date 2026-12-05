@@ -3002,6 +3002,10 @@
           "break_even": {
             "$ref": "#/components/schemas/BreakEven"
           },
+          "drone_advantage": {
+            "$ref": "#/components/schemas/DroneAdvantage",
+            "description": "Выгода дрона перед автомобилем и вертолётом с учётом простоя"
+          },
           "assumptions": {
             "items": {
               "type": "string"
@@ -3019,6 +3023,7 @@
           "vehicles",
           "recommendation",
           "break_even",
+          "drone_advantage",
           "assumptions"
         ],
         "title": "CalculationResult"
@@ -3511,6 +3516,87 @@
         ],
         "title": "Downtime",
         "description": "Потери от простоя (§7.6).\n\n``duration_min = ceil(last_forward_delivery_s / 60)`` — единственное округление ядра.\n``applies = false`` — простоя нет: ``rate_rub_per_min = null``, ``loss_rub = 0`` (заявленное отсутствие,\nне «Нет данных»). ``applies = true`` и ставка ``null`` — ставка неизвестна, ``loss_rub = null``."
+      },
+      "DroneAdvantage": {
+        "properties": {
+          "car": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DroneVs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "helicopter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DroneVs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "car",
+          "helicopter"
+        ],
+        "title": "DroneAdvantage",
+        "description": "Выгода дрона перед автомобилем и вертолётом. ``null`` — дрон или сравниваемый транспорт не проходит проверку."
+      },
+      "DroneVs": {
+        "properties": {
+          "total_saving_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Saving Rub",
+            "description": "Итог с простоем другого транспорта минус итог дрона"
+          },
+          "time_saving_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Saving S",
+            "description": "Доставка другим транспортом минус доставка дроном"
+          },
+          "cost_saving_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Saving Rub",
+            "description": "Перевозка другим транспортом минус перевозка дроном"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total_saving_rub",
+          "time_saving_s",
+          "cost_saving_rub"
+        ],
+        "title": "DroneVs",
+        "description": "Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.\n\n``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по\n``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки. Каждое поле — только при обоих значениях."
       },
       "ErrorBody": {
         "properties": {

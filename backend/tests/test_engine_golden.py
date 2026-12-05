@@ -142,6 +142,14 @@ def test_control_example_7_8_recommendation_and_break_even(demo: CalculationResu
     assert d.vs_car.total_diff_rub == pytest.approx(d.total_with_downtime_rub - car.total_with_downtime_rub, abs=RUB)
     assert d.vs_car.total_diff_rub < 0  # с простоем дрон дешевле автомобиля
     assert car.vs_car is None
+    adv = demo.drone_advantage.car
+    assert adv is not None and adv.total_saving_rub == pytest.approx(-d.vs_car.total_diff_rub, abs=RUB)
+    assert adv.time_saving_s == pytest.approx(-d.vs_car.time_diff_s, abs=0.5)
+    # снимок без поля (сохранён раньше) читается: выгода восстанавливается из итогов
+    old = demo.model_dump(mode="json")
+    del old["drone_advantage"]
+    restored = CalculationResult.model_validate(old)
+    assert restored.drone_advantage == demo.drone_advantage
     for cycle in d.cycles or []:
         for phase in cycle.phases:
             assert phase.duration_s == pytest.approx(phase.end_s - phase.start_s)

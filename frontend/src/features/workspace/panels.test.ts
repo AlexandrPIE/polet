@@ -20,10 +20,10 @@ describe('panelsReducer — таблица §13.5', () => {
     expect(initialPanelsState(true)).toEqual(st('pinned', 'collapsed', true))
   })
 
-  it('успешный расчёт → обе collapsed из любых состояний', () => {
+  it('успешный расчёт → форма свёрнута, результаты закреплены из любых состояний', () => {
     for (const l of ['pinned', 'peek', 'collapsed'] as const)
       for (const r of ['pinned', 'peek', 'collapsed'] as const)
-        expect(panelsReducer(st(l, r), { type: 'calculated' })).toEqual(st('collapsed', 'collapsed'))
+        expect(panelsReducer(st(l, r), { type: 'calculated' })).toEqual(st('collapsed', 'pinned'))
   })
 
   it('наведение: collapsed → peek; pinned и peek не меняются', () => {
@@ -172,7 +172,7 @@ describe('стор и подписка карты', () => {
 
     dispatch({ type: 'calculated' })
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(listener.mock.calls[0]?.[0]).toMatchObject({ left: 92, right: 28 })
+    expect(listener.mock.calls[0]?.[0]).toMatchObject({ left: 92, right: 412 })
 
     dispatch({ type: 'peek', side: 'left' })
     expect(usePanels.getState().left).toBe('peek')

@@ -818,6 +818,40 @@ class VehicleResults(StrictModel):
         return out
 
 
+class DroneVs(StrictModel):
+    """Выгода дрона перед другим видом транспорта: положительная — дрон дешевле / быстрее.
+
+    ``total_saving_rub`` — по ``total_with_downtime_rub`` (итог с простоем), ``time_saving_s`` — по
+    ``last_forward_delivery_s``, ``cost_saving_rub`` — по стоимости перевозки. Каждое поле — только при обоих значениях.
+    """
+
+    total_saving_rub: float | None = Field(description="Итог с простоем другого транспорта минус итог дрона")
+    time_saving_s: float | None = Field(description="Доставка другим транспортом минус доставка дроном")
+    cost_saving_rub: float | None = Field(description="Перевозка другим транспортом минус перевозка дроном")
+
+
+class DroneAdvantage(StrictModel):
+    """Выгода дрона перед автомобилем и вертолётом. ``null`` — дрон или сравниваемый транспорт не проходит проверку."""
+
+    car: DroneVs | None
+    helicopter: DroneVs | None
+
+
+def _saving(other: Any, own: Any) -> float | None:
+    return None if other is None or own is None else other - own
+
+
+def drone_vs_from(drone: dict[str, Any], other: dict[str, Any]) -> dict[str, Any] | None:
+    """Правило выгоды дрона (то же для расчёта и для старых снимков): только когда оба проходят проверку."""
+    if drone.get("status") != "pass" or other.get("status") != "pass":
+        return None
+    return {
+        "total_saving_rub": _saving(other.get("total_with_downtime_rub"), drone.get("total_with_downtime_rub")),
+        "time_saving_s": _saving(other.get("last_forward_delivery_s"), drone.get("last_forward_delivery_s")),
+        "cost_saving_rub": _saving(other.get("cost_total_rub"), drone.get("cost_total_rub")),
+    }
+
+
 class Recommendation(StrictModel):
     mode: Mode | None
     reason: str
@@ -837,7 +871,28 @@ class CalculationResult(StrictModel):
     vehicles: VehicleResults
     recommendation: Recommendation
     break_even: BreakEven
+    drone_advantage: DroneAdvantage = Field(description="Выгода дрона перед автомобилем и вертолётом с учётом простоя")
     assumptions: list[str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _backfill_drone_advantage(cls, data: Any) -> Any:
+        """Снимки, сохранённые до появления ``drone_advantage``: поле восстанавливается из итогов по транспорту."""
+        if not isinstance(data, dict) or "drone_advantage" in data:
+            return data
+        vehicles = data.get("vehicles")
+        if isinstance(vehicles, VehicleResults):
+            vehicles = vehicles.model_dump()
+        if not isinstance(vehicles, dict) or not all(isinstance(vehicles.get(m), dict) for m in ("drone", "car", "helicopter")):
+            return data
+        drone = vehicles["drone"]
+        return {
+            **data,
+            "drone_advantage": {
+                "car": drone_vs_from(drone, vehicles["car"]),
+                "helicopter": drone_vs_from(drone, vehicles["helicopter"]),
+            },
+        }
 
 
 # ---------------------------------------------------------------------------
