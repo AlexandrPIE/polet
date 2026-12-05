@@ -22,6 +22,7 @@
  *     planned={sim.planned ? { position: sim.planned.position } : null}
  *     hud={<MonitoringHud sim={sim} />}
  *     routeGeometry={sim.route_geometry}
+ *     showZones={sim.mode === 'drone'}
  *   />
  */
 import { useEffect, useId, useLayoutEffect, useMemo, type ReactNode } from 'react'
@@ -83,8 +84,13 @@ export interface MapSceneProps {
   legend?: ReactNode
   /** Блок А/Б: можно менять · только чтение · скрыт. */
   endpointsControl?: 'edit' | 'readonly' | 'hidden'
-  /** Своя геометрия маршрута (симуляция): рисуется вместо запроса маршрута, без анимации. */
+  /**
+   * Своя геометрия маршрута (симуляция): рисуется вместо запроса маршрута, без анимации прорисовки.
+   * Новая линия один раз вписывается в кадр, как маршрут между пунктами; ответы опроса с той же линией кадр не трогают.
+   */
   routeGeometry?: { type: 'LineString'; coordinates: LngLat[] } | null
+  /** Зоны без связи на карте и строка о них в легенде. По умолчанию `true`; мониторинг не дрона — `false` (DESIGN §3.4). */
+  showZones?: boolean
 }
 
 export interface ResolvedScene {
@@ -103,6 +109,7 @@ export interface ResolvedScene {
   legend: ReactNode
   endpointsControl: 'edit' | 'readonly' | 'hidden'
   routeGeometry: { type: 'LineString'; coordinates: LngLat[] } | null
+  showZones: boolean
   /** Заявка, к которой привязаны А и Б (очередь, план рейса): ручная смена А или Б снимает привязку. */
   boundRequest: RequestRow | null
 }
@@ -198,6 +205,7 @@ export function useMapScene(): ResolvedScene {
     hud: undefined,
     legend: null,
     routeGeometry: null,
+    showZones: true,
     boundRequest: null,
     onPointClick: null,
   } satisfies Partial<ResolvedScene>

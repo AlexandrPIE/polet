@@ -142,7 +142,7 @@ export function ScheduleTimeline({ rows, deadlineS, startAt, selectedKey, classN
                 <ul aria-label={`${row.label}: фазы`} className="contents">
                   {row.cycles.flatMap((c) =>
                     c.phases.map((p, i) => {
-                      const text = `${PHASE_LABEL[p.kind]}${row.cycles!.length > 1 ? ` · цикл ${c.index}` : ''}: ${at(p.start_s)} – ${at(p.end_s)}, ${formatDuration(p.end_s - p.start_s)}`
+                      const text = `${PHASE_LABEL[p.kind]}${row.cycles!.length > 1 ? ` · цикл ${c.index}` : ''}: ${at(p.start_s)} – ${at(p.end_s)}, ${formatDuration(p.duration_s)}`
                       const movement = p.kind === 'outbound' || p.kind === 'inbound'
                       return (
                         <li key={`${c.index}-${i}`} className="contents">
@@ -156,7 +156,7 @@ export function ScheduleTimeline({ rows, deadlineS, startAt, selectedKey, classN
                                 PHASE_CLASS[p.kind],
                                 movement && row.key === selectedKey && 'bg-blue',
                               )}
-                              style={{ left: pct(p.start_s), width: pct(p.end_s - p.start_s) }}
+                              style={{ left: pct(p.start_s), width: pct(p.duration_s) }}
                             />
                           </Tooltip>
                         </li>

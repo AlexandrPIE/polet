@@ -210,6 +210,28 @@ button.polet-pt[data-active] .polet-pt-label {
   left: calc(100% + 10px);
   color: var(--map-planned-label);
 }
+/* Подпись у края свободной области или над легендой переносится на другую сторону маркера (labels.ts) */
+.polet-marker-label[data-side='left'] {
+  left: auto;
+  right: calc(100% + 10px);
+}
+.polet-marker-label[data-side='right'] {
+  right: auto;
+  left: calc(100% + 10px);
+}
+.polet-marker-label[data-side='top'],
+.polet-marker-label[data-side='bottom'] {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.polet-marker-label[data-side='top'] {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.polet-marker-label[data-side='bottom'] {
+  top: calc(100% + 10px);
+}
 
 /* Подпись модельной зоны без связи */
 .polet-zone-label {

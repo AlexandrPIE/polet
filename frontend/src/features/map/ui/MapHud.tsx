@@ -4,14 +4,17 @@
  */
 import { formatDistance, NO_DATA } from '@/shared/lib/format'
 import { GlassPanel, MODE_NAME, ModeIcon, ProvenanceTag, type Mode } from '@/shared/ui'
-import { useMapRuntime } from '../runtime'
+import { hudOverlayRef, useMapRuntime } from '../runtime'
 import type { SceneRoute } from '../route'
 
 export function HudFrame({ children, label = 'Состояние маршрута' }: { children: React.ReactNode; label?: string }) {
   return (
-    <GlassPanel as="section" aria-label={label} density="regular" radius="capsule" className="grid w-56 grid-cols-[minmax(0,1fr)] gap-[7px] px-3 py-2.5">
-      {children}
-    </GlassPanel>
+    // Обёртка измеряется картой: маршрут вписывается выше HUD (camera.ts).
+    <div ref={hudOverlayRef}>
+      <GlassPanel as="section" aria-label={label} density="regular" radius="capsule" className="grid w-56 grid-cols-[minmax(0,1fr)] gap-[7px] px-3 py-2.5">
+        {children}
+      </GlassPanel>
+    </div>
   )
 }
 

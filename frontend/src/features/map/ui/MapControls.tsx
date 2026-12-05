@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib/cn'
 import { motionDuration } from '@/shared/lib/motion'
 import { GlassPanel, Tooltip } from '@/shared/ui'
 import { CAMERA_MS } from '../config'
-import { getCurrentMap, useMapRuntime } from '../runtime'
+import { getCurrentMap, markCameraTouched, useMapRuntime } from '../runtime'
 
 const btn =
   'grid h-[38px] w-full place-items-center text-ink-2 outline-none focus-ring transition-[background,color] duration-(--dur-fast) ease-glass hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:text-ink-4 disabled:hover:bg-transparent'
@@ -19,7 +19,11 @@ export function MapControls({ satelliteAvailable }: { satelliteAvailable: boolea
   const { view3d, satellite, bearing, terrain } = useMapRuntime(
     useShallow((s) => ({ view3d: s.view3d, satellite: s.satellite, bearing: s.bearing, terrain: s.terrain })),
   )
-  const map = () => getCurrentMap()
+  // Кнопки двигают камеру по воле пользователя: дальше карта сама кадр не перевписывает.
+  const map = () => {
+    markCameraTouched()
+    return getCurrentMap()
+  }
 
   return (
     <GlassPanel

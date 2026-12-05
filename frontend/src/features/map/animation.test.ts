@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { playRouteAnimation, routeAnimationKey, shouldAnimate, type AnimationKeyInput } from './animation'
+import { customGeometryKey, playRouteAnimation, routeAnimationKey, shouldAnimate, shouldFitCustom, type AnimationKeyInput } from './animation'
 
 const base: AnimationKeyInput = { originId: 'base', destinationId: 'pad-north', mode: 'drone', geometry: 'ready' }
 
@@ -104,5 +104,34 @@ describe('прорисовка по кадрам', () => {
     a.cancel()
     r.step(500)
     expect(frames.every((f) => f < 1)).toBe(true)
+  })
+})
+
+describe('своя геометрия (симуляция): вписывание один раз на линию', () => {
+  const line: [number, number][] = [
+    [119.1, 60.1],
+    [119.2, 60.2],
+    [119.3, 60.3],
+  ]
+
+  it('ключ не зависит от объекта ответа, но меняется с линией и транспортом', () => {
+    const k = customGeometryKey('drone', line)
+    expect(customGeometryKey('drone', line.map((c) => [...c] as [number, number]))).toBe(k)
+    expect(customGeometryKey('car', line)).not.toBe(k)
+    expect(customGeometryKey('drone', [...line, [119.4, 60.4]])).not.toBe(k)
+    expect(customGeometryKey('drone', [line[0]!])).toBeNull()
+  })
+
+  it('первое появление линии вписывается, повторные ответы опроса — нет', () => {
+    const k = customGeometryKey('drone', line)
+    expect(shouldFitCustom(k, null)).toBe(true)
+    expect(shouldFitCustom(k, k)).toBe(false)
+    // Другая линия (другая симуляция) — снова вписывается
+    expect(shouldFitCustom(customGeometryKey('helicopter', line), k)).toBe(true)
+  })
+
+  it('маршрут между пунктами этим правилом не вписывается (у него своя прорисовка)', () => {
+    expect(shouldFitCustom(routeAnimationKey(base), null)).toBe(false)
+    expect(shouldFitCustom(null, null)).toBe(false)
   })
 })

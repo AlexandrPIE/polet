@@ -84,7 +84,7 @@ export function MapStage() {
           <MapLegend
             mode={scene.mode}
             showRoute={showRoute && route.readiness === 'ready'}
-            showZones={(reference.data?.comm_zones.length ?? 0) > 0}
+            showZones={scene.showZones && (reference.data?.comm_zones.length ?? 0) > 0}
             extra={scene.legend}
           />
         </Slot>

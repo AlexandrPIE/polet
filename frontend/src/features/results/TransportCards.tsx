@@ -251,22 +251,34 @@ function Value({ text }: { text: string | null }) {
   return <b className={cn('font-semibold tabular-nums', missing ? 'font-[450] text-ink-3' : 'text-ink')}>{missing ? NO_DATA : text}</b>
 }
 
-/** Сравнение с автомобилем из `vs_car` (положительная разность — дороже / медленнее автомобиля). */
+/**
+ * Сравнение с автомобилем из `vs_car` (положительная разность — дороже / медленнее автомобиля).
+ * Главная строка — по итогу с простоем (`total_diff_rub`); время и стоимость перевозки — второстепенные.
+ * Без простоя итог равен перевозке — строка о перевозке не дублируется.
+ */
 function VsCar({ vr }: { vr: VehicleResult | null }) {
+  const total = vr?.vs_car?.total_diff_rub
   const time = vr?.vs_car?.time_diff_s
   const cost = vr?.vs_car?.cost_diff_rub
+  const downtimeApplies = vr?.downtime?.applies ?? true
   const parts: string[] = []
-  if (isPresent(time) && Math.round(time / 60) !== 0) {
-    parts.push(time < 0 ? `на ${formatDuration(-time)} быстрее автомобиля` : `на ${formatDuration(time)} медленнее автомобиля`)
+  if (isPresent(total) && Math.round(total) !== 0) {
+    parts.push(total < 0 ? `на ${formatRub(-total)} дешевле автомобиля` : `на ${formatRub(total)} дороже автомобиля`)
   }
-  if (isPresent(cost) && Math.round(cost) !== 0) {
+  if (isPresent(time) && Math.round(time / 60) !== 0) {
+    parts.push(time < 0 ? `на ${formatDuration(-time)} быстрее` : `на ${formatDuration(time)} медленнее`)
+  }
+  const totalShown = parts.length > 0 && isPresent(total) && Math.round(total) !== 0
+  const costDuplicatesTotal = !downtimeApplies && totalShown
+  if (isPresent(cost) && Math.round(cost) !== 0 && !costDuplicatesTotal) {
     parts.push(cost < 0 ? `перевозка на ${formatRub(-cost)} дешевле` : `перевозка на ${formatRub(cost)} дороже`)
   }
   if (parts.length === 0) return null
+  // Карточка вмещает две строки сравнения: итог и время; без итога — время и перевозка.
   return (
     <span>
-      {parts.map((p, i) => (
-        <span key={i} className={cn('block', i === 0 && 'font-semibold text-ink')}>
+      {parts.slice(0, 2).map((p, i) => (
+        <span key={i} className={cn('block', i === 0 && totalShown ? 'font-semibold text-ink' : 'text-ink-2')}>
           {p}
         </span>
       ))}

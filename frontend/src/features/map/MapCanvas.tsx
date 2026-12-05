@@ -6,7 +6,10 @@
  *  - Наши слои — зоны без связи, дорожный и воздушный маршрут; данные кладутся в GeoJSON-источники.
  *  - Прорисовка маршрута: один раз на смену ключа анимации (§13.4), 2 с; камера сначала облетает к маршруту,
  *    во время прорисовки стоит. При prefers-reduced-motion — сразу конечное состояние.
- *  - Отступы камеры — под закреплённые панели (`subscribeCameraPadding`); peek их не меняет.
+ *  - Своя геометрия (симуляция): без прорисовки; новая линия один раз вписывается в кадр.
+ *  - Отступы камеры — под закреплённые панели (`subscribeCameraPadding`); peek их не меняет. Легенда и HUD
+ *    измеряются при каждом вписывании; если они выросли и закрыли маршрут, а камеру пользователь не трогал, —
+ *    маршрут вписывается заново.
  */
 import { Map as MapGL, Marker, type MapRef } from '@vis.gl/react-maplibre'
 import type { FeatureCollection } from 'geojson'
@@ -17,8 +20,8 @@ import { useShallow } from 'zustand/react/shallow'
 import type { Point, Reference } from '@/api/queries'
 import { subscribeCameraPadding, useCameraPadding } from '@/features/workspace/panels'
 import { motionDuration, useReducedMotion } from '@/shared/lib/motion'
-import { playRouteAnimation, routeAnimationKey, shouldAnimate, type RouteAnimation } from './animation'
-import { fitCoordinates } from './camera'
+import { customGeometryKey, playRouteAnimation, routeAnimationKey, shouldAnimate, shouldFitCustom, type RouteAnimation } from './animation'
+import { fitCoordinates, paddingClearsOverlays, type FitResult } from './camera'
 import {
   CAMERA_MS,
   INITIAL_VIEW,
@@ -33,12 +36,22 @@ import {
   TERRAIN_EXAGGERATION,
 } from './config'
 import { pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
+import { useLabelSide } from './labels'
 import { addHatchImage, EMPTY_FC, HATCH_IMAGE, OVERLAY, setOverlayData, type OverlaySourceId } from './layers'
 import { maplibregl } from './maplibre'
 import { PlannedMarker, PointMarker, RouteVehicleMarker, VehicleMarker, ZoneLabel } from './markers'
 import { readMapPalette } from './palette'
 import type { SceneRoute } from './route'
-import { getCurrentMap, setCurrentMap, useMapRuntime } from './runtime'
+import {
+  clearCameraTouched,
+  getCurrentMap,
+  isCameraTouched,
+  markCameraTouched,
+  measureMapOverlays,
+  setCurrentMap,
+  subscribeMapOverlays,
+  useMapRuntime,
+} from './runtime'
 import type { ResolvedScene } from './scene'
 import { buildMapStyle } from './style/dusk'
 
@@ -148,6 +161,10 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
       if (e.id === HATCH_IMAGE) addHatchImage(m, latest.current.palette.zoneHatch)
     })
     m.on('rotate', () => useMapRuntime.setState({ bearing: m.getBearing() }))
+    // Жест пользователя (мышь, колесо, клавиатура): дальше карта сама кадр не перевписывает.
+    m.on('movestart', (e: { originalEvent?: Event }) => {
+      if (e.originalEvent) markCameraTouched()
+    })
     m.on('webglcontextlost', () => onFatal())
     onStyleReady(m)
     setMap(m)
@@ -164,10 +181,11 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
     if (map) applyTerrain(map)
   }, [map, view3d, terrain])
 
-  // Зоны без связи
+  // Зоны без связи (мониторинг не дрона — без них, DESIGN §3.4)
+  const showZones = scene.showZones
   useEffect(() => {
-    push(OVERLAY.zones, zonesFC(reference))
-  }, [map, reference])
+    push(OVERLAY.zones, showZones ? zonesFC(reference) : EMPTY_FC)
+  }, [map, reference, showZones])
 
   // ── Маршрут и анимация ──
   const routeVehicle = useRef<MaplibreMarker | null>(null)
@@ -178,12 +196,16 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
   const pendingRefit = useRef(false)
   const prevKey = useRef<string | null>(null)
   const hadRoute = useRef(false)
+  /** Ключ последней вписанной своей линии (симуляция). Сбрасывается, когда показан другой маршрут. */
+  const fittedCustom = useRef<string | null>(null)
+  /** Чем вписан последний кадр — чтобы понять, не закрыла ли его выросшая легенда. */
+  const lastFit = useRef<FitResult | null>(null)
 
   const override = scene.routeGeometry?.coordinates ?? null
   const coords = override ?? route.coordinates
   const lineKind = override ? (scene.mode === 'car' ? 'road' : 'air') : route.kind
   const animKey = override
-    ? `custom|${scene.mode}|${override.length}|${override[0]?.join(',')}|${override[override.length - 1]?.join(',')}`
+    ? customGeometryKey(scene.mode, override)
     : routeAnimationKey({
         originId: scene.endpoints?.originId,
         destinationId: scene.endpoints?.destinationId,
@@ -211,13 +233,19 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
     const m = mapRef.current?.getMap()
     if (!m) return
     const { coords: c, view3d: v3, padding: p } = current.current
-    if (c && c.length >= 2) fitCoordinates(m, c, { padding: p, view3d: v3, duration, alongRoute: true })
+    const overlays = measureMapOverlays(m.getCanvas())
+    let fit: FitResult | null = null
+    if (c && c.length >= 2) fit = fitCoordinates(m, c, { padding: p, view3d: v3, duration, alongRoute: true, overlays })
     else if (reference && current.current.ends) {
       const ends = reference.points.filter((pt) => pt.id === current.current.ends!.originId || pt.id === current.current.ends!.destinationId)
-      fitCoordinates(m, ends.map((pt) => [pt.lon, pt.lat] as LngLat), { padding: p, view3d: v3, duration, alongRoute: false, maxZoom: 11 })
+      fit = fitCoordinates(m, ends.map((pt) => [pt.lon, pt.lat] as LngLat), { padding: p, view3d: v3, duration, alongRoute: false, maxZoom: 11, overlays })
     } else if (reference) {
       const pts = reference.points.map((pt) => [pt.lon, pt.lat] as LngLat)
-      fitCoordinates(m, pts, { padding: p, view3d: v3, duration, alongRoute: false, maxZoom: 11 })
+      fit = fitCoordinates(m, pts, { padding: p, view3d: v3, duration, alongRoute: false, maxZoom: 11, overlays })
+    }
+    if (fit) {
+      lastFit.current = fit
+      clearCameraTouched()
     }
   }
 
@@ -238,12 +266,27 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
       // Пока строится новый маршрут, камеру не трогаем: её подвинет готовая линия.
       if (hadRoute.current && (!animKey || animKey.endsWith('|none'))) fitCurrent(motionDuration(CAMERA_MS))
       hadRoute.current = false
+      // Вернётся та же своя линия (журнал → мониторинг) — её снова нужно вписать.
+      fittedCustom.current = null
       return
     }
     hadRoute.current = true
 
+    if (override && shouldFitCustom(animKey, fittedCustom.current)) {
+      // Новая своя линия (симуляция): прорисовки нет, но кадр вписывается — один раз на линию.
+      // Шедшая прорисовка прежнего маршрута останавливается, иначе её кадры закрыли бы новую линию.
+      stopAnimation()
+      drawLine(c)
+      setRouteMarkerAt(null)
+      useMapRuntime.setState({ progress: null })
+      fittedCustom.current = animKey
+      pendingRefit.current = false
+      fitCurrent(motionDuration(CAMERA_MS))
+      return
+    }
+
     if (override || !shouldAnimate(prev, animKey)) {
-      // Тот же ключ (груз, ставка, обратный груз) или своя геометрия (симуляция): линия стоит, без анимации.
+      // Тот же ключ (груз, ставка, обратный груз) или та же своя линия (ответ опроса): линия стоит, кадр не трогаем.
       if (!animating.current) {
         drawLine(c)
         setRouteMarkerAt(null)
@@ -254,6 +297,7 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
 
     // Новый маршрут: облёт камеры (1,2 с), затем прорисовка (2 с). Во время прорисовки камера стоит.
     stopAnimation()
+    fittedCustom.current = null
     const token = flight.current
     const line = c!
     drawLine(null)
@@ -301,7 +345,24 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
   // ── Отступы под закреплённые панели (§13.5) ──
   useEffect(() => {
     if (!map) return
-    return subscribeCameraPadding(() => {
+    return subscribeCameraPadding((next) => {
+      // Слушатель вызывается внутри изменения стора панелей, до перерисовки: отступы из рендера ещё старые.
+      current.current = { ...current.current, padding: next }
+      if (animating.current) {
+        pendingRefit.current = true
+        return
+      }
+      fitCurrent(motionDuration(CAMERA_MS))
+    })
+  }, [map, reference])
+
+  // ── Легенда и HUD выросли (строка маршрута, строки мониторинга при потере связи) ──
+  useEffect(() => {
+    if (!map) return
+    return subscribeMapOverlays(() => {
+      const fit = lastFit.current
+      if (!fit || fit.cramped || isCameraTouched()) return
+      if (paddingClearsOverlays(fit.padding, current.current.padding, measureMapOverlays(map.getCanvas()))) return
       if (animating.current) {
         pendingRefit.current = true
         return
@@ -336,6 +397,16 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
   const destination = scene.endpoints?.destinationId ?? null
   const points: Point[] = reference?.points ?? []
 
+  // Подписи маркеров мониторинга не уходят за край свободной области и под легенду (переносятся на другую сторону).
+  const vehicleLabel = useRef<HTMLSpanElement>(null)
+  const plannedLabel = useRef<HTMLSpanElement>(null)
+  const vehicleSide = useLabelSide(map, vehicleLabel, 'left', padding, [
+    scene.vehicle?.position[0],
+    scene.vehicle?.position[1],
+    scene.vehicle?.label,
+  ])
+  const plannedSide = useLabelSide(map, plannedLabel, 'right', padding, [scene.planned?.position[0], scene.planned?.position[1], scene.planned?.label])
+
   return (
     <MapGL
       ref={mapRef}
@@ -356,7 +427,7 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
       onSourceData={(e) => onSourceData(e)}
       style={{ position: 'absolute', inset: 0 }}
     >
-      {reference?.comm_zones.map((z) => (
+      {showZones && reference?.comm_zones.map((z) => (
         <Marker key={z.id} longitude={z.center_lon} latitude={z.center_lat} anchor="center">
           <ZoneLabel />
         </Marker>
@@ -376,12 +447,12 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
       ))}
       {scene.vehicle ? (
         <Marker longitude={scene.vehicle.position[0]} latitude={scene.vehicle.position[1]} anchor="center" style={{ zIndex: 5 }}>
-          <VehicleMarker spec={scene.vehicle} />
+          <VehicleMarker spec={scene.vehicle} labelSide={vehicleSide} labelRef={vehicleLabel} />
         </Marker>
       ) : null}
       {scene.planned ? (
         <Marker longitude={scene.planned.position[0]} latitude={scene.planned.position[1]} anchor="center" style={{ zIndex: 4 }}>
-          <PlannedMarker spec={scene.planned} />
+          <PlannedMarker spec={scene.planned} labelSide={plannedSide} labelRef={plannedLabel} />
         </Marker>
       ) : null}
       {map && routeMarkerAt && !scene.vehicle && !override ? (

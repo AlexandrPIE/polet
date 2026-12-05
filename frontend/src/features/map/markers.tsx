@@ -3,9 +3,11 @@
  * доходит до них после панелей, а текстовая альтернатива — список точек в блоке А/Б и таблица точек.
  */
 import { Zap } from 'lucide-react'
+import type { Ref } from 'react'
 import type { Point } from '@/api/queries'
 import { cn } from '@/shared/lib/cn'
 import { MODE_NAME, ModeIcon, type Mode } from '@/shared/ui'
+import type { LabelSide } from './labels'
 import type { PlannedMarkerSpec, PointClickMode, VehicleMarkerSpec } from './scene'
 
 /** Короткая подпись точки на карте: «Северная», «База снабжения». */
@@ -111,8 +113,19 @@ export function RouteVehicleMarker({ mode }: { mode: Mode }) {
   )
 }
 
-/** Маркер транспорта в мониторинге: актуальный или устаревший (связь потеряна). */
-export function VehicleMarker({ spec }: { spec: VehicleMarkerSpec }) {
+/**
+ * Маркер транспорта в мониторинге: актуальный или устаревший (связь потеряна).
+ * Подпись — слева от маркера; у края свободной области или над легендой карта переносит её направо (`labelSide`).
+ */
+export function VehicleMarker({
+  spec,
+  labelSide = 'left',
+  labelRef,
+}: {
+  spec: VehicleMarkerSpec
+  labelSide?: LabelSide
+  labelRef?: Ref<HTMLSpanElement>
+}) {
   return (
     <span
       role="img"
@@ -121,17 +134,31 @@ export function VehicleMarker({ spec }: { spec: VehicleMarkerSpec }) {
       data-state={spec.state}
     >
       <ModeIcon mode={spec.mode} size={18} />
-      {spec.label ? <span className="polet-marker-label glass-dark">{spec.label}</span> : null}
+      {spec.label ? (
+        <span ref={labelRef} className="polet-marker-label glass-dark" data-side={labelSide}>
+          {spec.label}
+        </span>
+      ) : null}
     </span>
   )
 }
 
-/** Расчётное положение по плану: контур без заливки, подпись «по плану · расчёт, не телеметрия». */
-export function PlannedMarker({ spec }: { spec: PlannedMarkerSpec }) {
+/** Расчётное положение по плану: контур без заливки, подпись «по плану · расчёт, не телеметрия» (по умолчанию справа). */
+export function PlannedMarker({
+  spec,
+  labelSide = 'right',
+  labelRef,
+}: {
+  spec: PlannedMarkerSpec
+  labelSide?: LabelSide
+  labelRef?: Ref<HTMLSpanElement>
+}) {
   const label = spec.label ?? 'по плану · расчёт, не телеметрия'
   return (
     <span role="img" aria-label={`Расчётное положение: ${label}`} className="polet-planned">
-      <span className="polet-marker-label polet-planned-label glass-dark">{label}</span>
+      <span ref={labelRef} className="polet-marker-label polet-planned-label glass-dark" data-side={labelSide}>
+        {label}
+      </span>
     </span>
   )
 }

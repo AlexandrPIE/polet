@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { GlassPanel, type Mode } from '@/shared/ui'
 import { TERRAIN_EXAGGERATION } from '../config'
-import { useMapRuntime } from '../runtime'
+import { legendOverlayRef, useMapRuntime } from '../runtime'
 
 function Row({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
   return (
@@ -40,39 +40,42 @@ export function MapLegend({
         ? `рельеф ×${TERRAIN_EXAGGERATION}`
         : 'вид сверху · рельеф плоский'
   return (
-    <GlassPanel as="section" aria-label="Легенда карты" density="regular" radius="card" className="px-3 py-2.5">
-      <ul className="grid gap-[5px] text-[12px] leading-4 font-[550] text-ink-2">
-        <Row swatch={<i className={`${dot} bg-blue`} />}>База</Row>
-        <Row swatch={<i className={`${dot} bg-white shadow-[0_0_0_2px_var(--blue)]`} />}>Назначение</Row>
-        <Row swatch={<i className={`${dot} bg-(--map-pad-fill) shadow-[0_0_0_2px_var(--map-pad-ring)]`} />}>Площадка</Row>
-        {showRoute ? (
-          mode === 'car' ? (
-            <Row swatch={<i className="block h-[4px] w-4 rounded-full bg-mode-car shadow-[0_0_0_1.5px_var(--gray-900)]" />}>
-              Дорога · OSM
+    // Обёртка измеряется картой: маршрут вписывается мимо легенды (camera.ts).
+    <div ref={legendOverlayRef}>
+      <GlassPanel as="section" aria-label="Легенда карты" density="regular" radius="card" className="px-3 py-2.5">
+        <ul className="grid gap-[5px] text-[12px] leading-4 font-[550] text-ink-2">
+          <Row swatch={<i className={`${dot} bg-blue`} />}>База</Row>
+          <Row swatch={<i className={`${dot} bg-white shadow-[0_0_0_2px_var(--blue)]`} />}>Назначение</Row>
+          <Row swatch={<i className={`${dot} bg-(--map-pad-fill) shadow-[0_0_0_2px_var(--map-pad-ring)]`} />}>Площадка</Row>
+          {showRoute ? (
+            mode === 'car' ? (
+              <Row swatch={<i className="block h-[4px] w-4 rounded-full bg-mode-car shadow-[0_0_0_1.5px_var(--gray-900)]" />}>
+                Дорога · OSM
+              </Row>
+            ) : (
+              <Row
+                swatch={
+                  <i
+                    className="block h-[3px] w-4 rounded-full"
+                    style={{
+                      backgroundImage: `repeating-linear-gradient(90deg, var(${mode === 'helicopter' ? '--mode-heli' : '--mode-drone'}) 0 5px, transparent 5px 8px)`,
+                    }}
+                  />
+                }
+              >
+                Воздушная линия · модель
+              </Row>
+            )
+          ) : null}
+          {showZones ? (
+            <Row swatch={<i className="block size-2.5 rounded-[3px] border border-dashed border-(--map-zone-line) bg-(--map-zone-hatch)" />}>
+              Зона без связи · модель
             </Row>
-          ) : (
-            <Row
-              swatch={
-                <i
-                  className="block h-[3px] w-4 rounded-full"
-                  style={{
-                    backgroundImage: `repeating-linear-gradient(90deg, var(${mode === 'helicopter' ? '--mode-heli' : '--mode-drone'}) 0 5px, transparent 5px 8px)`,
-                  }}
-                />
-              }
-            >
-              Воздушная линия · модель
-            </Row>
-          )
-        ) : null}
-        {showZones ? (
-          <Row swatch={<i className="block size-2.5 rounded-[3px] border border-dashed border-(--map-zone-line) bg-(--map-zone-hatch)" />}>
-            Зона без связи · модель
-          </Row>
-        ) : null}
-        {extra}
-        <li className="pt-0.5 font-medium text-ink-3">{relief}</li>
-      </ul>
-    </GlassPanel>
+          ) : null}
+          {extra}
+          <li className="pt-0.5 font-medium text-ink-3">{relief}</li>
+        </ul>
+      </GlassPanel>
+    </div>
   )
 }
