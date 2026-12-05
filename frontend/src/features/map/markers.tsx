@@ -196,7 +196,7 @@ export function BranchLabel({
     )
   }
   return (
-    <span className={cls} aria-label={`${active ? 'Выбранный маршрут' : 'Другой маршрут'}: ${title}, ${distance}${risk ? `, ${risk}` : ''}`}>
+    <span role="img" className={cls} aria-label={`${active ? 'Выбранный маршрут' : 'Другой маршрут'}: ${title}, ${distance}${risk ? `, ${risk}` : ''}`}>
       {body}
     </span>
   )

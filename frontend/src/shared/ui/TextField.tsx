@@ -28,6 +28,7 @@ export function TextField({ leading, trailing, invalid, disabled, className, box
     >
       {leading ? <span className="flex shrink-0 text-ink-4">{leading}</span> : null}
       <input
+        autoComplete="off"
         {...field?.control}
         aria-invalid={isInvalid || undefined}
         {...rest}

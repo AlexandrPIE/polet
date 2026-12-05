@@ -327,7 +327,7 @@ export function clarifyQuestions(missing: readonly { field: string; reason: stri
       initial: kind === 'choice' ? '' : initial,
       suggestedText: has ? fieldValueText(ctx.fields, key, ctx.points) : null,
       unit: key === 'weight_kg' ? 'кг' : key === 'downtime_rate_rub_per_min' ? '₽ за минуту' : undefined,
-      placeholder: kind === 'time' ? 'ЧЧ:ММ' : key === 'weight_kg' ? 'Например: 18' : key === 'cargo_name' ? 'Например: муфта насоса' : undefined,
+      placeholder: kind === 'time' ? 'ЧЧ:ММ' : key === 'weight_kg' ? 'Например: 18…' : key === 'cargo_name' ? 'Например: муфта насоса…' : undefined,
     })
   }
   return out

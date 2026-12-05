@@ -76,7 +76,7 @@ export function RouteCard({ result, airRoute, roadRoute, roadLoading, roadReason
           </dd>
         </div>
       </dl>
-      <p className="type-hint">Длина воздушного плеча — по земле; линия на карте — модель, не траектория и не разрешение на полёт.</p>
+      <p className="type-hint">Длина воздушного плеча — по земле.</p>
       {onOpenTariffs ? (
         <Button variant="secondary" icon={<SlidersHorizontal aria-hidden className="size-4" />} onClick={onOpenTariffs} block>
           Тарифы и параметры транспорта

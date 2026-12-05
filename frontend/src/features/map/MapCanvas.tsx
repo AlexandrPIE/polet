@@ -38,7 +38,7 @@ import {
 } from './config'
 import { pointAtFraction, sliceLineByFraction, type LngLat } from './geometry'
 import { useLabelSide } from './labels'
-import { addHatchImage, AIR_ALT_HIT_LAYER, EMPTY_FC, HATCH_IMAGE, OVERLAY, setOverlayData, type OverlaySourceId } from './layers'
+import { addHatchImage, AIR_ALT_HIT_LAYER, EMPTY_FC, HATCH_IMAGE, OVERLAY, refreshDrapedOverlay, setOverlayData, type OverlaySourceId } from './layers'
 import { maplibregl } from './maplibre'
 import { BranchLabel, PlannedMarker, PointMarker, RouteVehicleMarker, VehicleMarker, ZoneLabel } from './markers'
 import { readMapPalette } from './palette'
@@ -129,6 +129,8 @@ export function MapCanvas({ reference, scene, route, onFatal }: MapCanvasProps) 
   // ── Отказы источников (§13.3) ──
   const loaded = useRef({ basemap: false, dem: false })
   function onSourceData(e: MapSourceDataEvent) {
+    const m = mapRef.current?.getMap()
+    if (m) refreshDrapedOverlay(m, e)
     if (!('tile' in e) || !e.tile) return
     const rt = useMapRuntime.getState()
     if (e.sourceId === SOURCE.basemap) {

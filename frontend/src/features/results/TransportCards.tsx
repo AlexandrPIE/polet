@@ -38,6 +38,8 @@ export interface TransportCardsProps {
   sources?: readonly Source[] | null
   /** Подпись времени: «доставка» (свободный расчёт) или своя. */
   timeLabel?: string
+  /** Строка «против автомобиля» в карточках; выключается, если рядом есть «Выгода дрона». */
+  compareWithCar?: boolean
   className?: string
 }
 
@@ -50,6 +52,7 @@ export function TransportCards({
   onShowReasons,
   sources,
   timeLabel = 'доставка',
+  compareWithCar = true,
   className,
 }: TransportCardsProps) {
   const refs = useRef<Partial<Record<Mode, HTMLDivElement | null>>>({})
@@ -92,6 +95,7 @@ export function TransportCards({
           }}
           sources={sources}
           timeLabel={timeLabel}
+          compareWithCar={compareWithCar}
         />
       ))}
     </div>
@@ -111,6 +115,7 @@ function ModeCard({
   radioRef,
   sources,
   timeLabel,
+  compareWithCar,
 }: {
   mode: Mode
   vr: VehicleResult | null
@@ -124,6 +129,7 @@ function ModeCard({
   radioRef: (el: HTMLDivElement | null) => void
   sources?: readonly Source[] | null
   timeLabel: string
+  compareWithCar: boolean
 }) {
   const recommended = result?.recommendation.mode === mode
   const roadLoading = mode === 'car' && carRoad?.status === 'loading'
@@ -166,7 +172,7 @@ function ModeCard({
             <Skeleton className="h-[22px] w-[86px]" rounded="pill" />
           ) : vr ? (
             <span aria-hidden>
-              <StatusChip status={vr.status} short />
+              <StatusChip status={vr.status} short focusable={false} />
             </span>
           ) : (
             <Skeleton className="h-[22px] w-[86px]" rounded="pill" />
@@ -222,7 +228,7 @@ function ModeCard({
         )}
 
         {/* строка 5: сравнение с автомобилем — доставка и простой по отдельности */}
-        {roadLoading || mode === 'car' ? null : <VsCar vr={vr} />}
+        {roadLoading || mode === 'car' || !compareWithCar ? null : <VsCar vr={vr} />}
       </div>
 
       {(reason && onShowReasons && reasonsCount > 0) || (roadFailed && carRoad?.onRetry) ? (
@@ -339,7 +345,7 @@ function VsCar({ vr }: { vr: VehicleResult | null }) {
   if (parts.length === 0) return null
   return (
     <p className="text-[12px] leading-4 text-ink-2">
-      <span className="text-ink-3">vs автомобиль: </span>
+      <span className="text-ink-3">против автомобиля: </span>
       {parts.join(' · ')}
     </p>
   )

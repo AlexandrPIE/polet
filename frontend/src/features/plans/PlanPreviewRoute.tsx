@@ -42,9 +42,11 @@ import { formatAt, formatMass, formatRub } from '@/shared/lib/format'
 import {
   Banner,
   Button,
+  ButtonLink,
   Card,
   EmptyState,
   Field,
+  type Mode,
   MODE_NAME,
   PanelBody,
   PanelFooter,
@@ -56,10 +58,9 @@ import {
   Separator,
   Skeleton,
   SkeletonText,
-  TextButton,
   TextField,
+  TextLink,
   toast,
-  type Mode,
 } from '@/shared/ui'
 import { planKeys, refreshPlanInputs, useConfirmPlan, usePlanPreview, useReturnCandidates } from './api'
 import { ComparisonTable } from './ComparisonTable'
@@ -565,7 +566,7 @@ function PlanEditor({ forward, reference }: { forward: RequestRow; reference: Re
           >
             Рассчитать стоимость и доставку
           </Button>
-          <TextButton onClick={() => navigate(`/requests/${forward.id}`)}>К очереди</TextButton>
+          <TextLink to={`/requests/${forward.id}`}>К очереди</TextLink>
         </PanelFooter>
       </Slot>
 
@@ -632,6 +633,7 @@ function PlanEditor({ forward, reference }: { forward: RequestRow; reference: Re
             size="l"
             block
             disabled={!gate.enabled}
+            aria-describedby={gate.reason ? 'plan-confirm-reason' : undefined}
             loading={confirmM.isPending}
             onClick={() => submit(false)}
           >
@@ -921,7 +923,6 @@ function Unavailable({
   backTo?: string
   onRetry?: () => void
 }) {
-  const navigate = useNavigate()
   return (
     <Slot name="left">
       <PanelBody>
@@ -932,9 +933,9 @@ function Unavailable({
           action={
             <div className="grid justify-items-center gap-2">
               {link ? (
-                <Button variant="primary" onClick={() => navigate(link.to)} icon={<ArrowRight aria-hidden className="size-4" />}>
+                <ButtonLink variant="primary" to={link.to} icon={<ArrowRight aria-hidden className="size-4" />}>
                   {link.label}
-                </Button>
+                </ButtonLink>
               ) : null}
               {onRetry ? <Button onClick={onRetry}>Повторить</Button> : null}
               <Link to={backTo} className="text-[13px] font-semibold text-blue underline-offset-2 focus-ring hover:underline">

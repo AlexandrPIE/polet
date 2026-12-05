@@ -37,6 +37,7 @@ export function ProvenanceTag({ kind, source, asOf, note, className }: Provenanc
   const hasTooltip = Boolean(details || note || kind !== 'verified')
   const tag = (
     <span
+      role="img"
       tabIndex={hasTooltip ? 0 : undefined}
       aria-label={`${k.title}${kind === 'verified' && source ? `: ${source}` : ''}`}
       className={cn(

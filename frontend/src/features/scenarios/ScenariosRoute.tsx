@@ -12,7 +12,7 @@ import { useNavigate, useParams } from 'react-router'
 import { isApiError } from '@/api/client'
 import { useOrder, useReference, type OrderDetail } from '@/api/queries'
 import { Slot } from '@/app/shell'
-import { Banner, Button, EmptyState, GlassPanel, IconButton, PanelHeader, Skeleton, SkeletonText } from '@/shared/ui'
+import { Banner, Button, ButtonLink, EmptyState, GlassPanel, IconButton, PanelHeader, Skeleton, SkeletonText } from '@/shared/ui'
 import { useCreateCautious, useScenarioDiff, type Scenario, type ScenarioDiff } from './api'
 import { CompareTable } from './CompareTable'
 import type { CellContext } from './fields'
@@ -98,7 +98,7 @@ function CompareSheet({ orderId }: { orderId: string }) {
             <EmptyState
               icon={<Columns2 aria-hidden className="size-5" />}
               title="Расчёт не найден"
-              action={<Button onClick={() => navigate('/journal')}>Открыть журнал</Button>}
+              action={<ButtonLink to="/journal">Открыть журнал</ButtonLink>}
             >
               Возможно, он удалён. Сохранённые расчёты — в журнале.
             </EmptyState>
@@ -212,7 +212,6 @@ function CompareBody({
 }
 
 function CreateCautious({ orderId, baseMatches, title }: { orderId: string; baseMatches: boolean; title: string }) {
-  const navigate = useNavigate()
   const create = useCreateCautious(orderId)
   const error = create.error
   return (
@@ -235,9 +234,9 @@ function CreateCautious({ orderId, baseMatches, title }: { orderId: string; base
           title="Сценарий не создан."
           action={
             isApiError(error) && error.code === 'conflict' ? (
-              <Button size="m" onClick={() => navigate(`/orders/${orderId}`)}>
+              <ButtonLink size="m" to={`/orders/${orderId}`}>
                 Вернуться к расчёту
-              </Button>
+              </ButtonLink>
             ) : (
               <Button size="m" onClick={() => create.mutate()}>
                 Повторить

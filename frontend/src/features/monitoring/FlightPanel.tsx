@@ -17,7 +17,6 @@ import {
   RequestStateChip,
   SectionTitle,
   SegmentedControl,
-  SimulationTag,
   Switch,
   type ChipTone,
 } from '@/shared/ui'
@@ -96,7 +95,7 @@ export function FlightPanel({ title, sim, display, speedup, onSpeedup, follow, o
   return (
     <>
       <PanelBody>
-        <PanelHeader eyebrow={title} title="Рейс" aside={<SimulationTag />} />
+        <PanelHeader eyebrow={title} title="Рейс" />
         <p className="type-hint">{HONESTY_NOTE}</p>
 
         {sim.status === 'stopped' ? (

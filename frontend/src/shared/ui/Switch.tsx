@@ -49,9 +49,9 @@ export function Switch({ checked, onCheckedChange, label, description, disabled,
   )
   if (!label) return control
   return (
-    <div className={cn('flex items-center justify-between gap-3', className)}>
-      <div className="min-w-0">
-        <label htmlFor={id} className={cn('type-section text-ink', disabled && 'text-ink-3')}>
+    <div className={cn('flex items-center', className)}>
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className={cn('block cursor-pointer py-1 pr-3 type-section text-ink', disabled && 'cursor-not-allowed text-ink-3')}>
           {label}
         </label>
         {description ? (

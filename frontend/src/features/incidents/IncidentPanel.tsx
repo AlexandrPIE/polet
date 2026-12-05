@@ -21,6 +21,7 @@ import { formatAt } from '@/shared/lib/format'
 import {
   Banner,
   Button,
+  ButtonLink,
   Card,
   Chip,
   EmptyState,
@@ -277,7 +278,7 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
                 onKeyDown={onKeyDown}
                 rows={3}
                 maxLength={2000}
-                placeholder={detail ? 'Например: 18 кг, можно частями, с базы' : 'Например: на Северной встал насос, нужна муфта к 14:00'}
+                placeholder={detail ? 'Например: 18 кг, можно частями, с базы…' : 'Например: на Северной встал насос, нужна муфта к 14:00…'}
                 className="min-h-[72px] w-full resize-y rounded-field border border-field-line bg-field px-[11px] py-2 text-[14px] leading-5 text-ink outline-none placeholder:text-ink-4 focus:border-blue focus:shadow-[0_0_0_3px_var(--blue-ring)]"
               />
             </label>
@@ -289,7 +290,7 @@ export function IncidentPanel({ incidentId, points, onClose }: IncidentPanelProp
             <Button type="submit" variant="primary" block loading={sending} disabled={!text.trim()} icon={<Send aria-hidden className="size-4" />}>
               Отправить
             </Button>
-            <p className="text-center text-[11px] leading-4 text-ink-3">Ctrl + Enter — отправить</p>
+            <p className="text-center text-[11px] leading-4 text-ink-3">Ctrl (⌘) + Enter — отправить</p>
           </form>
         )}
       </PanelFooter>
@@ -310,7 +311,6 @@ function NewHint() {
 }
 
 function StatusBlock({ detail, onRetry, retrying }: { detail: IncidentDetail; onRetry: () => void; retrying: boolean }) {
-  const navigate = useNavigate()
   if (detail.request) {
     const requestId = detail.request.id
     return (
@@ -318,12 +318,12 @@ function StatusBlock({ detail, onRetry, retrying }: { detail: IncidentDetail; on
         <span className="grid gap-2">
           Сведения из чата перенесены в заявку. Новые сообщения в этом чате её не меняют.
           <span className="flex flex-wrap gap-2">
-            <Button variant="primary" size="m" onClick={() => navigate(`/requests/${requestId}/plan`)}>
+            <ButtonLink variant="primary" size="m" to={`/requests/${requestId}/plan`}>
               Спланировать рейс
-            </Button>
-            <Button size="m" onClick={() => navigate(`/requests/${requestId}`)}>
+            </ButtonLink>
+            <ButtonLink size="m" to={`/requests/${requestId}`}>
               Открыть заявку
-            </Button>
+            </ButtonLink>
           </span>
         </span>
       </Banner>
@@ -569,16 +569,28 @@ function FieldsEditor({ detail, points, onDone }: { detail: IncidentDetail; poin
       </Field>
       <div className="grid grid-cols-2 gap-2">
         <Field label={`${FIELD_LABEL.ready_at}: дата`}>
-          <TextField placeholder="ГГГГ-ММ-ДД" value={form.ready_date} onChange={(e) => set('ready_date', e.target.value)} />
+          <TextField inputMode="numeric" placeholder="ГГГГ-ММ-ДД" value={form.ready_date} onChange={(e) => set('ready_date', e.target.value)} />
         </Field>
         <Field label="время" error={errors.ready_time}>
-          <TextField placeholder="ЧЧ:ММ" value={form.ready_time} onChange={(e) => set('ready_time', e.target.value)} />
+          <TextField
+            aria-label={`${FIELD_LABEL.ready_at}: время`}
+            inputMode="numeric"
+            placeholder="ЧЧ:ММ"
+            value={form.ready_time}
+            onChange={(e) => set('ready_time', e.target.value)}
+          />
         </Field>
         <Field label={`${FIELD_LABEL.deadline_at}: дата`}>
-          <TextField placeholder="ГГГГ-ММ-ДД" value={form.deadline_date} onChange={(e) => set('deadline_date', e.target.value)} />
+          <TextField inputMode="numeric" placeholder="ГГГГ-ММ-ДД" value={form.deadline_date} onChange={(e) => set('deadline_date', e.target.value)} />
         </Field>
         <Field label="время" error={errors.deadline_time}>
-          <TextField placeholder="ЧЧ:ММ" value={form.deadline_time} onChange={(e) => set('deadline_time', e.target.value)} />
+          <TextField
+            aria-label={`${FIELD_LABEL.deadline_at}: время`}
+            inputMode="numeric"
+            placeholder="ЧЧ:ММ"
+            value={form.deadline_time}
+            onChange={(e) => set('deadline_time', e.target.value)}
+          />
         </Field>
       </div>
       <Field label={FIELD_LABEL.return_cargo} hint="Справочно — обратную заявку не создаёт">

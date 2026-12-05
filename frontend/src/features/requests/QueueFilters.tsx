@@ -1,12 +1,12 @@
 /**
- * Фильтры очереди (DESIGN §3.6): «Площадка», «Приоритет» (три переключаемые метки), «Состояние».
+ * Фильтры очереди (DESIGN §3.6) одной строкой: «Площадка», «Состояние» и «Приоритет» (три переключаемые метки-значка).
  * Значения живут в адресе (`?point=&priority=&state=`, app/url.ts) и переживают перезагрузку.
  */
 import { RotateCcw } from 'lucide-react'
 import type { Point, QueueFilters as Filters, RequestPriority } from '@/api/queries'
 import { cn } from '@/shared/lib/cn'
-import { PriorityChip, Select, TextButton, type SelectOption } from '@/shared/ui'
-import { activeFiltersText, hasActiveFilters, PRIORITY_ORDER, STATE_FILTER_TEXT, stateFilterValue, statesForFilter, type StateFilterValue } from './display'
+import { PRIORITY_TEXT, PriorityChip, Select, TextButton, Tooltip, type SelectOption } from '@/shared/ui'
+import { activeFiltersText, hasActiveFilters, pointShortName, PRIORITY_ORDER, STATE_FILTER_TEXT, stateFilterValue, statesForFilter, type StateFilterValue } from './display'
 
 const ALL_POINTS = 'all'
 
@@ -20,8 +20,8 @@ export function QueueFiltersBar({
   onChange: (next: Filters) => void
 }) {
   const pointOptions: SelectOption[] = [
-    { value: ALL_POINTS, label: 'Все' },
-    ...points.map((p) => ({ value: p.id, label: p.name })),
+    { value: ALL_POINTS, label: 'Везде' },
+    ...points.map((p) => ({ value: p.id, label: pointShortName(points, p.id) })),
   ]
   const stateValue = stateFilterValue(filters.states)
   const stateOptions: SelectOption<Exclude<StateFilterValue, 'mixed'>>[] = (
@@ -38,51 +38,43 @@ export function QueueFiltersBar({
 
   return (
     <div role="group" aria-label="Фильтры очереди" className="grid min-w-0 gap-2">
-      <div className="grid grid-cols-2 gap-2">
-        <div className="grid min-w-0 gap-1">
-          <span className="type-label">Площадка</span>
-          <Select
-            aria-label="Площадка"
-            options={pointOptions}
-            value={filters.pointId ?? ALL_POINTS}
-            onValueChange={(v) => onChange({ ...filters, pointId: v === ALL_POINTS ? null : v })}
-            className={cn('h-9 text-[13px]', filters.pointId && 'border-blue')}
-          />
-        </div>
-        <div className="grid min-w-0 gap-1">
-          <span className="type-label">Состояние</span>
-          <Select
-            aria-label="Состояние"
-            options={stateOptions}
-            // '' — показать «Несколько» и не переводить список из управляемого в неуправляемый.
-            value={stateValue === 'mixed' ? ('' as Exclude<StateFilterValue, 'mixed'>) : stateValue}
-            placeholder="Несколько"
-            onValueChange={(v) => onChange({ ...filters, states: statesForFilter(v) })}
-            className={cn('h-9 text-[13px]', filters.states.length > 0 && 'border-blue')}
-          />
-        </div>
-      </div>
-      <div className="grid min-w-0 gap-1">
-        <span id="queue-filter-priority" className="type-label">
-          Приоритет
-        </span>
-        <div role="group" aria-labelledby="queue-filter-priority" className="grid grid-cols-3 gap-1">
+      {/* Одна строка: площадка, состояние и три метки приоритета (значком; слово — в подсказке и для диктора). */}
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1">
+        <Select
+          aria-label="Площадка"
+          options={pointOptions}
+          value={filters.pointId ?? ALL_POINTS}
+          onValueChange={(v) => onChange({ ...filters, pointId: v === ALL_POINTS ? null : v })}
+          className={cn('h-9! gap-1! px-2! text-[13px]!', filters.pointId && 'border-blue!')}
+        />
+        <Select
+          aria-label="Состояние"
+          options={stateOptions}
+          // '' — показать «Несколько» и не переводить список из управляемого в неуправляемый.
+          value={stateValue === 'mixed' ? ('' as Exclude<StateFilterValue, 'mixed'>) : stateValue}
+          placeholder="Несколько"
+          onValueChange={(v) => onChange({ ...filters, states: statesForFilter(v) })}
+          className={cn('h-9! gap-1! px-2! text-[13px]!', filters.states.length > 0 && 'border-blue!')}
+        />
+        <div role="group" aria-label="Приоритет" className="flex gap-0.5">
           {PRIORITY_ORDER.map((p) => {
             const pressed = filters.priorities.includes(p)
             return (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={pressed}
-                onClick={() => togglePriority(p)}
-                className={cn(
-                  'inline-flex h-8 min-w-0 items-center justify-center rounded-pill border px-1.5 focus-ring',
-                  'transition-[background,border-color] duration-(--dur-fast) ease-glass',
-                  pressed ? 'border-blue bg-blue-soft' : 'border-field-line bg-field hover:bg-field-strong',
-                )}
-              >
-                <PriorityChip priority={p} />
-              </button>
+              <Tooltip key={p} content={`Приоритет: ${PRIORITY_TEXT[p].toLowerCase()}`}>
+                <button
+                  type="button"
+                  aria-pressed={pressed}
+                  aria-label={PRIORITY_TEXT[p]}
+                  onClick={() => togglePriority(p)}
+                  className={cn(
+                    'grid size-8 place-items-center rounded-pill border focus-ring',
+                    'transition-[background,border-color] duration-(--dur-fast) ease-glass',
+                    pressed ? 'border-blue bg-blue-soft' : 'border-field-line bg-field hover:bg-field-strong',
+                  )}
+                >
+                  <PriorityChip priority={p} iconOnly />
+                </button>
+              </Tooltip>
             )
           })}
         </div>

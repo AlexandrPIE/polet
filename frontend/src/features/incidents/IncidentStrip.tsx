@@ -8,7 +8,7 @@ import type { Point } from '@/api/queries'
 import { pointShortName } from '@/features/requests/display'
 import { cn } from '@/shared/lib/cn'
 import { plural } from '@/shared/lib/format'
-import { Banner, Button, Chip } from '@/shared/ui'
+import { Banner, Button } from '@/shared/ui'
 import { useOpenIncidents } from './api'
 
 export function IncidentStrip({
@@ -50,11 +50,6 @@ export function IncidentStrip({
                 <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-[18px] font-semibold text-ink">
                   <Siren aria-hidden className="size-4 shrink-0 text-risk" />
                   <span className="truncate">{it.title}</span>
-                </span>
-                <span className="shrink-0">
-                  <Chip tone="risk" icon={false}>
-                    Требует уточнения
-                  </Chip>
                 </span>
               </span>
               <span className="text-[12px] leading-4 text-ink-3">

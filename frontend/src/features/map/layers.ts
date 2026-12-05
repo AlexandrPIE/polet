@@ -106,7 +106,33 @@ export function setOverlayData(map: MaplibreMap, id: OverlaySourceId, data: Feat
   const source = map.getSource(id)
   if (source && 'setData' in source && typeof source.setData === 'function') {
     ;(source as unknown as { setData: (d: unknown) => void }).setData(data)
+    markDrapedStale(map, id)
   }
+}
+
+/*
+ * Обход ошибки MapLibre GL 6.21: при включённом рельефе линии и заливки рисуются в текстуры тайлов рельефа,
+ * а кэш этих текстур сбрасывается по ревизии состояния объектов (feature-state), смене тайлов или масштаба —
+ * но не по `setData`. Новые данные источника без смены масштаба на карте не появлялись: маршрут, зоны
+ * и анимация построения линии оставались невидимыми. Когда тайлы с новыми данными загрузились,
+ * поднимаем ревизию: меняем состояние служебного объекта, которого в данных нет.
+ */
+const DRAPE_REFRESH_FEATURE = 'polet-drape-refresh'
+const staleDraped = new WeakMap<MaplibreMap, Set<string>>()
+let drapeRevision = 0
+
+function markDrapedStale(map: MaplibreMap, id: OverlaySourceId): void {
+  const stale = staleDraped.get(map) ?? new Set<string>()
+  stale.add(id)
+  staleDraped.set(map, stale)
+}
+
+/** Вызывать из `sourcedata`: тайлы нашего источника с новыми данными загружены — перерисовать текстуры рельефа. */
+export function refreshDrapedOverlay(map: MaplibreMap, e: { sourceId: string; isSourceLoaded?: boolean; tile?: unknown }): void {
+  const stale = staleDraped.get(map)
+  if (!stale?.has(e.sourceId) || !e.tile || !e.isSourceLoaded) return
+  stale.delete(e.sourceId)
+  map.setFeatureState({ source: e.sourceId, id: DRAPE_REFRESH_FEATURE }, { revision: ++drapeRevision })
 }
 
 /** Штриховка зон без связи: изображение 8×8 с диагональю цвета `--map-zone-hatch`. */

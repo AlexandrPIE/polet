@@ -29,7 +29,8 @@ export function SideSheet({ open, onOpenChange, title, description, side = 'righ
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-[polet-fade-in_var(--dur)_var(--ease)]" />
         <Dialog.Content
-          aria-describedby={description ? undefined : undefined}
+          // Без описания — явно без aria-describedby (иначе Radix предупреждает); с описанием Radix связывает его сам.
+          {...(description ? {} : { 'aria-describedby': undefined })}
           className={cn(
             'fixed top-3 bottom-3 z-50 flex max-w-[calc(100vw-24px)] flex-col outline-none',
             side === 'right' ? 'right-3' : 'left-3',
@@ -49,7 +50,7 @@ export function SideSheet({ open, onOpenChange, title, description, side = 'righ
                 </IconButton>
               </Dialog.Close>
             </div>
-            <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4">{children}</div>
+            <div className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
             {footer ? <div className="grid gap-2 border-t border-sep px-4 pt-3 pb-3.5">{footer}</div> : null}
           </GlassPanel>
         </Dialog.Content>
@@ -105,7 +106,7 @@ export function BottomSheet({ title, open, onOpenChange, bar, children, classNam
       <div
         id={`${id}-b`}
         hidden={!open}
-        className="min-h-0 flex-1 overflow-y-auto border-t border-sep px-3.5 py-3"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-sep px-3.5 py-3"
       >
         {children}
       </div>

@@ -3,11 +3,11 @@
  * ближайший срок, подсказка «Выберите заявку в списке или на карте», ниже — планы в работе.
  * Числа — из ответов API (`GET /requests` без фильтров — только открытые; `GET /plans?status=…`).
  */
-import { ArrowRight, Clock, ListChecks } from 'lucide-react'
+import { ArrowRight, Clock } from 'lucide-react'
 import { Link } from 'react-router'
 import { EMPTY_QUEUE_FILTERS, useRequestQueue, type Point } from '@/api/queries'
 import { cn } from '@/shared/lib/cn'
-import { Banner, Button, Card, EmptyState, MODE_NAME, PanelBody, PanelHeader, PriorityChip, SectionTitle, Skeleton } from '@/shared/ui'
+import { Banner, Button, Card, MODE_NAME, PanelBody, PanelHeader, PriorityChip, SectionTitle, Skeleton } from '@/shared/ui'
 import { useActivePlans } from './api'
 import { deadlineInfo, PLAN_STATUS_TEXT, PRIORITY_ORDER, routeLine, summarizeQueue } from './display'
 
@@ -62,9 +62,7 @@ export function QueueSummaryPanel({ points }: { points: readonly Point[] | undef
         </Card>
       )}
 
-      <EmptyState icon={<ListChecks aria-hidden className="size-5" />} title="Выберите заявку в списке или на карте">
-        Клик по точке на карте оставит в очереди заявки этой площадки.
-      </EmptyState>
+      <p className="type-hint">Выберите заявку в списке или точку на карте — в очереди останутся заявки этой площадки.</p>
 
       <SectionTitle>Планы в работе</SectionTitle>
       {plans.isPending ? (

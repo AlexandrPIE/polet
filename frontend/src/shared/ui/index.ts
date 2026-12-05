@@ -2,7 +2,7 @@
  * Дизайн-система Pilot (DESIGN §6). Общий контракт frontend: менять — только по согласованию.
  */
 export { Banner, type BannerProps, type BannerTone } from './Banner'
-export { Button, IconButton, TextButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button'
+export { Button, ButtonLink, IconButton, TextButton, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './Button'
 export { Card, type CardTone } from './Card'
 export { CLOCK_HINT, ClockTime, type ClockTimeProps } from './ClockTime'
 export { Checkbox, type CheckboxProps } from './Checkbox'

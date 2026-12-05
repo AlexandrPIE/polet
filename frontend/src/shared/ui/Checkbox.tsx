@@ -19,7 +19,7 @@ export interface CheckboxProps {
 export function Checkbox({ checked, onCheckedChange, label, description, disabled, invalid, name, ref, className }: CheckboxProps) {
   const id = useId()
   return (
-    <div className={cn('flex min-h-9 items-center gap-2', className)}>
+    <div className={cn('flex min-h-9 items-center', className)}>
         <RCheckbox.Root
           ref={ref}
           id={id}
@@ -46,12 +46,12 @@ export function Checkbox({ checked, onCheckedChange, label, description, disable
             )}
           </RCheckbox.Indicator>
         </RCheckbox.Root>
-      <div className="min-w-0">
-        <label htmlFor={id} className={cn('cursor-pointer text-[13px] leading-[18px] text-ink-2', disabled && 'cursor-not-allowed text-ink-3')}>
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className={cn('block cursor-pointer py-1 pl-2 text-[13px] leading-[18px] text-ink-2', disabled && 'cursor-not-allowed text-ink-3')}>
           {label}
         </label>
         {description ? (
-          <p id={`${id}-d`} className="type-hint">
+          <p id={`${id}-d`} className="pl-2 type-hint">
             {description}
           </p>
         ) : null}

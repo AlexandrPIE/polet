@@ -9,7 +9,7 @@
  */
 import { ClipboardList, FileQuestion, Play } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { isApiError } from '@/api/client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { planQuery, queryKeys, useReference, type Reference } from '@/api/queries'
@@ -21,6 +21,7 @@ import { formatAt } from '@/shared/lib/format'
 import {
   Banner,
   Button,
+  ButtonLink,
   Card,
   EmptyState,
   MODE_NAME,
@@ -29,10 +30,9 @@ import {
   PanelHeader,
   ProvenanceTag,
   RequestStateChip,
-  SectionTitle,
   Skeleton,
   SkeletonText,
-  TextButton,
+  TextLink,
   toast,
 } from '@/shared/ui'
 import { useCancelPlan } from './api'
@@ -92,7 +92,6 @@ export function PlanRoute() {
 }
 
 function PlanView({ detail, reference }: { detail: PlanDetail; reference: Reference }) {
-  const navigate = useNavigate()
   const cancel = useCancelPlan(detail.id)
   const client = useQueryClient()
   const [confirming, setConfirming] = useState(false)
@@ -202,7 +201,6 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
             <dt className="text-ink-2">Свободен</dt>
             <dd className="type-mono text-ink">{formatAt(detail.vehicle_free_at)}</dd>
           </dl>
-          <p className="type-hint">Время — по часам сценария (модельное, стоит на месте).</p>
 
           {lateness.length ? (
             <Banner tone="risk" title="Принято опоздание.">
@@ -210,37 +208,12 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
             </Banner>
           ) : null}
 
-          <section className="grid gap-1.5" aria-labelledby="plan-saved-totals">
-            <SectionTitle aside={<ProvenanceTag kind="synthetic" note="Снимок расчёта на момент подтверждения; модель, не допуск к полёту" />}>
-              <span id="plan-saved-totals">Сохранённые итоги · {variantTitle(chosen.kind, returnRef).toLowerCase()}</span>
-            </SectionTitle>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-card border border-field-line bg-field p-3 text-[13px] leading-[18px]">
-              {rows.map((row) => {
-                const cell = detail.chosen === 'with_return' && row.withReturn ? row.withReturn : row.empty
-                return (
-                  <div key={row.key} className="contents">
-                    <dt className="text-ink-2">{row.label}</dt>
-                    <dd className={cn(cell.mono ? 'type-mono text-[13px]' : 'font-[550]', cell.tone === 'muted' ? 'text-ink-3' : cell.tone === 'risk' ? 'text-risk' : 'text-ink')}>
-                      {cell.text}
-                      {cell.note ? <span className="block text-[12px] font-semibold text-risk">{cell.note}</span> : null}
-                    </dd>
-                  </div>
-                )
-              })}
-            </dl>
-          </section>
         </PanelBody>
         <PanelFooter>
           {detail.status !== 'cancelled' ? (
-            <Button
-              variant="primary"
-              size="l"
-              block
-              icon={<Play aria-hidden className="size-4" />}
-              onClick={() => navigate(`/plans/${detail.id}/monitor`)}
-            >
+            <ButtonLink variant="primary" size="l" block icon={<Play aria-hidden className="size-4" />} to={`/plans/${detail.id}/monitor`}>
               {hasSimulation || detail.status !== 'confirmed' ? 'Открыть мониторинг' : 'Запустить симуляцию рейса'}
-            </Button>
+            </ButtonLink>
           ) : null}
           {confirming ? (
             <CancelConfirm
@@ -261,7 +234,7 @@ function PlanView({ detail, reference }: { detail: PlanDetail; reference: Refere
               ) : null}
             </>
           ) : null}
-          <TextButton onClick={() => navigate('/')}>К очереди</TextButton>
+          <TextLink to="/">К очереди</TextLink>
         </PanelFooter>
       </Slot>
 

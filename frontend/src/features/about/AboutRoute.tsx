@@ -15,6 +15,7 @@ import { Slot } from '@/app/shell'
 import { TERRAIN_EXAGGERATION } from '@/features/map/config'
 import { formatAtDate, formatNumber, NO_DATA } from '@/shared/lib/format'
 import { useReducedMotion } from '@/shared/lib/motion'
+import { useEscapeClose } from '@/shared/lib/useEscapeClose'
 import { GlassPanel, IconButton, PanelBody, PanelHeader, Separator, StatusChip } from '@/shared/ui'
 import { DataProvenance } from './DataProvenance'
 import { DemoReset } from './DemoReset'
@@ -38,6 +39,7 @@ export function AboutRoute() {
   const location = useLocation()
   // Открыт по ссылке внутри приложения — «Закрыть» возвращает назад; открыт напрямую — на главную.
   const close = () => (location.key !== 'default' ? navigate(-1) : navigate('/'))
+  useEscapeClose(close)
   const bodyRef = useRef<HTMLDivElement>(null)
 
   return (
@@ -82,14 +84,17 @@ function AboutContents({ scroller }: { scroller: RefObject<HTMLDivElement | null
   return (
     <nav aria-label="Разделы" className="flex flex-wrap gap-1.5 border-b border-sep px-5 pb-3">
       {SECTIONS.map((s) => (
-        <button
+        <a
           key={s.id}
-          type="button"
-          onClick={() => go(s.id)}
-          className="h-7 rounded-pill border border-field-line bg-field px-2.5 text-[12px] leading-4 font-[550] text-ink-2 focus-ring hover:bg-field-strong hover:text-ink"
+          href={`#${s.id}`}
+          onClick={(e) => {
+            e.preventDefault()
+            go(s.id)
+          }}
+          className="inline-flex h-7 items-center rounded-pill border border-field-line bg-field px-2.5 text-[12px] leading-4 font-[550] text-ink-2 focus-ring hover:bg-field-strong hover:text-ink"
         >
           {s.title}
-        </button>
+        </a>
       ))}
     </nav>
   )

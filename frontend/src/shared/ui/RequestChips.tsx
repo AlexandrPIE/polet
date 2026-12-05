@@ -40,7 +40,8 @@ function PriorityMark({ priority }: { priority: RequestPriority }) {
   )
 }
 
-export function PriorityChip({ priority, className }: { priority: RequestPriority; className?: string }) {
+/** `iconOnly` — только значок (слово — у владельца метки: `aria-label` и подсказка кнопки). */
+export function PriorityChip({ priority, iconOnly, className }: { priority: RequestPriority; iconOnly?: boolean; className?: string }) {
   return (
     <span
       className={cn(
@@ -50,7 +51,7 @@ export function PriorityChip({ priority, className }: { priority: RequestPriorit
       )}
     >
       <PriorityMark priority={priority} />
-      {PRIORITY_TEXT[priority]}
+      {iconOnly ? null : PRIORITY_TEXT[priority]}
     </span>
   )
 }

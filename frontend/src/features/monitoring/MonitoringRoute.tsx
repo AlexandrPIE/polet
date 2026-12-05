@@ -198,7 +198,7 @@ function MonitorScreen({ source }: { source: MonitorSource }) {
   if (source.loading || (source.simId && query.isPending && !notFound)) {
     left = (
       <PanelBody>
-        <PanelHeader eyebrow={title} title="Рейс" aside={<SimulationTag />} />
+        <PanelHeader eyebrow={title} title="Рейс" />
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-48 w-full" />
       </PanelBody>
@@ -206,7 +206,7 @@ function MonitorScreen({ source }: { source: MonitorSource }) {
   } else if (source.loadError) {
     left = (
       <PanelBody>
-        <PanelHeader eyebrow="Мониторинг" title="Рейс" aside={<SimulationTag />} />
+        <PanelHeader eyebrow="Мониторинг" title="Рейс" />
         <Banner
           tone="fail"
           role="alert"
@@ -242,7 +242,7 @@ function MonitorScreen({ source }: { source: MonitorSource }) {
   } else if (query.isError && !notFound) {
     left = (
       <PanelBody>
-        <PanelHeader eyebrow={title} title="Рейс" aside={<SimulationTag />} />
+        <PanelHeader eyebrow={title} title="Рейс" />
         <Banner
           tone="fail"
           role="alert"
@@ -260,7 +260,7 @@ function MonitorScreen({ source }: { source: MonitorSource }) {
     left = (
       <>
         <PanelBody>
-          <PanelHeader eyebrow={title} title="Рейс" aside={<SimulationTag />} />
+          <PanelHeader eyebrow={title} title="Рейс" />
           <EmptyState icon={<Activity aria-hidden className="size-5" />} title={source.unavailable ?? 'Симуляция не запущена'}>
             {source.unavailable ? null : (
               <>
@@ -295,7 +295,8 @@ function MonitorScreen({ source }: { source: MonitorSource }) {
     <>
       <Slot name="topbarCenter">
         <span className="truncate">Мониторинг · {title}</span>
-        <SimulationTag>симуляция рейса · ×{sim?.clock.speedup ?? speedup}</SimulationTag>
+        {/* Ускорение — в HUD на карте; в шапке только метка симуляции. */}
+        <SimulationTag>симуляция рейса</SimulationTag>
       </Slot>
 
       <Slot name="left">{left}</Slot>

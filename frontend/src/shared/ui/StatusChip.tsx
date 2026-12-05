@@ -52,10 +52,12 @@ export interface StatusChipProps {
   status: CheckStatus
   /** Короткая форма для карточки транспорта; полный текст — в подсказке и aria-label. */
   short?: boolean
+  /** Короткую метку можно сфокусировать ради подсказки; внутри другого фокусируемого элемента — `false`. */
+  focusable?: boolean
   className?: string
 }
 
-export function StatusChip({ status, short = false, className }: StatusChipProps) {
+export function StatusChip({ status, short = false, focusable = true, className }: StatusChipProps) {
   const text = STATUS_TEXT[status]
   if (!short) {
     return (
@@ -66,7 +68,7 @@ export function StatusChip({ status, short = false, className }: StatusChipProps
   }
   return (
     <Tooltip content={text.full}>
-      <span role="img" aria-label={text.full} tabIndex={0} className="inline-flex h-fit w-fit items-center rounded-pill focus-ring">
+      <span role="img" aria-label={text.full} tabIndex={focusable ? 0 : undefined} className="inline-flex h-fit w-fit items-center rounded-pill focus-ring">
         <Chip tone={statusTone[status]} className={className}>
           <span aria-hidden>{text.short}</span>
         </Chip>

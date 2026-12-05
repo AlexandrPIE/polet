@@ -204,7 +204,7 @@ function CargoNameField({
             ref={input}
             value={value}
             maxLength={120}
-            placeholder="Например, «Манометр»"
+            placeholder="Например, «Манометр»…"
             onChange={(e) => onChange(e.target.value)}
             onBlur={() => setTouched(true)}
           />

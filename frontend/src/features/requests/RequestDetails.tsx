@@ -9,7 +9,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Clock, Inbox, Pencil, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { isApiError } from '@/api/client'
 import { EMPTY_QUEUE_FILTERS, useRequest, useRequestQueue, type Point, type RequestRow } from '@/api/queries'
 import { cn } from '@/shared/lib/cn'
@@ -17,6 +17,7 @@ import { formatDeadlineDelta, formatMass, formatRubPerMin, isPresent, NO_DATA } 
 import {
   Banner,
   Button,
+  ButtonLink,
   Card,
   EmptyState,
   IconButton,
@@ -110,7 +111,6 @@ function Loaded({
   onEdit: (request: RequestRow) => void
   closeButton: ReactNode
 }) {
-  const navigate = useNavigate()
   const client = useQueryClient()
   const cancel = useCancelRequest(r.id)
   const [confirming, setConfirming] = useState(false)
@@ -255,7 +255,7 @@ function Loaded({
               )}
             </Value>
           </dl>
-          <p className="type-hint">Время по часам сценария, местное, UTC+9</p>
+          <p className="type-hint">По часам сценария, UTC+9</p>
         </section>
 
         <section aria-labelledby={`req-${r.id}-route`} className="grid gap-1.5">
@@ -291,9 +291,9 @@ function Loaded({
         ) : isOpen ? (
           <>
             {fromBase ? (
-              <Button variant="primary" size="l" block onClick={() => navigate(`/requests/${r.id}/plan`)}>
+              <ButtonLink variant="primary" size="l" block to={`/requests/${r.id}/plan`}>
                 Спланировать рейс
-              </Button>
+              </ButtonLink>
             ) : null}
             <div className="grid grid-cols-2 gap-2">
               <Button icon={<Pencil aria-hidden className="size-4" />} onClick={() => onEdit(r)}>
@@ -374,16 +374,15 @@ function FromSiteNote({
   baseId: string
   clockAt: string | null | undefined
 }) {
-  const navigate = useNavigate()
   const queue = useRequestQueue({ ...EMPTY_QUEUE_FILTERS, pointId: request.origin_id })
   const forwards = queue.data ? forwardRequestsFor(request, queue.data.items, baseId) : []
   const site = pointShortName(points, request.origin_id)
   return (
     <section aria-labelledby={`req-${request.id}-forwards`} className="grid gap-2">
-      <Banner tone="info">Транспорт базируется на базе. Вывоз с площадки планируется обратным грузом рейса с базы</Banner>
       <SectionTitle>
-        <span id={`req-${request.id}-forwards`}>Открытые заявки с базы на «{site}»</span>
+        <span id={`req-${request.id}-forwards`}>Вывоз обратным грузом</span>
       </SectionTitle>
+      <p className="type-hint">Транспорт стоит на базе: эту заявку заберёт рейс с базы на «{site}».</p>
       {queue.isPending ? (
         <Skeleton className="h-16 w-full" />
       ) : queue.isError ? (
@@ -392,7 +391,7 @@ function FromSiteNote({
         </Banner>
       ) : forwards.length === 0 ? (
         <p className="type-secondary text-ink-2">
-          Открытых заявок с базы на «{site}» нет. Создайте заявку на доставку с базы — тогда эту можно будет забрать обратным грузом.
+          Открытых заявок с базы на «{site}» нет — создайте такую заявку.
         </p>
       ) : (
         <ul className="grid gap-2">
@@ -406,9 +405,9 @@ function FromSiteNote({
                 <span className="text-[13px] leading-[18px] text-ink-2">
                   {f.cargo.name} · до {formatAtNear(f.deadline_at, clockAt)}
                 </span>
-                <Button variant="secondary" block onClick={() => navigate(`/requests/${f.id}/plan`)}>
+                <ButtonLink variant="secondary" block to={`/requests/${f.id}/plan`}>
                   Спланировать с № {f.id}
-                </Button>
+                </ButtonLink>
               </Card>
             </li>
           ))}

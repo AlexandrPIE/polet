@@ -11,6 +11,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Slot } from '@/app/shell'
 import { cn } from '@/shared/lib/cn'
+import { useEscapeClose } from '@/shared/lib/useEscapeClose'
 import {
   formatAtDate,
   formatAtDay,
@@ -58,6 +59,7 @@ export function AnalyticsRoute() {
   const location = useLocation()
   const [search, setSearch] = useSearchParams()
   const close = () => (location.key !== 'default' ? navigate(-1) : navigate('/'))
+  useEscapeClose(close)
   const period = periodFromSearch(search)
   const report = useAnalyticsReport(period)
   const setPeriod = (next: PeriodQuery) => setSearch(periodToSearch(next, search), { replace: true })
@@ -138,7 +140,7 @@ function PeriodLine({ period, updating }: { period: AnalyticsPeriod; updating: b
         <b className="font-semibold text-report-ink">{formatAtDate(period.to_at)}</b> (UTC+9), {length}, по дате отправления
       </span>
       <span className="inline-flex items-center gap-1.5 border border-report-accent-line bg-report-accent-soft px-2 py-0.5 text-[12px] leading-4 text-report-accent">
-        Часы сценария: {formatAtDate(period.clock.now_at)} · часы стоят, это модельное время
+        Часы сценария: {formatAtDate(period.clock.now_at)}
       </span>
       {updating ? (
         <span role="status" className="text-[12px] text-report-ink-3">
@@ -205,13 +207,12 @@ function PeriodControls({
 
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div role="radiogroup" aria-label="Период отчёта" className="flex flex-wrap border border-report-line">
+      <div role="group" aria-label="Период отчёта" className="flex flex-wrap border border-report-line">
         {options.map((o) => (
           <button
             key={o.key}
             type="button"
-            role="radio"
-            aria-checked={o.active}
+            aria-pressed={o.active}
             onClick={o.pick}
             className={cn(
               'px-3 py-1 text-[13px] leading-[18px] focus-visible:relative focus-visible:outline-2 focus-visible:outline-report-accent',
@@ -656,17 +657,16 @@ function FlightsTable({ rows }: { rows: FlightRow[] }) {
 
   return (
     <section aria-labelledby="flights-title" className="grid gap-3">
-      <SectionHeading id="flights-title" title="История рейсов" aside={`Показано ${shown.length} из ${rows.length} · выберите рейс, чтобы открыть подробности и маршрут`} />
+      <SectionHeading id="flights-title" title="История рейсов" aside={`Показано ${shown.length} из ${rows.length}`} />
       <div className="flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label="Статус рейса" className="report-paper flex flex-wrap border border-report-line bg-report-card">
+        <div role="group" aria-label="Статус рейса" className="report-paper flex flex-wrap border border-report-line bg-report-card">
           {options.map((o) => {
             const active = status === o.value
             return (
               <button
                 key={o.value}
                 type="button"
-                role="radio"
-                aria-checked={active}
+                aria-pressed={active}
                 onClick={() => update({ status: o.value })}
                 className={cn(
                   'px-3 py-1.5 text-[13px] leading-[18px] focus-visible:relative focus-visible:outline-2 focus-visible:outline-report-accent',
@@ -680,12 +680,14 @@ function FlightsTable({ rows }: { rows: FlightRow[] }) {
         </div>
         <label className="report-paper flex min-w-[280px] flex-1 items-center gap-2 border border-report-line bg-report-card px-2.5 focus-within:outline-2 focus-within:outline-report-accent">
           <Search aria-hidden className="size-4 shrink-0 text-report-ink-3" />
-          <span className="sr-only">Поиск по номеру рейса или названию точки</span>
+          <span className="sr-only">Поиск по номеру рейса, точке или заявке</span>
           <input
             type="search"
             value={query}
             onChange={(e) => update({ q: e.target.value })}
-            placeholder="Номер рейса, точка или заявка: «А-05», «Северная»"
+            name="flight-search"
+            autoComplete="off"
+            placeholder="Номер рейса, точка или заявка…"
             className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] text-report-ink outline-none placeholder:text-report-ink-3"
           />
         </label>
@@ -695,7 +697,7 @@ function FlightsTable({ rows }: { rows: FlightRow[] }) {
           <caption className="sr-only">История рейсов дронов за период</caption>
           <thead>
             <tr className="border-b border-report-line bg-report-track text-left text-[12px] leading-4 text-report-ink-2">
-              <th scope="col" className="w-[108px] px-3 py-2 font-semibold">
+              <th scope="col" aria-sort={oldestFirst ? 'ascending' : 'descending'} className="w-[108px] px-3 py-2 font-semibold">
                 <button
                   type="button"
                   onClick={() => setOldestFirst((v) => !v)}

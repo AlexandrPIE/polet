@@ -103,7 +103,7 @@ export function ClarifyComposer({ detail, question, remaining, ctx, autoFocus, o
         <p id={`clarify-${question.field}`} className="text-[14px] leading-5 font-semibold text-ink">
           {question.question}
         </p>
-        {question.suggestedText ? (
+        {question.suggestedText && question.kind !== 'choice' ? (
           <p className="text-[12px] leading-4 text-ink-3">
             DeepSeek предполагает: <b className="font-semibold text-risk">{question.suggestedText}</b> — подтвердите или укажите другое
           </p>

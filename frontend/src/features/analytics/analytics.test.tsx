@@ -224,7 +224,7 @@ describe('ReportBody', () => {
 
   it('фильтр по статусу и поиск меняют строки; пустой результат объяснён', () => {
     const router = renderReport(report(rows))
-    fireEvent.click(screen.getByRole('radio', { name: /С опозданием/ }))
+    fireEvent.click(screen.getByRole('button', { name: /С опозданием/ }))
     const table = screen.getByRole('table', { name: 'История рейсов дронов за период' })
     expect(within(table).getAllByRole('row')).toHaveLength(2) // заголовок + 1
     expect(router.state.location.search).toBe('?status=late')

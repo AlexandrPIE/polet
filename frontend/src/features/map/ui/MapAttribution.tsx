@@ -17,7 +17,7 @@ export function MapAttribution({ sources }: { sources: MapSources }) {
     satellite: webgl && satellite,
   })
   return (
-    <p aria-label="Источники карты" className="flex w-fit max-w-full flex-wrap gap-x-1.5">
+    <p role="group" aria-label="Источники карты" className="flex w-fit max-w-full flex-wrap gap-x-1.5">
       {items.map((item, i) => (
         <span key={item.id} className="whitespace-nowrap">
           {i > 0 ? <span aria-hidden>· </span> : null}

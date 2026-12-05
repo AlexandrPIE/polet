@@ -92,7 +92,7 @@ export function DroneAdvantageCard({ result, pending }: DroneAdvantageCardProps)
           return (
             <li key={rival} className="grid gap-0.5 border-t border-sep pt-2 first:border-t-0 first:pt-0">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[13px] leading-[18px] font-semibold text-ink">vs {MODE_NAME[rival].toLowerCase()}</span>
+                <span className="text-[13px] leading-[18px] font-semibold text-ink">против: {MODE_NAME[rival].toLowerCase()}</span>
                 <span className="text-[12px] leading-4 text-ink-3">{v ? (time ?? 'время то же') : missingReason(result, rival)}</span>
               </div>
               {v ? (

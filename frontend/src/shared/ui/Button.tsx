@@ -1,5 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
 import type { ComponentPropsWithRef, ReactNode } from 'react'
+import { Link, type LinkProps } from 'react-router'
 import { cn } from '@/shared/lib/cn'
 import { Tooltip } from './Tooltip'
 
@@ -66,6 +67,32 @@ export function Button({
       {children}
     </button>
   )
+}
+
+export interface ButtonLinkProps extends LinkProps {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  icon?: ReactNode
+  block?: boolean
+}
+
+/** Переход на другой экран в виде кнопки: настоящая ссылка (Ctrl/⌘+щелчок, средняя кнопка мыши). */
+export function ButtonLink({ variant = 'secondary', size = 'm', icon, block, className, children, ...rest }: ButtonLinkProps) {
+  return (
+    <Link {...rest} data-variant={variant} className={cn(base, variants[variant], sizes[size], block && 'w-full', className)}>
+      {icon}
+      {children}
+    </Link>
+  )
+}
+
+const textActionClass =
+  'min-h-9 rounded-field px-2 text-[13px] leading-[18px] font-[550] text-ink-2 focus-ring ' +
+  'hover:text-blue hover:underline underline-offset-2'
+
+/** Текстовый переход: «К очереди». */
+export function TextLink({ className, ...rest }: LinkProps) {
+  return <Link {...rest} className={cn('inline-flex items-center justify-center', textActionClass, className)} />
 }
 
 /** Текстовое действие под главной кнопкой: «Сохранить черновик». */

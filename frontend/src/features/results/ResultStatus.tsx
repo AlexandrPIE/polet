@@ -39,6 +39,8 @@ export function useDelayedFlag(flag: boolean, delayMs = 400): boolean {
 
 export function ResultStatus({ state, formulaVersion, pending, onSave, saving, children, className }: ResultStatusProps) {
   const slow = useDelayedFlag(Boolean(pending))
+  // Расчёта нет и он не идёт — пустое состояние показывает карточка ниже, строка статуса её не дублирует.
+  if (state === 'empty' && !pending && !children) return null
   let text: ReactNode = children
   if (!text) {
     if (state === 'saved') text = `Расчёт выполнен · формула ${formulaVersion ?? 'нет данных'}`

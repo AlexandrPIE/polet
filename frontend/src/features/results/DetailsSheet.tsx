@@ -9,7 +9,6 @@ import { useState, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import {
   formatClockAt,
-  formatDateTime,
   formatDistance,
   formatDuration,
   formatMass,
@@ -390,7 +389,7 @@ export function AssumptionsPanel({ result, sources }: { result: CalculationResul
           ))}
         </ul>
         <p className="type-hint">
-          Формула {result.formula_version} · рассчитано {formatDateTime(result.calculated_at)}. Расчёт по модели, не допуск к полёту.
+          Формула {result.formula_version}. Расчёт по модели, не допуск к полёту.
         </p>
       </section>
     </div>

@@ -80,10 +80,10 @@ export function DeepSeekEstimateCard({ inputs, orderId }: DeepSeekEstimateCardPr
       >
         {data && stale ? 'Обновить оценку DeepSeek' : 'Получить оценку DeepSeek'}
       </Button>
-      {!inputs ? <p className="type-hint">Заполните форму расчёта — оценка запрашивается для текущих параметров.</p> : null}
+      {!inputs ? <p className="type-hint">Заполните форму расчёта.</p> : null}
       {create.isError ? (
         <Banner tone="fail" role="alert" title="Запрос не выполнен">
-          {isApiError(create.error) ? create.error.message : 'Не удалось получить оценку'}. Расчёт по формуле выше доступен.
+          {isApiError(create.error) ? create.error.message : 'Не удалось получить оценку'}.
         </Banner>
       ) : null}
 
@@ -103,7 +103,7 @@ export function DeepSeekEstimateCard({ inputs, orderId }: DeepSeekEstimateCardPr
           ) : null}
           {failed ? (
             <Banner tone="fail" role="status" title={STATUS_TITLE[data.status]}>
-              {data.status_message} Расчёт по формуле выше доступен и не зависит от модели.
+              {data.status_message}
             </Banner>
           ) : data.status === 'partial' ? (
             <Banner tone="risk" role="status" title="Оценка принята частично">
@@ -138,10 +138,15 @@ export function DeepSeekEstimateCard({ inputs, orderId }: DeepSeekEstimateCardPr
             </div>
           ) : null}
 
-          <p className="text-[12px] leading-4 text-ink-3">
-            {data.model ?? 'модель не указана'} · {formatAtDate(data.created_at)} · запрос {data.prompt_version} · формула{' '}
-            {data.formula_version} · набор сценариев v{data.dataset_version} · № {data.id.slice(0, 8)}
-          </p>
+          <details className="group text-[12px] leading-4 text-ink-3">
+            <summary className="w-fit cursor-pointer list-none rounded-field font-[550] focus-ring hover:text-ink [&::-webkit-details-marker]:hidden">
+              О запросе
+            </summary>
+            <p className="mt-1">
+              {data.model ?? 'модель не указана'} · {formatAtDate(data.created_at)} · запрос {data.prompt_version} · формула{' '}
+              {data.formula_version} · набор сценариев v{data.dataset_version} · № {data.id.slice(0, 8)}
+            </p>
+          </details>
         </div>
       ) : null}
     </Card>
@@ -170,8 +175,8 @@ function ProviderNote({ provider, loading }: { provider: ReturnType<typeof useAi
   }
   return (
     <p className="text-[12px] leading-4 text-ink-3">
-      По кнопке параметры расчёта (без названий точек) и найденные модельные сценарии отправляются API-провайдеру модели{' '}
-      <b className="font-semibold text-ink-2">{provider.provider_host}</b>, модель {provider.model}.
+      По кнопке параметры расчёта (без названий точек) и похожие сценарии отправляются в{' '}
+      <b className="font-semibold text-ink-2">{provider.provider_host}</b> ({provider.model}).
     </p>
   )
 }

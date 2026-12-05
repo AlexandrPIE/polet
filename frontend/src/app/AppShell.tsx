@@ -83,11 +83,14 @@ function Shell() {
       <TopBar compact={compact} />
       <Dock compact={compact} />
 
-      <SidePanel side="left" mode={left} present={present.left} geometry={geometry.left} compact={compact} />
-      <MapOverlay free={geometry.free} sheetPresent={present.bottom} />
-      <SidePanel side="right" mode={right} present={present.right} geometry={geometry.right} compact={compact} />
-      <MapOverlay part="sheet" free={geometry.free} sheetPresent={present.bottom} />
-      <CenterStage present={present.center} geometry={geometry} />
+      {/* Основная область для навигации диктором; `contents` — без своей коробки, раскладка не меняется. */}
+      <main className="contents">
+        <SidePanel side="left" mode={left} present={present.left} geometry={geometry.left} compact={compact} />
+        <MapOverlay free={geometry.free} sheetPresent={present.bottom} />
+        <SidePanel side="right" mode={right} present={present.right} geometry={geometry.right} compact={compact} />
+        <MapOverlay part="sheet" free={geometry.free} sheetPresent={present.bottom} />
+        <CenterStage present={present.center} geometry={geometry} />
+      </main>
       <Footer compact={compact} clockAt={clockAt} />
 
       {/* Слой карты: во весь экран, под всеми панелями (z-0). */}

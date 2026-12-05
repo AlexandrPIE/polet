@@ -1,5 +1,6 @@
 /**
- * Сообщения под блоком А/Б (DESIGN §4.2, §7): одинаковые пункты, загрузка и отсутствие дорожного маршрута с «Повторить», короткие подсказки.
+ * Сообщения под блоком А/Б (DESIGN §4.2, §7): одинаковые пункты, отсутствие дорожного маршрута с «Повторить», короткие подсказки.
+ * Загрузка дорожного маршрута плашкой не показывается — о ней говорит HUD под картой.
  * И плашка сверху: подложка недоступна.
  */
 import { RotateCcw } from 'lucide-react'
@@ -14,11 +15,6 @@ export function RouteNotices({ route, showRoute }: { route: SceneRoute; showRout
       {route.samePoints ? (
         <Banner tone="risk" floating role="status" className="max-w-[460px]">
           Выберите разные пункты отправления и назначения
-        </Banner>
-      ) : null}
-      {showRoute && route.kind === 'road' && route.readiness === 'pending' && route.active ? (
-        <Banner tone="info" floating role="status" className="max-w-[460px]">
-          Строим маршрут по дорогам…
         </Banner>
       ) : null}
       {showRoute && route.kind === 'road' && route.readiness === 'none' && route.failure ? (

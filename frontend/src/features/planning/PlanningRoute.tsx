@@ -38,7 +38,9 @@ import { formatDuration } from '@/shared/lib/format'
 import {
   Banner,
   Button,
+  ButtonLink,
   EmptyState,
+  type Mode,
   MODE_NAME,
   PanelBody,
   PanelFooter,
@@ -48,7 +50,6 @@ import {
   SkeletonText,
   TextButton,
   toast,
-  type Mode,
 } from '@/shared/ui'
 import { useConfirmCalculation, useSaveCalculation, useSaveDraft } from './api'
 import { CalcForm } from './CalcForm'
@@ -289,9 +290,9 @@ export function PlanningRoute() {
               icon={<FileQuestion aria-hidden className="size-5" />}
               title="Расчёт не найден"
               action={
-                <Button variant="primary" onClick={() => navigate('/calc')}>
+                <ButtonLink variant="primary" to="/calc">
                   Новый расчёт
-                </Button>
+                </ButtonLink>
               }
             >
               Возможно, его удалили. Откройте другой расчёт в <Link to="/journal" className="text-blue underline">журнале</Link>.
@@ -372,6 +373,7 @@ export function PlanningRoute() {
                   carRoad={w.carRoad}
                   onShowReasons={showReasons}
                   sources={sources}
+                  compareWithCar={false}
                 />
               ) : null}
               <DowntimeCard
